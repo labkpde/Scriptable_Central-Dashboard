@@ -4,6 +4,72 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.19.6 – 2026-12-27
+
+- PDF report, topology: indented tree with one line per switch, full name, model, ports and speed. Only access points and third-party devices are still grouped
+- PDF report: long names in tables wrap and are no longer cut off
+
+## 1.19.5 – 2026-12-26
+
+- PDF report, port authentication: the table now counts all ports of a switch. Ports to other switches, other uplinks and stack links are included in “NAC active” or “NAC not active”
+- PDF report: the last column is now “of which active ports to other switches”. The separate list of these ports is gone
+
+## 1.19.4 – 2026-12-26
+
+- PDF report, port authentication: “NAC active” counts ports with both 802.1X and MAC-Auth turned on. Ports with only one method get their own column, if there are any
+- PDF report: the last column is now “Active ports to other switches” and only counts active ports
+
+## 1.19.3 – 2026-12-26
+
+- PDF report: when creating it, you choose whether to include the “Port authentication” chapter. If a site uses neither 802.1X nor MAC-Auth, it is left out automatically
+- PDF report, port authentication: per switch, the table only shows “NAC active”, “NAC not active” and the ports to other switches. A list shows which port leads to which switch
+- “Port authentication” view: the list of uplinks shows the neighbor of each port
+
+## 1.19.2 – 2026-12-26
+
+- Switch stacks count as one device everywhere, even if Central lists every member separately. Until now they appeared several times in lists, report and totals
+- Uplinks: ports that connect stack members to each other (VSF) no longer count as uplinks
+- Notes on switch ports in plain text instead of codes, not cut off in the PDF report
+
+## 1.19.1 – 2026-12-26
+
+- PDF report, topology: devices managed by Central and third-party devices are in separate tables, and third-party devices have a dashed border in the diagram
+- PDF report, active ports without authentication: one row per switch with count and port ranges instead of one row per port, so nothing is left out even with many ports
+- PDF report, switches: “–” instead of “0 / 0” where no port data was queried
+
+## 1.19.0 – 2026-12-26
+
+- PDF report with a “Port authentication” chapter: figures per switch, normal ports and uplinks separated, plus a separate section for ports that are prepared but not turned on, and a list of active ports without authentication
+- New type “Prepared, not turned on”: servers are set on the port, but neither 802.1X nor MAC-Auth is on. It appears in the view and in the report
+
+## 1.18.4 – 2026-12-26
+
+- Port authentication: ports with their own settings where neither 802.1X nor MAC-Auth is on now count as “none”. The details name the port profile they deviate from
+- Front view in portrait: all ports of a switch now fit the width of the iPad
+
+## 1.18.3 – 2026-12-26
+
+- Port authentication: an AAA profile set directly on the port is now evaluated, and the “interface-profile” field is used as a hint to the port profile
+- For ports that remain unclear, the raw data from Central can be expanded in the details
+- Port details show connected clients and their role where loaded
+
+## 1.18.2 – 2026-12-26
+
+- Port authentication: the switch is now drawn as a front view with jacks and port numbers, as in the Ports tab, with one chassis per stack member. The light shows the link, the coloured field the authentication
+- At sites with many switches the list stays compact, tapping a name opens the large view
+- Details of unclear ports show what Central has stored for the port
+
+## 1.18.1 – 2026-12-26
+
+- The Switches tile and the Switches entry in the Devices card now open the same list. PoE, conspicuous ports and port authentication are available from the buttons at the top
+- Port authentication: ports that Central doesn't list, or lists inconsistently, are now shown as “not known for certain” instead of “none”. The reason is in the port details
+- Port authentication: port profiles assigned through an interface profile are now evaluated
+
+## 1.18.0 – 2026-12-26
+
+- Port authentication: a new view shows all switches of the site with their ports, split by 802.1X, MAC-Auth, both and none. Uplinks are marked separately, and tapping a port shows its server group and profile
+- The data comes from the configuration in Central and is only guaranteed for switches configured in the new Central. For others it says "not known for certain" instead of "none"
+
 ## 1.17.0 – 2026-12-26
 
 - Search everything: the search field on the overview finds clients, access points, switches, gateways and sites across the whole account by name, MAC, IP, serial number, model or SSID. A match at another site switches the dashboard there

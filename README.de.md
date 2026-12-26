@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.17.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.19.6 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -18,10 +18,11 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 - **Topologie:** Netzkarte der Site mit beiden Ports und der Geschwindigkeit jeder Verbindung, Uplink-Erkennung, Zoom, Suche (ab 13 Geräten) und VLAN-Ansicht.
 - **Clients:** WLAN-, LAN- und fehlgeschlagene Clients mit Suche und Filtern. Die Detailansicht zeigt den Verbindungspfad vom Gerät bis ins Internet, Verlauf und Applikationen.
 - **Geräte:** Access Points (Funkmodule, SSIDs, Clients, Events), Switches (Frontansicht der Ports, Stacks mit jedem Mitglied als eigenem Gehäuse, PoE, LLDP-Nachbarn, VLANs, Events) und Gateways.
+- **Port-Authentifizierung:** zeigt für jeden Switch-Port, ob 802.1X, MAC-Auth, beides oder nichts davon eingeschaltet ist, als Frontansicht und mit markierten Uplinks.
 - **Funk:** Kanalplan je Band, Kanalauslastung im Verlauf und Änderungen durch AirMatch.
 - **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste.
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
-- **PDF-Bericht:** Kennzahlen, Topologie, Geräte und Clients zum Weitergeben.
+- **PDF-Bericht:** Kennzahlen, Topologie als eingerückter Baum, Geräte und Clients zum Weitergeben. Ein Kapitel zur Port-Authentifizierung ist wählbar.
 - **Mehrere Tenants:** mehrere Central-Konten mit Namen speichern und per Antippen wechseln.
 - **Widget:** zeigt die Site-Übersicht. Mit dem Widget-Parameter `sites` (oder `ampel`) zeigt es stattdessen eine Ampel über alle Sites.
 - **Demo-Modus mit geführter Tour:** läuft mit erfundenen Testdaten, ganz ohne Central-Zugang.
@@ -32,6 +33,8 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 | ![Topologie](images/topology-de.png) | ![Client](images/client-de.png) |
 
 ![Switch-Stack mit drei Mitgliedern](images/stack-de.png)
+
+![Port-Authentifizierung je Switch-Port](images/port-auth-de.png)
 
 <img src="images/overview-iphone-de.png" alt="Übersicht auf dem iPhone" width="280">
 
@@ -105,8 +108,10 @@ Central erlaubt 10 API-Aufrufe pro Sekunde für das ganze Konto. Das Dashboard v
 
 ## Bekannte Grenzen
 
-- Das Skript wurde bisher an einer kleinen Central-Umgebung und mit Demo-Daten getestet. In anderen Umgebungen können einzelne Ansichten anders aussehen oder leer bleiben.
+- Das Skript wurde bisher an wenigen Central-Umgebungen und mit Demo-Daten getestet. In anderen Umgebungen können einzelne Ansichten anders aussehen oder leer bleiben.
 - Das Dashboard kann nur zeigen, was Central liefert. Manche Switches haben dort zum Beispiel keinen Port-Verlauf.
+- Die Port-Authentifizierung stammt aus der Konfiguration in Central. Garantiert ist sie nur bei Switches, die im neuen Central konfiguriert sind. Bei anderen zeigt das Dashboard „nicht sicher bekannt“.
+- Verbindungen zu anderen Switches zählen nur, wenn Central die Gegenstelle erkennt. Bitte prüfe die Uplink-Ports im PDF-Bericht zusätzlich von Hand.
 
 ## Lizenz
 
