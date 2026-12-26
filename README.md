@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.16.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.17.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -13,6 +13,8 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 ## Features
 
 - **Overview:** access points, switches, gateways, clients, connection errors, open alarms and channel utilization. Every tile can be tapped to open the details.
+- **Search everything:** finds clients, access points, switches, gateways and sites across the whole account by name, MAC, IP, serial number, model or SSID.
+- **What has changed:** a bar shows what is different since your last visit to the site, such as new, missing or offline devices, firmware, restarts and uplinks.
 - **Topology:** network map of the site with both ports and the speed of every connection, uplink detection, zoom, search (from 13 devices) and a VLAN view.
 - **Clients:** Wi-Fi, wired and failed clients with search and filters. The detail view shows the connection path from the device to the internet, history and applications.
 - **Devices:** access points (radios, SSIDs, clients, events), switches (front view of the ports, stacks with every member as its own chassis, PoE, LLDP neighbors, VLANs, events) and gateways.

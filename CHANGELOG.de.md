@@ -4,6 +4,17 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.17.0 – 2026-12-26
+
+- Suche über alles: Das Suchfeld auf der Übersicht findet Clients, Access Points, Switches, Gateways und Sites des ganzen Kontos nach Name, MAC, IP, Seriennummer, Modell oder SSID. Ein Treffer an einer anderen Site wechselt das Dashboard dorthin
+- Was hat sich geändert: Eine Leiste auf der Übersicht zeigt, was seit deinem letzten Besuch der Site anders ist, zum Beispiel neue oder fehlende Geräte, offline, andere Firmware, Neustarts oder ein anderer Uplink. Ohne Änderungen bleibt sie ausgeblendet
+- Stacks: Die Kachel „Devices“ zeigt jedes Mitglied als eigenes Chassis, in den Switch-Listen tragen Stacks ein Kennzeichen und lassen sich herausfiltern
+- Die kleine Topologie bündelt Geräte so weit, dass sie ganz in die Kachel passt, und auf dem iPad im Hochformat ist der Name der Site wieder lesbar
+
+## 1.16.1 – 2026-12-26
+
+- Switch-Stacks: Antwortet Central bei den Ports mit 404, fragt das Dashboard mit den übrigen Kennungen des Stacks nach (Stack-ID, Conductor, Mitglieder) und merkt sich die passende
+
 ## 1.16.0 – 2026-12-26
 
 - Topologie: Suche nach Name, Modell, IP-Adresse, MAC-Adresse oder Seriennummer. Treffer leuchten in der Grafik, Antippen klappt das Bündel auf und springt zum Gerät

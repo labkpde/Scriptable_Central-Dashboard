@@ -4,6 +4,17 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.17.0 – 2026-12-26
+
+- Search everything: the search field on the overview finds clients, access points, switches, gateways and sites across the whole account by name, MAC, IP, serial number, model or SSID. A match at another site switches the dashboard there
+- What has changed: a bar on the overview shows what is different since your last visit to the site, such as new or missing devices, offline devices, different firmware, restarts or a different uplink. It stays hidden when nothing changed
+- Stacks: the Devices card shows each member as its own chassis, and stacks are marked in the switch lists and can be filtered
+- The small topology groups devices so that it fits its card, and the site name is readable again on an iPad in portrait orientation
+
+## 1.16.1 – 2026-12-26
+
+- Switch stacks: if Central answers 404 for the ports, the dashboard retries with the other identifiers of the stack (stack ID, conductor, members) and remembers the one that works
+
 ## 1.16.0 – 2026-12-26
 
 - Topology: search by name, model, IP address, MAC address or serial number. Matches light up in the map, tapping one unfolds its group and jumps to the device

@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.16.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.17.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -13,6 +13,8 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 ## Funktionen
 
 - **Übersicht:** Access Points, Switches, Gateways, Clients, Verbindungsfehler, offene Alarme und Kanalauslastung. Jede Kachel lässt sich antippen und führt zu den Details.
+- **Suche über alles:** findet Clients, Access Points, Switches, Gateways und Sites des ganzen Kontos nach Name, MAC, IP, Seriennummer, Modell oder SSID.
+- **Was hat sich geändert:** Eine Leiste zeigt, was seit deinem letzten Besuch der Site anders ist, zum Beispiel neue, fehlende oder ausgefallene Geräte, Firmware, Neustarts und Uplinks.
 - **Topologie:** Netzkarte der Site mit beiden Ports und der Geschwindigkeit jeder Verbindung, Uplink-Erkennung, Zoom, Suche (ab 13 Geräten) und VLAN-Ansicht.
 - **Clients:** WLAN-, LAN- und fehlgeschlagene Clients mit Suche und Filtern. Die Detailansicht zeigt den Verbindungspfad vom Gerät bis ins Internet, Verlauf und Applikationen.
 - **Geräte:** Access Points (Funkmodule, SSIDs, Clients, Events), Switches (Frontansicht der Ports, Stacks mit jedem Mitglied als eigenem Gehäuse, PoE, LLDP-Nachbarn, VLANs, Events) und Gateways.
