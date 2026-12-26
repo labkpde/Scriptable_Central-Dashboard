@@ -4,6 +4,25 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.16.0 – 2026-12-26
+
+- Topology: search by name, model, IP address, MAC address or serial number. Matches light up in the map, tapping one unfolds its group and jumps to the device
+
+## 1.15.0 – 2026-12-26
+
+- Far fewer calls to Central, especially in large networks: details on ports, access points, VLANs and AirMatch are only requested when you open them
+- Calls are spread evenly, 4 per second at most on average. Central allows 10 for the whole account
+- If Central still throttles (429), the dashboard waits briefly, keeps showing the last data and loads what is missing by itself
+- The overview refreshes every 2 minutes, every 3 in large networks, and pauses while another view is open. “Refresh” fetches new values at any time
+- Topology in large networks: VLANs are now loaded with the “Load VLANs” button
+
+## 1.14.0 – 2026-12-26
+
+- Stacks: the port view shows every member as its own chassis with role, model, serial number, active ports and PoE. Details of a port appear right below its chassis
+- The port list of a stack can be filtered by member
+- The topology can be zoomed: with two fingers or with the buttons on the map. “Show all” fits the whole network, tapping a device zooms back in
+- Long device names in the topology are shown in full on two lines
+
 ## 1.13.0 – 2026-12-26
 
 - Multiple tenants: save each once with a name, then switch with a tap, under Settings → Tenants or via the “Site” button

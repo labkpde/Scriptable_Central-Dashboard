@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.13.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.16.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -13,9 +13,9 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 ## Funktionen
 
 - **Übersicht:** Access Points, Switches, Gateways, Clients, Verbindungsfehler, offene Alarme und Kanalauslastung. Jede Kachel lässt sich antippen und führt zu den Details.
-- **Topologie:** Netzkarte der Site mit beiden Ports und der Geschwindigkeit jeder Verbindung, Uplink-Erkennung und VLAN-Ansicht.
+- **Topologie:** Netzkarte der Site mit beiden Ports und der Geschwindigkeit jeder Verbindung, Uplink-Erkennung, Zoom, Suche (ab 13 Geräten) und VLAN-Ansicht.
 - **Clients:** WLAN-, LAN- und fehlgeschlagene Clients mit Suche und Filtern. Die Detailansicht zeigt den Verbindungspfad vom Gerät bis ins Internet, Verlauf und Applikationen.
-- **Geräte:** Access Points (Funkmodule, SSIDs, Clients, Events), Switches (Frontansicht der Ports, PoE, LLDP-Nachbarn, VLANs, Events) und Gateways.
+- **Geräte:** Access Points (Funkmodule, SSIDs, Clients, Events), Switches (Frontansicht der Ports, Stacks mit jedem Mitglied als eigenem Gehäuse, PoE, LLDP-Nachbarn, VLANs, Events) und Gateways.
 - **Funk:** Kanalplan je Band, Kanalauslastung im Verlauf und Änderungen durch AirMatch.
 - **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste.
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
@@ -28,6 +28,8 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 | Topologie | Client mit Verbindungspfad |
 |---|---|
 | ![Topologie](images/topology-de.png) | ![Client](images/client-de.png) |
+
+![Switch-Stack mit drei Mitgliedern](images/stack-de.png)
 
 <img src="images/overview-iphone-de.png" alt="Übersicht auf dem iPhone" width="280">
 
@@ -81,7 +83,7 @@ Oben im Skript steht der Block `CONFIG`. Normalerweise muss dort nichts geänder
 | Einstellung | Bedeutung |
 |---|---|
 | `API_BASE`, `SITE_ID` | leer lassen: Sie werden beim ersten Start abgefragt. |
-| `REFRESH_SEC` | Intervall der automatischen Aktualisierung in Sekunden (Standard 60). |
+| `REFRESH_SEC` | Intervall der automatischen Aktualisierung der Übersicht in Sekunden (Standard 120, mindestens 60). In großen Netzen (mehr als 4 Switches oder 8 Access Points online) wartet das Skript 1,5-mal so lange. |
 | `HISTORY_HOURS` | wie lange der Client-Verlauf fürs Widget lokal gespeichert wird (Standard 24). |
 | `RESET` | `true` fragt beim nächsten Start Cluster, Zugangsdaten und Site des gewählten Tenants neu ab. Danach wieder auf `false` stellen. |
 | `ANON_WORDS` | zusätzliche Begriffe, die der anonyme Modus durch „Demo“ ersetzt. |
@@ -94,6 +96,10 @@ Den Inhalt des Skripts in Scriptable durch die neue Fassung von `Central_Dashboa
 
 - Das Dashboard fragt die Central-API nur lesend (GET) ab. Die einzige POST-Anfrage ist die OAuth-Anmeldung bei HPE.
 - Das Skript sendet Daten nur an HPE. Es gibt keinen eigenen Server. Was du selbst weitergibst, zum Beispiel einen PDF-Bericht, liegt bei dir.
+
+## API-Aufrufe
+
+Central erlaubt 10 API-Aufrufe pro Sekunde für das ganze Konto. Das Dashboard verteilt seine Aufrufe gleichmäßig, im Schnitt höchstens 4 pro Sekunde, und fragt Einzelheiten erst beim Öffnen ab. Bremst Central trotzdem, wartet es kurz und lädt Fehlendes selbst nach.
 
 ## Bekannte Grenzen
 

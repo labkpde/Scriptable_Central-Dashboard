@@ -25,9 +25,18 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.13.0";
+const VERSION = "1.16.0";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.16.0", date: "2026-12-26",
+    de: ["Topologie: Suche nach Name, Modell, IP-Adresse, MAC-Adresse oder Seriennummer. Treffer leuchten in der Grafik, Antippen klappt das Bündel auf und springt zum Gerät"],
+    en: ["Topology: search by name, model, IP address, MAC address or serial number. Matches light up in the map, tapping one unfolds its group and jumps to the device"] },
+  { v: "1.15.0", date: "2026-12-26",
+    de: ["Deutlich weniger Aufrufe an Central, vor allem in großen Netzen: Einzelheiten zu Ports, Access Points, VLANs und AirMatch werden erst beim Öffnen abgefragt", "Aufrufe laufen gleichmäßig verteilt, im Schnitt höchstens 4 je Sekunde. Central erlaubt 10 für das ganze Konto", "Bremst Central trotzdem (429), wartet das Dashboard kurz, zeigt solange den letzten Stand und lädt Fehlendes selbst nach", "Die Übersicht erneuert sich alle 2 Minuten, in großen Netzen alle 3, und pausiert, solange eine andere Ansicht offen ist. „Aktualisieren“ holt jederzeit neue Werte", "Topologie in großen Netzen: VLANs lädt jetzt der Knopf „VLANs laden“"],
+    en: ["Far fewer calls to Central, especially in large networks: details on ports, access points, VLANs and AirMatch are only requested when you open them", "Calls are spread evenly, 4 per second at most on average. Central allows 10 for the whole account", "If Central still throttles (429), the dashboard waits briefly, keeps showing the last data and loads what is missing by itself", "The overview refreshes every 2 minutes, every 3 in large networks, and pauses while another view is open. “Refresh” fetches new values at any time", "Topology in large networks: VLANs are now loaded with the “Load VLANs” button"] },
+  { v: "1.14.0", date: "2026-12-26",
+    de: ["Stacks: Die Port-Ansicht zeigt jedes Mitglied als eigenes Gehäuse mit Rolle, Modell, Seriennummer, aktiven Ports und PoE. Die Angaben zu einem Port erscheinen direkt unter seinem Gehäuse", "Die Port-Liste eines Stacks lässt sich nach Mitglied filtern", "Topologie lässt sich zoomen: mit zwei Fingern oder über die Knöpfe an der Grafik. „Ganz zeigen“ passt das ganze Netz ein, ein Gerät antippen holt es wieder heran", "Lange Gerätenamen stehen in der Topologie vollständig auf zwei Zeilen"],
+    en: ["Stacks: the port view shows every member as its own chassis with role, model, serial number, active ports and PoE. Details of a port appear right below its chassis", "The port list of a stack can be filtered by member", "The topology can be zoomed: with two fingers or with the buttons on the map. “Show all” fits the whole network, tapping a device zooms back in", "Long device names in the topology are shown in full on two lines"] },
   { v: "1.13.0", date: "2026-12-26",
     de: ["Mehrere Tenants: einmal mit Namen speichern und danach per Antippen wechseln, unter Einstellungen → Tenants oder über den Knopf „Site“", "Der bisherige Zugang bleibt erhalten und wird automatisch zum ersten Tenant", "Zugangsdaten, Site, Favoriten, Verlauf und Benachrichtigungen sind je Tenant getrennt", "Widgets: Der Name eines Tenants als Widget-Parameter legt fest, welches Konto das Widget zeigt; ohne Parameter folgt es dem gewählten Tenant"],
     en: ["Multiple tenants: save each once with a name, then switch with a tap, under Settings → Tenants or via the “Site” button", "Your existing access is kept and automatically becomes the first tenant", "Credentials, site, favorites, history and notifications are kept separately per tenant", "Widgets: a tenant name as the widget parameter sets which account the widget shows; without a parameter it follows the selected tenant"] },
@@ -90,7 +99,7 @@ const CONFIG = {
   STORE_PREFIX: "centraldash",  // Präfix für Keychain und Dateien (unabhängig von anderen Scripts)
   API_BASE: "",               // leer = beim ersten Start wählen, z. B. "https://de1.api.central.arubanetworks.com"
   SITE_ID: "",                // leer = beim ersten Start wählen (später oben im Dashboard umschaltbar)
-  REFRESH_SEC: 60,            // automatische Aktualisierung der Übersicht (Sekunden)
+  REFRESH_SEC: 120,           // automatische Aktualisierung der Übersicht (Sekunden)
   HISTORY_HOURS: 24,          // so lange wird der Client-Verlauf fürs Widget lokal gespeichert
   RESET: false,               // true = beim nächsten Start Cluster, Zugangsdaten und Site des gewählten Tenants neu abfragen (danach wieder false)
   DEBUG: false,               // true = Feldnamen der API-Antworten ins Scriptable-Log schreiben (keine Werte)
@@ -155,6 +164,7 @@ function demoFactory() {
     radios.push({ serialNumber: a.serialNumber, deviceName: a.deviceName, siteId: a.siteId, radioNumber: [1, 0, 2][r], macAddress: mac(2 + r, k), band, channel: String(ch), bandwidth: bw + " MHz", power: String([9, 15, 14][r]), channelUtilization: String(tx + rx + nw), txUtilization: String(tx), rxUtilization: String(rx), nonWifiInterference: String(nw), noiseFloor: String([-91, -95, -97][r]), clientCount: 0, status: a.status === "ONLINE" ? "UP" : "DOWN", mode: "ACCESS" });
   }));
   const switches = [["DEMOSW0001", "SW-Core", "6300M 48G", "1001", 48, true], ["DEMOSW0002", "SW-Halle", "6200F 24G", "1001", 24, true], ["DEMOSW0003", "SW-Lager", "6200F 24G", "1002", 24, true], ["DEMOSW0004", "SW-Koeln", "6200F 24G", "1003", 24, true]].map(([sn, name, model, siteId, n, on], i) => ({ serialNumber: sn, id: sn, deviceName: name, model, status: on ? "ONLINE" : "OFFLINE", siteId, siteName: sName(siteId), macAddress: mac(8, i), ipv4: "10.0.0." + (2 + i), firmwareVersion: "10.13.1050", uptimeInMillis: D * (12 + i), switchType: "CX", switchRole: "Standalone", deployment: "Standalone", lastSeenAt: now - 5e3, _n: n }));
+  Object.assign(switches[0], { _m: 3, switchRole: "Conductor", deployment: "Stack", stackId: "DEMOSTACK1" });
   const gateways = [{ serialNumber: "DEMOGW0001", id: "DEMOGW0001", deviceName: "GW-Edge", model: "9004", status: "ONLINE", siteId: "1001", siteName: "Hauptstandort", macAddress: mac(9, 1), ipv4: "10.0.0.1", firmwareVersion: "10.7.1.0_91234", uptimeInMillis: D * 30, lastSeenAt: iso(now) }];
   const OS = [["iOS 26", "Apple", "Smartphone"], ["Android 16", "Samsung", "Smartphone"], ["Windows 11", "Intel", "Computer"], ["macOS 26", "Apple", "Computer"]];
   const online = aps.filter((a) => a.siteId === "1001" && a.status === "ONLINE");
@@ -187,11 +197,13 @@ function demoFactory() {
       const a = my[i - 1], w = clients.find((c) => c.connectedDeviceSerial === sw.serialNumber && c.port === "1/1/" + i), sfp = i > n, ds = n === 48 && i === n + 2 && sw.siteId === "1001", ph = n === 24 && i === 20 && sw.siteId === "1001", up = !!(a || w || (i > 9 && i < 22) || i === n + 1 || ds);
       l.push({ name: "1/1/" + i, id: String(i), index: i, portIndex: i, status: up ? "Up" : "Down", adminStatus: i === n - 1 ? "Down" : "Up", operStatus: up ? "Up" : "Down", speed: up ? (sfp ? 10000 : a ? 2500 : 1000) : 0, duplex: up ? (i === 14 && n === 24 ? "Half" : "Full") : "", connector: sfp ? "SFP+" : "RJ45", type: "Ethernet", uplink: i === n + 1, vlanMode: a || sfp ? "trunk" : "access", nativeVlan: a || sfp ? 1 : 40, allowedVlanIds: a || sfp ? (ds ? [1, 10, 20, 30, 40, 50] : [1, 10, 20, 30, 40]) : [], poeStatus: a || (up && !sfp && i < 18) ? "Delivering" : "Searching", poeClass: a ? "4" : "3", portError: [], errorReason: i === 18 && n === 24 ? "Link flapping" : "", neighbour: ds ? "SW-Halle" : ph ? "cisco-lobby" : a ? a.deviceName : i === n + 1 ? (n === 48 ? "GW-Edge" : "SW-Core") : "", neighbourMac: ph ? mac(19, 1) : "", neighbourSerial: ds ? "DEMOSW0002" : a ? a.serialNumber : i === n + 1 && n !== 48 ? "DEMOSW0001" : "", neighbourPort: ds ? "1/1/25" : ph ? "Gi0/1" : a ? "eth0" : i === n + 1 ? (n === 48 ? "0/0/1" : "1/1/50") : "", neighbourFamily: ph ? "Cisco" : a ? "AP" : "", description: w ? w.clientName : "", mtu: 1500, transceiverModel: i === n + 1 ? "10G SFP+ LC SR" : "" });
     }
+    // SW-Core ist ein Stack: Mitglied 2 und 3 mit weniger belegten Ports
+    if (sw._m) for (let m = 2; m <= sw._m; m++) for (let i = 1; i <= n + 4; i++) { const up = i <= n && (i * 7 + m * 5) % 11 < 4 - m + 1; l.push(Object.assign({}, l[i - 1], { name: m + "/1/" + i, id: String(m * 100 + i), index: m * 100 + i, portIndex: m * 100 + i, status: up ? "Up" : "Down", operStatus: up ? "Up" : "Down", speed: up ? 1000 : 0, duplex: up ? "Full" : "", uplink: false, vlanMode: "access", nativeVlan: 40, allowedVlanIds: [], poeStatus: up && i % 2 ? "Delivering" : "Searching", poeClass: "3", errorReason: "", neighbour: "", neighbourMac: "", neighbourSerial: "", neighbourPort: "", neighbourFamily: "", description: "", transceiverModel: "" })); }
     return l;
   };
   return (path) => {
     const p = path.split("?")[0], q = decodeURIComponent(path.split("?")[1] || ""), site = (q.match(/site-?id(?:=| eq ')([^'&]+)/i) || [])[1];
-    const at = (l) => (site ? l.filter((x) => (x._s || x.siteId) === site) : l), items = (l) => ({ items: l.map((x) => { const o = Object.assign({}, x); delete o._s; delete o._n; return o; }), count: l.length, total: l.length, next: null });
+    const at = (l) => (site ? l.filter((x) => (x._s || x.siteId) === site) : l), items = (l) => ({ items: l.map((x) => { const o = Object.assign({}, x); delete o._s; delete o._n; delete o._m; return o; }), count: l.length, total: l.length, next: null });
     const sn = (p.match(/\/(?:aps|switches|gateways)\/([^/]+)/) || [])[1];
     if (p.endsWith("/sites-health")) return items(sites);
     if (p.endsWith("/aps")) return items(at(aps));
@@ -201,6 +213,8 @@ function demoFactory() {
     if (p.endsWith("/gateways")) return items(at(gateways));
     if (p.endsWith("/interfaces")) return items(ports(switches.find((s) => s.serialNumber === sn)));
     if (p.endsWith("/vlans")) return items([[1, "DEFAULT_VLAN_1"], [10, "Mitarbeiter"], [20, "Gäste"], [30, "IoT"], [40, "LAN-Clients"]].concat(sn === "DEMOSW0002" ? [] : [[50, "Kassen"]]).map((v) => ({ vlanId: v[0], name: v[1] })));
+    if (/\/stack\/[^/]+\/members$/.test(p)) return items([1, 2, 3].map((m) => ({ stackMemberId: m, serialNumber: "DEMOSW0001" + (m > 1 ? "-" + m : ""), switchRole: ["Conductor", "Standby", "Member"][m - 1], model: "6300M 48G", macAddress: mac(8, m > 1 ? 20 + m : 0), status: "ONLINE", uptimeInMillis: D * 12 })));
+    if (sn === "DEMOSW0001" && /\/switches\/[^/]+$/.test(p)) return { serialNumber: sn, switchTrends: [1, 2, 3].map((m) => ({ serial: "DEMOSW0001" + (m > 1 ? "-" + m : ""), poeAvailable: 740, cpuUtilization: [14, 9, 6][m - 1], memoryUtilization: [38, 31, 29][m - 1], systemTemperature: [41, 38, 37][m - 1] })) };
     if (/\/switches\/[^/]+$/.test(p)) return { serialNumber: sn, switchTrends: [{ poeAvailable: sn === "DEMOSW0001" ? 740 : 370 }] };
     if (p.endsWith("/interface-poe")) return items(ports(switches.find((s) => s.serialNumber === sn)).filter((x) => x.poeStatus === "Delivering").map((x, i) => ({ name: x.name, powerDrawnInWatts: [12.4, 9.8, 6.2, 14.9][i % 4] })));
     if (p.endsWith("/clients")) return items(/Failed/.test(q) ? at([gone]) : at(clients));
@@ -441,23 +455,58 @@ async function getToken(force) {
   const p = tokPending;
   try { return await p; } finally { if (tokPending === p) tokPending = null; }
 }
-// Schutz vor dem Rate-Limit (10 Aufrufe/s für das ganze Kundenkonto): höchstens 3 gleichzeitig, bei 429 Pause
-let inFlight = 0, backoff = 0;
-const waitQ = [];
-async function slot() { if (inFlight >= 3) await new Promise((r) => waitQ.push(r)); else inFlight++; }
-function unslot() { const n = waitQ.shift(); if (n) n(); else inFlight--; }
+// Schutz vor dem Rate-Limit (10 Aufrufe/s für das ganze Kundenkonto, also auch für andere Werkzeuge): höchstens 3 gleichzeitig und
+// im Schnitt 4 je Sekunde. Meldet Central trotzdem 429, warten alle Abfragen kurz und laufen danach langsamer weiter
+let inFlight = 0, backoff = 0, limN = 0, limStep = 0, slowT = 0, front = false, bucket = 5, bucketT = 0, pumpOn = false;
+const waitQ = [], LIM_WAIT = 16e3;
+const limErr = () => Object.assign(new Error(`Central nimmt gerade keine weiteren Aufrufe an (429), neuer Versuch in ${Math.max(1, Math.ceil((backoff - Date.now()) / 1000))} s`), { lim: true });
+function pump() {
+  if (pumpOn) return;
+  const later = (t) => { pumpOn = true; sleep(t).then(() => { pumpOn = false; pump(); }); };
+  while (waitQ.length && inFlight < 3) {
+    const now = Date.now(), gap = now < slowT ? 500 : 250;
+    if (backoff - now > LIM_WAIT) { waitQ.splice(0).forEach((w) => w.no(limErr())); return; }
+    if (backoff > now) return later(backoff - now + 50);
+    bucket = Math.min(5, bucket + (now - bucketT) / gap); bucketT = now;
+    if (bucket < 1) return later((1 - bucket) * gap + 5);
+    bucket--; inFlight++; waitQ.shift().ok();
+  }
+}
+// Abfragen der geöffneten Ansicht gehen vor denen im Hintergrund
+function slot() { return new Promise((ok, no) => { const w = { ok, no, f: front }, i = w.f ? waitQ.findIndex((x) => !x.f) : -1; if (i < 0) waitQ.push(w); else waitQ.splice(i, 0, w); pump(); }); }
+function unslot() { inFlight--; pump(); }
+function limHit(ra) {   // Sperre: Pause aus der Antwort, sonst ansteigend 2, 5, 15 und 30 Sekunden
+  const now = Date.now(); if (now < backoff) return;
+  backoff = now + (ra > 0 && ra < 3600 ? ra : [2, 5, 15, 30][Math.min(3, limStep++)]) * 1000; slowT = now + 300e3;
+}
 // Kurzzeit-Cache: mehrere Ansichten, die dieselbe Liste brauchen, lösen nur einen Aufruf aus
 const getCache = new Map(), getPending = new Map(), dbgSeen = {};
-const ttlOf = (p) => (/\/airmatch-(radios|history|rf|priority)/.test(p) ? 600e3 : /-trends\?|\/clients-usage\?/.test(p) ? 300e3 : /\/(device-inventory|insights|vlans)(\?|$)/.test(p) ? 600e3 : /\/(topology\/|aps\/|switches\/)[^/?]+$/.test(p) ? 60e3 : /\/(interfaces|interface-poe|wlans)(\?|$)/.test(p) ? 60e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 25e3);
+// Gültigkeit: was sich selten ändert, gilt länger. „Aktualisieren“ fragt neu, außer bei Angaben mit 10 Minuten und mehr
+const ttlOf = (p) => (/\/airmatch-(radios|history|rf|priority)|\/(device-inventory|insights|vlans)(\?|$)/.test(p) ? 900e3 : /-trends\?|\/(clients-usage|sites-health)\?|\/(topology|aps|switches|stack)\/[^?]+$|\/(interface-poe|wlans)(\?|$)/.test(p) ? 300e3 : /\/interfaces\?/.test(p) ? 120e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 110e3);
+let freshAt = 0;   // Zeitpunkt des letzten „Aktualisieren“
+// Zeitraum bis jetzt: gleiche Länge zählt als gleiche Abfrage. Andere Zeiträume minutengenau
+function cKey(path) {
+  const m = path.match(/start-at=([^&]+)&end-at=([^&]+)/), T = m && m.slice(1).map((x) => Date.parse(decodeURIComponent(x)));
+  return (DEMO ? "demo" : TID + CONFIG.API_BASE) + (T && Math.abs(Date.now() - T[1]) < 900e3 ? path.replace(m[0], "last=" + Math.round((T[1] - T[0]) / 36e5)) : path.replace(/(start-at|end-at)=[^&]+/g, (x) => x.slice(0, -10)));
+}
 async function cGet(path, fresh) {
-  const g = TGEN, key = (DEMO ? "demo" : TID + CONFIG.API_BASE) + path.replace(/(start-at|end-at)=[^&]+/g, (m) => m.slice(0, -10));   // Zeitangaben minutengenau vergleichen
-  const hit = getCache.get(key);
-  if (!fresh && hit && Date.now() - hit.t < ttlOf(path)) return hit.v;
+  const g = TGEN, key = cKey(path), hit = getCache.get(key), ttl = ttlOf(path);
+  if (!fresh && hit && Date.now() - hit.t < ttl && (hit.t >= freshAt || ttl >= 600e3)) return hit.v;
   if (getPending.has(key)) return getPending.get(key);
   const run = (async () => {
-    await slot();
-    try { const v = await cRaw(path, false, g); getCache.set(key, { t: Date.now(), v }); if (getCache.size > 200) getCache.delete(getCache.keys().next().value); return v; }
-    finally { unslot(); }
+    for (let n = 0; ; n++) {
+      try {
+        if (!DEMO) await slot();
+        let v; try { v = await cRaw(path, false, g); } finally { if (!DEMO) unslot(); }
+        if (Date.now() > backoff) limStep = 0;
+        getCache.delete(key); getCache.set(key, { t: Date.now(), v }); if (getCache.size > 600) getCache.delete(getCache.keys().next().value); return v;
+      } catch (e) {
+        if (!e.lim) throw e;
+        if (n < 3 && backoff - Date.now() <= LIM_WAIT) continue;   // kurze Sperre: abwarten und noch einmal fragen
+        limN++; if (hit && g === TGEN) return hit.v;   // lange Sperre: lieber der letzte Stand als nichts
+        throw e;
+      }
+    }
   })();
   getPending.set(key, run);
   try { return await run; } finally { if (getPending.get(key) === run) getPending.delete(key); }
@@ -465,8 +514,6 @@ async function cGet(path, fresh) {
 async function cRaw(path, retried, g) {
   const same = () => { if (g !== TGEN) throw new Error("Tenant gewechselt"); }; same();   // Abfrage gehört noch zum aktiven Tenant?
   if (DEMO) { apiCalls++; return demoCentral(path); }
-  const left = Math.ceil((backoff - Date.now()) / 1000);
-  if (left > 0) throw new Error(`Central-API 429 (zu viele Aufrufe, Pause noch ${left} s)`);
   const tok = await getToken(false); same();
   const req = new Request(CONFIG.API_BASE.replace(/\/$/, "") + path);
   req.method = "GET"; req.timeoutInterval = 25;
@@ -475,12 +522,7 @@ async function cRaw(path, retried, g) {
   apiCalls++; same();
   const st = req.response ? req.response.statusCode : 0;
   if (st === 401 && !retried) { if (tokMem.v === tok) await getToken(true); return cRaw(path, true, g); }
-  if (st === 429) {
-    const h = (req.response && req.response.headers) || {}, ra = Number(h["Retry-After"] || h["retry-after"] || 0), w = ra > 0 && ra < 3600 ? ra : 30;
-    if (!retried && w <= 5) { await sleep(w * 1000 + 200); return cRaw(path, true, g); }
-    backoff = Date.now() + w * 1000;
-    throw new Error(`Central-API 429 (zu viele Aufrufe, Pause noch ${w} s)`);
-  }
+  if (st === 429) { const h = (req.response && req.response.headers) || {}, k = Object.keys(h).find((x) => /^retry-after$/i.test(x)); limHit(k ? Number(h[k]) : 0); throw limErr(); }
   if (st < 200 || st >= 300) {
     const m = data && (data.message || data.detail || data.error_description || data.error), d = m ? " – " + (typeof m === "string" ? m : JSON.stringify(m)).slice(0, 200) : "";
     throw new Error(`Central-API ${st}${d}${st === 401 ? " (Zugangsdaten ungültig?)" : st === 403 ? " (keine Leserechte?)" : st === 0 ? " (keine Verbindung)" : ""}`);
@@ -569,7 +611,7 @@ function devRaw(x, type) {
     id, mac: rawMac(x.macAddress), name: x.deviceName || x.name || id, type, model: x.model || x.partNumber || "", on: isOn(x.status), status: x.status || "", siteId: String(x.siteId || ""),
     ip: x.ipv4 || "", extIp: pick(x, "publicIpv4", "publicIp") || "", ver: x.firmwareVersion || "", serial: x.serialNumber || "", clients: type === "ap" ? rnd(x.clientCount) : null,
     up: up != null ? Math.round(up / 1000) : 0, seen: ms(x.lastSeenAt), cpu: rnd(x.cpuUtilization), mem: rnd(x.memoryUtilization),
-    watt: type === "ap" && pw ? Math.round((pw > 1000 ? pw / 1000 : pw) * 10) / 10 : null, reboot: x.lastRebootReason || "", group: x.deviceGroupName || "", role: x.switchRole || "", radios: [],
+    watt: type === "ap" && pw ? Math.round((pw > 1000 ? pw / 1000 : pw) * 10) / 10 : null, reboot: x.lastRebootReason || "", group: x.deviceGroupName || "", role: x.switchRole || "", stackId: String(x.stackId || ""), radios: [],
   };
 }
 function radioRaw(r, d) {
@@ -655,11 +697,11 @@ function evN(e) {
   return cli ? Object.assign(o, { mac: m, cname: e.clientName || cliNameOf(m), ap: dev, apId: d ? d.id : null, dtype: ty, ssid, band: bandOf(e.radioBand || e.band), ch: "", rc: rc != null ? +rc : null, rssi: null })
     : Object.assign(o, { dev, devId: d ? d.id : null, dtype: ty, port: (/\b([A-Z]?\d{1,2}(?:\/[A-Z]?\d{1,3}){1,2})\b/.exec(text) || [])[1] || (/\b(?:port|interface)\s+([A-Z]?\d{1,3})\b/i.exec(text) || [])[1] || "" });
 }
-// Namen unbekannter (meist getrennter) Clients nachladen: höchstens 8 je Durchlauf, danach gemerkt
+// Namen unbekannter (meist getrennter) Clients nachladen: höchstens 8 je Durchlauf (große Netze 3), danach gemerkt
 const nameTried = new Set();
 async function nameClients(evs) {
   namesLoad();
-  const need = [...new Set(evs.filter((e) => e.cli && e.cname === fmtMac(e.mac)).map((e) => e.mac))].filter((m) => !nameTried.has(m)).slice(0, 8);
+  const need = [...new Set(evs.filter((e) => e.cli && e.cname === fmtMac(e.mac)).map((e) => e.mac))].filter((m) => !nameTried.has(m)).slice(0, LEAN() ? 3 : 8);
   if (need.length) {
     await Promise.all(need.map(async (m) => { nameTried.add(m); try { const c = cliN(await clientDetail(m)); if (c.mac === m && c.name !== fmtMac(m)) names[m] = c.name; } catch (e) {} }));
     namesSave();
@@ -939,6 +981,9 @@ async function loadSite() {
   if (me || siteInfo.id !== S) siteInfo = { id: S, name: me ? me.name : S, org: orgName() };
   return l;
 }
+// Große Netze: im Hintergrund nur das Nötigste abfragen, Einzelheiten erst beim Öffnen
+const cntDev = (t) => cache.devs.filter((d) => d.type === t && d.on).length, LEAN = () => cntDev("switch") > 4 || cntDev("ap") > 8;
+const refSec = () => Math.max(60, CONFIG.REFRESH_SEC) * (LEAN() && !DEMO ? 1.5 : 1);
 async function loadOverview() {
   const S = CONFIG.SITE_ID, warn = [];
   const soft = (p, label) => p.catch((e) => { warn.push(`${label}: ${e.message}`); return null; });
@@ -982,7 +1027,7 @@ async function loadOverview() {
   const sl = sites ? sites.map((x) => Object.assign(x, siteLevel(x))) : null;
   if (sl) sl.sort((a, b) => b.L - a.L || a.name.localeCompare(b.name));
   return {
-    site: siteInfo.name, org: siteInfo.org, t: Date.now(), refresh: CONFIG.REFRESH_SEC, calls: apiCalls, favs, favKeys: favList().map((f) => f.k + ":" + f.id),
+    site: siteInfo.name, org: siteInfo.org, t: Date.now(), refresh: refSec(), calls: apiCalls, favs, favKeys: favList().map((f) => f.k + ":" + f.id),
     kpi: { ap: cnt("ap"), sw: cnt("switch"), gw: cnt("gateway"), wifi: clients ? cl.length : null, wired: wiredN, alarms: alarms ? nOpen : null, crit: open.filter((a) => a.sev === "critical").length, fails: onboarding.fails, rf: rfSummary(cache.devs), sites: sl ? { ok: sl.filter((x) => !x.L).length, total: sl.length, crit: sl.filter((x) => x.L === 2).length } : null },
     cur: S, bands, ssids: count((c) => c.ssid), sig, oses: count((c) => c.os), aps, sws, offline, alarms: alarms ? alarms.slice(0, 20) : [], onboarding, hist, warn, sites: sl ? sl.slice(0, 12) : null, topo: topoLast(), tl, apps: appsLast(), ports: portLast(), gws: dl.filter((d) => d.type === "gateway").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), ins: ins.slice(0, 6), insN: ins.length,
   };
@@ -1046,14 +1091,14 @@ async function viewClient(mac, span) {
 async function clientPath(c, events) {
   const last = !c.apId && events ? events.find((e) => e.apId && devById(e.apId)) : null, d = devById(c.apId || (last && last.apId)); if (!d) return null;
   if (c.siteId && String(c.siteId) !== String(CONFIG.SITE_ID)) return null;
-  let t = topoLast(); if (!t || !t.nodes.length) t = await Promise.race([topoLoad().catch(() => null), sleep(8000).then(() => null)]);
+  let t = topoLast(); if (!t || !t.nodes.length) t = await Promise.race([topoLoad().catch(() => null), sleep(12000).then(() => null)]);
   const nodes = (t && t.nodes) || [], by = {}; nodes.forEach((n) => (by[n.id] = n));
   const nd = (n) => ({ id: n.id, type: n.type, name: n.name, nb: n.nb, mac: n.mac, model: n.model, on: n.on, h: n.h, dev: n.dev }), out = [], links = [], seen = new Set();
   let n = by[d.id] || Object.assign({ dev: true, h: "" }, devN(d));
   while (n && !seen.has(n.id) && out.length < 12) { seen.add(n.id); out.push(nd(n)); const l = n.p && t ? t.links[n.l] : null; if (!l) break; links.push({ me: (l.a === n.id ? l.ap : l.bp).slice(0, 1), ot: (l.a === n.id ? l.bp : l.ap).slice(0, 1), speed: l.speed, h: l.h, hr: l.hr || "", stp: l.stp }); n = by[n.p]; }
   if (links.length >= out.length) links.length = out.length - 1;
   const R = t && t.root, top = out[out.length - 1], rad = !c.wired && c.band ? d.radios.find((r) => r.band === c.band) : null, tn = R && by[R.id];
-  return { nodes: out, links, root: R && R.id === top.id ? { how: R.how, port: R.port, ssid: tn && tn.upl ? tn.upl.ssid : "" } : null,
+  return { noT: !nodes.length, nodes: out, links, root: R && R.id === top.id ? { how: R.how, port: R.port, ssid: tn && tn.upl ? tn.upl.ssid : "" } : null,
     ssid: c.ssid || (last && last.ssid) || "", band: c.band || (last && last.band) || "", ch: c.ch || (c.on && rad ? rad.ch : null), width: rad && (!c.ch || rad.ch === c.ch) ? rad.width : null, util: rad && !rad.off && rad.util.all != null ? Math.round(rad.util.all) : null };
 }
 async function viewDevices() { const list = (await loadDevs(CONFIG.SITE_ID)).map(devN); return { list, other: await otherDevs(CONFIG.SITE_ID).catch(() => null) }; }
@@ -1089,8 +1134,9 @@ async function apPower(id) {
   const s = String(a.negotiatedPower || "").trim(), m = s.match(/802\.3\s?(af|at|bt)/i);
   return { std: m ? "802.3" + m[1].toLowerCase() : "", dc: /\bdc\b|adapter/i.test(s), raw: /^-*$/.test(s) ? "" : s };
 }
-async function addPower(ports, max) {   // die Angabe des Access Points geht vor, sonst gilt der Standard aus der PoE-Klasse
-  await Promise.all(ports.filter((p) => p.nbAp).slice(0, max).map(async (p) => { const w = await apPower(p.nbId).catch(() => null); if (!w) return; if (w.std) { if (p.poeStd !== w.std) p.poeMax = null; p.poeStd = w.std; } if (w.dc) p.poeDc = true; }));
+async function addPower(ports, max) {   // die Angabe des Access Points geht vor, sonst gilt der Standard aus der PoE-Klasse. Bei vielen nur fragen, wo er fehlt
+  const l = ports.filter((p) => p.nbAp);
+  await Promise.all((l.length > 8 ? l.filter((p) => !p.poeStd) : l).slice(0, max).map(async (p) => { const w = await apPower(p.nbId).catch(() => null); if (!w) return; if (w.std) { if (p.poeStd !== w.std) p.poeMax = null; p.poeStd = w.std; } if (w.dc) p.poeDc = true; }));
 }
 // Zeile aus „interface-poe“ zum Port: Central nennt den Port dort als name, id oder interfaceId, teils mit vorangestellter Seriennummer
 function poeRow(rows, i) {
@@ -1106,9 +1152,32 @@ async function poeTotal(d) {
 // Kurzform der Ports für die kleine Switch-Ansicht auf der Übersicht. Sie kommt mit der Topologie, ohne eigene Abfrage
 const portC = {}, apSsid = {};   // apSsid: Zahl der SSIDs je Access Point
 const portLast = () => cache.devs.filter((d) => d.type === "switch" && portC[d.id] !== undefined).map((d) => ({ id: d.id, ports: portC[d.id] })).concat(cache.devs.filter((d) => apSsid[d.id]).map((d) => ({ id: d.id, ssids: apSsid[d.id] })));
-async function loadPorts(d, full) {
+// Mitglieder eines Stacks. Die Portnamen (Mitglied/Modul/Port) nennen sie sicher, Central ergänzt Seriennummer, Rolle, Modell und Zustand
+const memOf = (id) => { const m = String(id).match(/^(\d+)\/\d+\/\d+$/); return m ? +m[1] : 1; };
+const M_ROLE = { conductor: "Conductor", commander: "Conductor", master: "Conductor", standby: "Standby", member: "Member" };
+async function stackMembers(d, ports) {
+  const nos = new Set(ports.map((p) => memOf(p.id))); if (nos.size < 2) return null;
+  let api = [];
+  for (const id of [...new Set([d.id, d.stackId].filter(Boolean))]) {
+    const r = await cGet(`${NM}/stack/${encodeURIComponent(id)}/members`).catch(() => null); if (!r) continue;
+    const b = r.data || r.result || r.response || r; api = [r.members, b.members, b.stackMembers].find(Array.isArray) || items(r);
+    if (api.length) break;
+  }
+  let sw = await cGet(`${NM}/switches/${encodeURIComponent(d.id)}`).catch(() => null); sw = (sw && (sw.data || sw.result || sw.response)) || items(sw)[0] || sw || {};
+  const tr = [].concat(sw.switchTrends || []).filter((x) => x && typeof x === "object"), M = {};
+  nos.forEach((no) => (M[no] = { no, on: d.on, role: "", model: "", serial: "", mac: "", up: 0, cpu: null, mem: null, temp: null, use: null, max: null, why: "" }));
+  api.forEach((x) => {
+    const no = num(pick(x, "stackMemberId", "memberId", "memberNumber", "stackMemberNumber", "id")); if (!(no >= 1 && no <= 32) || no % 1) return;
+    const m = (M[no] = M[no] || { no, on: false, cpu: null, mem: null, temp: null, use: null, max: null }), role = String(pick(x, "switchRole", "stackRole", "role") || "").replace(/^STACK_ROLE_/i, ""), st = pick(x, "status", "operStatus"), sn = String(pick(x, "serialNumber", "serial") || ""), t = tr.find((y) => sn && String(pick(y, "serial", "serialNumber")) === sn) || {}, up = num(x.uptimeInMillis), rs = (v) => { const n = rnd(v); return n; };
+    Object.assign(m, { role: M_ROLE[role.toLowerCase()] || role, model: x.model || x.partNumber || "", serial: sn, mac: rawMac(pick(x, "macAddress", "mac")), up: up != null ? Math.round(up / 1000) : 0, cpu: rs(pick(x, "cpuUtilization") || t.cpuUtilization), mem: rs(pick(x, "memoryUtilization") || t.memoryUtilization), temp: rs(t.systemTemperature), use: num(t.poeConsumption), max: num(t.poeAvailable), why: [].concat(x.healthReasons || x.healthReason || x.recommendation || []).filter((v) => typeof v === "string" && v).join(", ") });
+    if (st != null) m.on = isOn(st);
+  });
+  return Object.values(M).sort((a, b) => a.no - b.no);
+}
+async function loadPorts(d, full, lite) {   // full: mit Gesamtwerten für PoE. lite: ohne Watt je Port, spart eine Abfrage
   const u = `${NM}/switches/${encodeURIComponent(d.id)}`;
-  let poeErr = ""; const [ifs, poe, tot] = await Promise.all([cList(`${u}/interfaces?limit=1000`), cGet(`${u}/interface-poe`).then(items).catch((e) => { poeErr = e.message; return []; }), full ? poeTotal(d).catch(() => null) : null]);
+  let poeErr = ""; let [ifs, poe, tot] = await Promise.all([cList(`${u}/interfaces?limit=1000`), lite ? [] : cGet(`${u}/interface-poe`).then(items).catch((e) => { poeErr = e.message; return []; }), full === true ? poeTotal(d).catch(() => null) : null]);
+  if (full === "sum" && !poe.length && ifs.some((i) => i.poeStatus || i.poeClass)) tot = await poeTotal(d).catch(() => null);   // Gesamtwerte nur, wenn die Angaben je Port fehlen
   const pw = {}; if (poe.length) ifs.forEach((i) => { const r = poeRow(poe, i), w = r && num(pick(r, "powerDrawnInWatts", "powerDrawn", "powerConsumed", "power")); if (w != null) pw[i.name] = Math.round(w * 10) / 10; });
   const mb = tot && tot.max ? tot.max : poe.length ? num(pick(poe[0], "poeBudget", "availablePower", "totalPower")) : null;
   const ports = ifs.filter((i) => i.name && !/^(vlan|loopback|mgmt|management|lag|tunnel)/i.test(String(i.type || "")) && !/^(vlan|loopback|mgmt|lag|tunnel)/i.test(i.name)).map((i) => {
@@ -1124,7 +1193,7 @@ async function loadPorts(d, full) {
     };
   }).sort((a, b) => portCmp(a.id, b.id));
   portC[d.id] = ports.map((p) => ({ id: p.id, up: p.up, sfp: p.sfp, dis: p.disabled, err: !!p.err || !p.duplex, poe: p.poeOn, upl: p.uplink }));
-  if (full) await addPower(ports, 24);
+  if (full === true) await addPower(ports, 24);
   const draw = Object.values(pw).reduce((s, x) => s + x, 0);
   const use = draw || (tot && tot.use) || 0, st = {}; ports.forEach((p) => { if (p.poeSt) st[p.poeSt] = (st[p.poeSt] || 0) + 1; });
   const cl = [...new Set(ifs.filter((i) => ports.some((p) => p.poeOn && p.id === String(i.name))).map((i) => String(i.poeClass || "")).filter(Boolean))].join(", ");
@@ -1133,7 +1202,7 @@ async function loadPorts(d, full) {
 async function viewSwitches() {
   const S = CONFIG.SITE_ID; await loadDevs(S);
   const sl = cache.devs.filter((d) => d.type === "switch"), MAX = 20, ask0 = sl.filter((d) => d.on).slice(0, MAX), ports = [], res = {};
-  const [ev] = await Promise.all([loadEvents(24, "SITE", S, S).catch(() => null)].concat(ask0.map(async (d) => { try { res[d.id] = await loadPorts(d, true); } catch (e) { res[d.id] = null; } })));
+  const [ev] = await Promise.all([loadEvents(24, "SITE", S, S).catch(() => null)].concat(ask0.map(async (d) => { try { res[d.id] = await loadPorts(d, LEAN() ? "sum" : true); } catch (e) { res[d.id] = null; } })));
   ask0.forEach((d) => { if (res[d.id]) ports.push(...res[d.id].ports); });
   const fl = {}; if (ev) ev.list.filter((e) => !e.cli && e.port && e.devId && isPortDown(e)).forEach((e) => { const k = e.devId + "|" + e.port; fl[k] = (fl[k] || 0) + 1; });
   ports.forEach((p) => (p.flaps = fl[p.swId + "|" + p.id] || 0));
@@ -1160,18 +1229,20 @@ async function viewDevice(id, span) {
   const d = await devFind(id), evP = devEvents(d, span);
   const base = { d: devN(d), span, cpu: d.cpu, mem: d.mem, extIp: d.extIp, watt: d.watt, reboot: d.reboot, group: d.group, role: d.role };
   if (d.type === "ap") Object.assign(base, await apDetail(d, span));
-  else if (d.type === "switch") { await loadClients(CONFIG.SITE_ID).catch(() => null); const p = await loadPorts(d, true).catch((e) => ({ _err: e.message })); Object.assign(base, p._err ? { ports: [], portErr: p._err } : { ports: p.ports, poeTotal: p.poe ? p.poe.draw : 0 }); }
+  else if (d.type === "switch") { await loadClients(CONFIG.SITE_ID).catch(() => null); const p = await loadPorts(d, true).catch((e) => ({ _err: e.message })); Object.assign(base, p._err ? { ports: [], portErr: p._err } : { ports: p.ports, poeTotal: p.poe ? p.poe.draw : 0, members: await stackMembers(d, p.ports).catch(() => null) }); }
   base.events = await evP; base.evFrom = (base.events && base.events.cut) || 0;
   return base;
 }
 async function apDetail(d, span) {
   const uhP = radTrends(d.radios.filter((r) => !r.off && r.num != null), span === "7d" ? 168 : 24);
-  const sws = cache.devs.filter((x) => x.type === "switch" && x.on).slice(0, 10);
-  const [cl, wl, up] = await Promise.all([
-    loadClients(CONFIG.SITE_ID).catch(() => cache.clients), cGet(`${NM}/aps/${encodeURIComponent(d.id)}/wlans?limit=100`).then(items).catch(() => null),
-    // Uplink: der Switch-Port, der diesen AP als LLDP-Nachbarn meldet
-    Promise.all(sws.map((s) => loadPorts(s).then((r) => r.ports.find((p) => p.nbSerial === d.id || (p.nb && p.nb === d.name) || (p.nbMac && rawMac(p.nbMac) === d.mac))).catch(() => null))).then((l) => l.find(Boolean) || null),
-  ]);
+  // Uplink: Die Topologie nennt den Switch, nur dieser wird gefragt. Kennt sie ihn nicht, in kleinen Netzen jeden Switch
+  const uplink = async () => {
+    let t = topoLast(); if (!t || !t.nodes.length) t = await Promise.race([topoLoad().catch(() => null), sleep(12000).then(() => null)]);
+    const n = t && t.nodes.find((x) => x.id === d.id), l = n && n.p ? t.links[n.l] : null, s = l && devById(n.p), pn = l ? (l.a === d.id ? l.bp : l.ap)[0] : "";
+    const ask = s && s.type === "switch" ? [s] : LEAN() ? [] : cache.devs.filter((x) => x.type === "switch" && x.on);
+    return (await Promise.all(ask.map((x) => loadPorts(x).then((r) => r.ports.find((p) => p.nbSerial === d.id || (p.nb && p.nb === d.name) || (p.nbMac && rawMac(p.nbMac) === d.mac)) || r.ports.find((p) => x === s && p.id === pn)).catch(() => null)))).find(Boolean) || null;
+  };
+  const [cl, wl, up] = await Promise.all([loadClients(CONFIG.SITE_ID).catch(() => cache.clients), cGet(`${NM}/aps/${encodeURIComponent(d.id)}/wlans?limit=100`).then(items).catch(() => null), uplink().catch(() => null)]);
   const mine = cl.filter((c) => !c.wired && c.apId === d.id), per = {}; mine.forEach((c) => (per[c.ssid] = (per[c.ssid] || 0) + 1));
   let ssids = null;
   if (wl) {
@@ -1222,7 +1293,7 @@ async function openView(v) {
     case "switches": return viewSwitches();
     case "device": return viewDevice(v.id, span);
     case "port": return viewPort(v.id, span);
-    case "topology": return topoLoad(true);
+    case "topology": return LEAN() && v.id !== "vl" ? topoLoad(!!v.fresh) : topoLoad(true, true);
     case "rf": return viewRf(v.id, span);
     case "apps": return viewApps(span);
     case "sites": return viewSites();
@@ -1353,7 +1424,7 @@ async function loadAir(h, fresh) {
     const hist = await Promise.all(list.map(async (r) => {
       const u = `${SV}/airmatch-history/${encodeURIComponent(info(r).m || fmtMac(r.mac))}`;
       let l = await airTry(u, ["?" + R(t1 - 14 * 864e5) + "&limit=100", "?limit=100", ""]), v = airHist(l, r);
-      if (!v.some((e) => !e.first)) { const m = await cList(u + "?limit=100").catch(() => []); if (m.length > l.length) { l = m; v = airHist(m, r); } }   // in 14 Tagen nichts geändert: ältere Einträge ansehen
+      if (LEAN() ? !l.length : !v.some((e) => !e.first)) { const m = await cList(u + "?limit=100").catch(() => []); if (m.length > l.length) { l = m; v = airHist(m, r); } }   // in 14 Tagen nichts geändert: ältere Einträge ansehen
       const ts = l.map((x) => ms(x.createdAt) || ms(x.updatedAt)).filter(Boolean), i = info(r);
       if (ts.length || i.t) state.push({ apId: r.apId, ap: r.ap, band: r.band, ch: r.ch, w: r.width, dbm: r.power, chg: v.filter((e) => !e.first).pop() || null, t0: ts.length ? Math.min(...ts) : 0, t1: ts.length ? Math.max(...ts) : 0, n: ts.length, ct: i.ct || 0, pt: i.pt || 0, cr: i.cr || "", pr: i.pr || "" });
       return v;
@@ -1370,9 +1441,9 @@ async function loadAir(h, fresh) {
   airC.busy = { k, p };
   try { const v = await p; if (airKey(h) === k) Object.assign(airC, { key: k, t: Date.now(), v }); return v; } finally { if (airC.busy && airC.busy.p === p) airC.busy = null; }
 }
-// Zeitleiste der Übersicht: im Hintergrund alle 15 Minuten, erst nach Topologie und Applikationen
+// Zeitleiste der Übersicht: im Hintergrund alle 15 Minuten, erst nach Topologie und Applikationen. In großen Netzen erst, wenn AirMatch einmal geöffnet war
 const airOv = { key: "", t: 0, ev: null, busy: false, push: false };
-const airDue = () => !airOv.busy && (airOv.key !== topoKey() || Date.now() - airOv.t >= 900e3);
+const airDue = () => !airOv.busy && (!LEAN() || airC.key === airKey(24)) && (airOv.key !== topoKey() || Date.now() - airOv.t >= 900e3);
 async function airBg() {
   const k = topoKey(); airOv.busy = true; let ev = null;
   try { ev = (await loadAir(24)).ev; } catch (e) { console.log("AirMatch: " + e.message); }
@@ -1493,12 +1564,12 @@ const umId = (v) => { const m = rawMac(String(v || "").replace(/^tpd_/i, "")); r
 // Für die Karte auf der Übersicht: Central erneuert die Topologie nur alle 5 Minuten, so lange gilt auch der letzte Stand
 const topoC = { key: "", t: 0, v: null, busy: null, push: false };
 const topoKey = () => (DEMO ? "demo" : TID + CONFIG.API_BASE) + CONFIG.SITE_ID;
-async function topoLoad(fresh) {
+async function topoLoad(fresh, all) {
   const k = topoKey();
-  if (!fresh && topoC.key === k && Date.now() - topoC.t < 300e3) return topoC.v;
-  const p = viewTopo(); topoC.busy = k;
+  if (!fresh && topoC.key === k && Date.now() - topoC.t < 600e3 && topoC.t >= freshAt) return topoC.v;
+  const p = viewTopo(all); topoC.busy = k;
   try { const v = await p; if (topoKey() === k) Object.assign(topoC, { key: k, t: Date.now(), v, push: true }); return v; }
-  catch (e) { if (!fresh && topoKey() === k) Object.assign(topoC, { key: k, t: Date.now() - 240e3, v: topoC.key === k && topoC.v || { err: e.message, nodes: [], links: [] }, push: true }); throw e; }
+  catch (e) { if (!fresh && topoKey() === k) Object.assign(topoC, { key: k, t: Date.now() - 540e3, v: topoC.key === k && topoC.v || { err: e.message, nodes: [], links: [] }, push: true }); throw e; }
   finally { if (topoC.busy === k) topoC.busy = null; }
 }
 function topoLast() {   // letzter Stand mit aktuellem Gerätestatus
@@ -1506,16 +1577,20 @@ function topoLast() {   // letzter Stand mit aktuellem Gerätestatus
   topoC.v.nodes.forEach((n) => { const d = devById(n.id); if (d) n.on = d.on; });
   return Object.assign({}, topoC.v, { vl: null });   // die Übersicht braucht die VLANs nicht
 }
-const topoDue = () => topoC.busy !== topoKey() && (topoC.key !== topoKey() || Date.now() - topoC.t >= 300e3);
-async function viewTopo() {
+const topoDue = () => topoC.busy !== topoKey() && (topoC.key !== topoKey() || Date.now() - topoC.t >= 600e3);
+async function viewTopo(all) {   // all: auch in großen Netzen Ports, Access Points und VLANs einzeln abfragen
   const S = CONFIG.SITE_ID; await loadDevs(S);
-  const sws = cache.devs.filter((d) => d.type === "switch" && d.on).slice(0, 12), apl = cache.devs.filter((d) => d.type === "ap" && d.on).slice(0, 12), prt = {}, upl = {};
+  const lean = LEAN() && !all, on = (t) => cache.devs.filter((d) => d.type === t && d.on), apl = lean ? [] : on("ap").slice(0, 12), prt = {}, upl = {}; let sws = on("switch").slice(0, 12);
   let err = "", raw = null;
   const topoGet = async () => {
     try { raw = await cGet(`${NM}/topology/${encodeURIComponent(S)}`); }
     catch (e) { err = e.message; if (/\b404\b/.test(e.message)) try { raw = await cGet(`/network-monitoring/v1alpha2/topology/${encodeURIComponent(S)}`); err = ""; } catch (x) {} }
   };
-  const [, oth] = await Promise.all([topoGet(), otherDevs(S)].concat(sws.map((d) => loadPorts(d).then((r) => (prt[d.id] = r.ports)).catch(() => { if (!portC[d.id]) portC[d.id] = null; })), apl.map((d) => apUplink(d.id).then((u) => { if (u) upl[d.id] = u; }).catch(() => null))));
+  if (lean) {   // nur die Switches der Übersicht und die beiden mit den meisten Verbindungen zu anderen Switches: Dort steckt meist der Weg ins Internet
+    await topoGet(); const n = {}, T = topoParse(raw); T.links.forEach((x) => { const a = devById(pick(x, "from", "source", "fromSerial")), b = devById(pick(x, "to", "target", "toSerial")); if (a && b && a.type === "switch" && b.type === "switch") [a, b].forEach((d) => (n[d.id] = (n[d.id] || 0) + 1)); });
+    const l = on("switch"); if (T.links.length) sws = [...new Set(l.slice(0, 3).concat(l.filter((d) => n[d.id]).sort((a, b) => n[b.id] - n[a.id]).slice(0, 2)))];
+  }
+  const [, oth] = await Promise.all([lean ? null : topoGet(), otherDevs(S)].concat(sws.map((d) => loadPorts(d, false, LEAN()).then((r) => (prt[d.id] = r.ports)).catch(() => { if (!portC[d.id]) portC[d.id] = null; })), apl.map((d) => apUplink(d.id).then((u) => { if (u) upl[d.id] = u; }).catch(() => null))));
   const N = {}, alias = {}, L = [], T = topoParse(raw), src = T.devs.length ? "central" : "lldp";
   const add = (id, o) => (N[id] = Object.assign({ id, type: "other", name: "", nb: "", model: "", on: null, h: "", hr: "", ip: "", mac: "", dev: false, net: false, upl: null, p: null, l: null }, N[id] || {}, o));
   const addDev = (d) => add(d.id, { type: d.type, name: d.name, model: d.model, on: d.on, ip: d.ip, mac: d.mac, dev: true, upl: upl[d.id] || null });
@@ -1559,9 +1634,9 @@ async function viewTopo() {
   oth.list.forEach((x) => { const h = Object.values(N).find((n) => n.id === x.id || (x.mac && n.mac === x.mac)); if (h) { h.nb = h.nb || x.nb; h.model = h.model || x.model || x.kind; if (h.on == null) h.on = x.on; } else add(x.id, { nb: x.nb, model: x.model || x.kind, on: x.on, ip: x.ip, mac: x.mac }); });
   const root = topoRoot(N, L, upP, kcGet(rootKey()));
   topoTree(N, L, root ? root.id : null);
-  const vl = await vlanData(prt, upl).catch(() => null);
+  const vl = lean ? null : await vlanData(prt, upl).catch(() => null);
   Object.values(N).forEach((n) => { if (n.upl) n.upl = n.upl.kind ? { kind: n.upl.kind, ssid: n.upl.ssid } : null; });
-  return { src, err: src === "lldp" ? err : "", root, nodes: Object.values(N), links: L, vl, unk: Math.max(0, oth.n - oth.list.length), more: cache.devs.filter((d) => d.type === "switch" && d.on).length > 12 };
+  return { lean, src, err: src === "lldp" ? err : "", root, nodes: Object.values(N), links: L, vl, unk: Math.max(0, oth.n - oth.list.length), more: cache.devs.filter((d) => d.type === "switch" && d.on).length > 12 };
 }
 const nbOf = (L, id) => L.filter((l) => l.a === id || l.b === id).map((l) => (l.a === id ? l.b : l.a));
 // Wo geht es ins Internet? how: pin (selbst festgelegt), gw, net (Central), cell/wlan (AP), port (Uplink-Port), router (Name), guess, none
@@ -1981,7 +2056,7 @@ header .sp{flex:1}
 .chev::after{content:"›";color:var(--t3);font-size:20px;margin-left:auto;padding-left:8px;line-height:1}
 .kpi .l.chev{display:block;overflow:hidden;text-overflow:ellipsis}.kpi .l.chev::after{position:absolute;right:9px;top:50%;transform:translateY(-50%);margin:0;padding:0}
 @media (min-width:601px) and (max-width:1260px){.kpi{padding-right:7px}.kpi .l{font-size:12px;letter-spacing:-.15px}}
-.tmap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:6px}.tmap svg{display:block}.tmap>div>svg{position:absolute;left:0;top:0}
+.tmap{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}.tmw{position:relative}.tmz{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px}.tmz .chip{min-width:44px;min-height:40px}.tmap svg{display:block}.tmap>div>svg{position:absolute;left:0;top:0}
 .tn{position:absolute;background:var(--ctl);border:2px solid transparent;border-radius:13px;padding:7px 6px;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
 .tn .ti{color:var(--t2);height:26px}.tn .ti svg{width:24px;height:24px}
 .tn b{font-size:13px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn small{font-size:11px;color:var(--t2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn small .dot{margin-right:4px}
@@ -2033,6 +2108,19 @@ header .sp{flex:1}
 .kpb{background:var(--ctl);border-radius:7px;padding:4px 6px 5px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;font-size:11.5px;line-height:15px}.kpb b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:clip}.kpb em{font-style:normal;color:var(--t2)}.kpb i{grid-column:1/-1;height:4px;border-radius:2px;background:var(--trk);overflow:hidden;margin-top:3px}.kpb u{display:block;height:100%}.kpb.on{outline:2px solid var(--acc)}
 .hm{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:12.5px}.hm .n{flex:0 0 150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm .p{flex:0 0 44px;white-space:nowrap;text-align:right;font-weight:600}.hm .c{flex:1;display:flex;gap:1px;min-width:0}.hm .c i{flex:1;height:18px;border-radius:2px;background:var(--trk);min-width:0}.hm.ax{color:var(--t3);font-size:11px}.hm.ax .c{position:relative;height:16px}.hm.ax .c b{position:absolute;font-weight:500;white-space:nowrap}.hm.ax .p{font-weight:500}
 @media (max-width:600px){.hm .n{flex-basis:104px}}
+
+@media (min-width:601px){.tmz{position:absolute;right:0;top:0;z-index:3;margin:0}}
+.tmin.lo .tpl{display:none}.tmin.lo path{vector-effect:non-scaling-stroke}
+.tmin.xs .tn b,.tmin.xs .ti{display:none}.tmin.xs .tn{justify-content:center}.tmin.xs .tn small{font-size:0}.tmin.xs .tn small .dot{width:38px;height:38px;margin:0}
+.stkl{display:flex;flex-direction:column;gap:14px;margin-bottom:10px}.chas{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px}.chas .face{margin:0}
+.chh{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-bottom:9px;font-size:13px;color:var(--t2)}.chh b{font-size:15px;color:var(--t1)}.chm{min-width:0;overflow:hidden;text-overflow:ellipsis}.chs{margin-left:auto;font-variant-numeric:tabular-nums}.chw{flex-basis:100%;color:var(--badT)}
+@media (max-width:600px){.chs{margin-left:0;flex-basis:100%}}
+.rj.sel{background-color:#0a0a0b;background-image:none;padding:0;min-height:0;max-width:none;border-radius:3px;border:1.5px solid #4a4a50}.legend{margin-top:8px}
+.tn b.l2{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:14.5px;font-size:12.5px;text-overflow:clip}.tn .ti.l2{height:20px}.tn .ti.l2 svg{width:20px;height:20px}
+@media (min-width:900px){.face .fpc{width:100%;gap:12px}.face .fblk{flex:var(--n) 1 0;min-width:0;max-width:calc(var(--n)*42px)}.face .fblk.fup{padding-left:10px}.face .fcol{flex:1 1 0;min-width:0}.face .rj,.face .rj.sfp{width:100%}}
+.tsr{display:flex;gap:8px;align-items:center;margin-bottom:8px}.tsr .search{flex:1;max-width:460px;min-width:0}.tsn{font-size:13px;margin:-2px 0 8px}
+.tsl{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:10px;max-height:340px;overflow-y:auto}.tsl .item:last-child{border-bottom:0}
+.tn.hit{border:2px solid var(--acc);box-shadow:0 0 0 3px var(--acc)}.tn.nohit{opacity:.35}.tn.nohit.sel,.tn.nohit.on{opacity:1}
 .favs{display:none;gap:7px;overflow-x:auto;flex:none;scrollbar-width:none;-webkit-overflow-scrolling:touch}.favs::-webkit-scrollbar{display:none}
 .favs .fv{flex:none;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:7px 12px 7px 10px;max-width:280px;min-width:0}
 .favs .fv .st{color:#d4a017;font-size:13px;line-height:1}.favs .fv b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.favs .fv small{display:block;font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2308,7 +2396,7 @@ function UI() {
   function ago(t) { if (!t) return ""; const s = (Date.now() - t) / 1000; if (s < 90) return "gerade eben"; if (s < 3600) return "vor " + Math.round(s / 60) + " min"; if (s < 86400) return "vor " + Math.round(s / 3600) + " h"; return "vor " + Math.round(s / 86400) + " d"; }
   function dur(s) { if (!s) return "–"; s = Math.round(s); const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? d + " d " + h + " h" : h ? h + " h " + m + " min" : m + " min"; }
   // Frontansicht wie am echten Aruba-Switch: Ports ab 1, oben ungerade, unten gerade, Blöcke à 12, SFP-Ports rechts, je Stack-Mitglied eine Zeile
-  function faceplate(ports, sel) {
+  function faceplate(ports, sel, members, det) {
     const mem = {}, order = [];
     ports.forEach((p) => { const m = String(p.id).match(/^(\d+)\/\d+\/\d+$/), f = m ? m[1] : "1"; if (!mem[f]) { mem[f] = []; order.push(f); } mem[f].push(p); });
     const cell = (p, bot, sfp) => {
@@ -2317,10 +2405,16 @@ function UI() {
     };
     const col = (t, b, sfp) => '<div class="fcol"><div class="flb">' + (t ? esc(portLbl(t.id)) : "") + "</div>" + cell(t, false, sfp) + cell(b, true, sfp) + '<div class="flb">' + (b ? esc(portLbl(b.id)) : "") + "</div></div>";
     const cols = (l, sfp) => { const o = []; for (let i = 0; i < l.length; i += 2) o.push(col(l[i], l[i + 1], sfp)); return o; };
-    return '<div class="face">' + order.map((f) => {
+    // Stack: jedes Mitglied ist ein eigenes Gehäuse mit Kopfzeile, die Angaben zum gewählten Port stehen direkt darunter
+    const multi = order.length > 1, info = (f) => (members || []).find((m) => String(m.no) === f) || {};
+    (members || []).forEach((m) => { if (!mem[m.no]) { mem[m.no] = []; order.push(String(m.no)); } }); if (multi) order.sort((a, b) => a - b);
+    const head = (f, l) => { const m = info(f), w = l.reduce((s, p) => s + (p.poe || 0), 0), n = l.filter((p) => p.poeOn).length, bad = m.why || l.some((p) => p.up && p.err);
+      return '<div class="chh"><span class="dot ' + (m.on === false ? "c" : bad ? "w" : "g") + '"></span><b>Mitglied ' + esc(f) + "</b>" + (m.role ? '<span class="badge">' + esc(m.role) + "</span>" : "") + '<span class="chm">' + [m.model, m.serial].filter(Boolean).map((x) => "<span>" + esc(x) + "</span>").join(" · ") + '</span><span class="chs">' + (m.on === false ? "offline" : "<span>" + l.filter((p) => p.up).length + " von " + l.length + " aktiv</span>" + (n ? " · <span>" + n + "× PoE" + (w ? " " + w.toLocaleString(LOC, { maximumFractionDigits: 1 }) + " W" : "") + "</span>" : "")) + "</span>" + (m.why ? '<div class="chw">' + esc(m.why) + "</div>" : "") + "</div>"; };
+    return (multi ? '<div class="stkl">' : '<div class="face">') + order.map((f) => {
       const all = mem[f], rj = all.filter((p) => !p.sfp), up = all.filter((p) => p.sfp), blocks = [];
       cols(rj, false).forEach((c, i) => { const b = Math.floor(i / 6); (blocks[b] = blocks[b] || []).push(c); });
-      return '<div class="fpc">' + (order.length > 1 ? '<div class="fname">Mitglied ' + esc(f) + "</div>" : "") + blocks.map((b) => '<div class="fblk">' + b.join("") + "</div>").join("") + (up.length ? '<div class="fblk' + (rj.length ? " fup" : "") + '">' + cols(up, true).join("") + "</div>" : "") + "</div>";
+      const row = '<div class="fpc">' + blocks.map((b) => '<div class="fblk" style="--n:' + b.length + '">' + b.join("") + "</div>").join("") + (up.length ? '<div class="fblk' + (rj.length ? " fup" : "") + '" style="--n:' + Math.ceil(up.length / 2) + '">' + cols(up, true).join("") + "</div>" : "") + "</div>";
+      return !multi ? row : '<div class="chas">' + head(f, all) + (all.length ? '<div class="face">' + row + "</div>" : "") + (sel && all.some((p) => p.id === sel) ? '<div id="chDet">' + det + "</div>" : "") + "</div>";
     }).join("") + "</div>";
   }
   function portLbl(id) { const m = String(id).match(/^\d+\/(\d+)\/(\d+)$/); return m ? (m[1] === "1" ? m[2] : m[1] + "/" + m[2]) : String(id); }
@@ -2337,7 +2431,26 @@ function UI() {
   const tIco = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (TICO[k] || TICO.other) + "</svg>";
   const TN = (n) => n.name || n.nb || (n.mac ? fmac(n.mac) : "Fremdgerät"), tDot = (n) => (n.on === false ? "c" : n.h || (n.on ? "g" : "n")), spdS = (m) => (m >= 1000 ? (m / 1000).toLocaleString(LOC) + "G" : Math.round(m) + "M");
   const topV = () => stack[stack.length - 1];
-  window.topoSel = (i) => { const v = topV(), id = v.data.nodes[i].id; v.ui.sel = v.ui.sel === id ? "" : id; v.ui._show = 1; if (phone()) v._sx = null; renderTop(); };
+  window.topoSel = (i) => { const v = topV(), id = v.data.nodes[i].id; v.ui.sel = v.ui.sel === id ? "" : id; v.ui._show = 1; if (phone()) v._sx = null; if (v._z < 0.55 && v.ui.sel) { v._z = 1; v._sx = null; v.ui._show = 0; } renderTop(); };
+  // Zoom: Stufe je Ansicht gemerkt. Der Punkt unter den Fingern (sonst die Mitte) bleibt stehen
+  const topoLod = (z) => "tmin" + (z < 0.34 ? " lo xs" : z < 0.55 ? " lo" : "");
+  const midN = (s, n) => { s = String(s); n = Math.max(8, n); if (s.length <= n) return s; const e = Math.ceil((n - 1) * 0.6); return s.slice(0, n - 1 - e) + "…" + s.slice(-e); };
+  function topoSetZ(z, cx, cy) {
+    const v = topV(), m = $("tMap"), w = $("tMapW"), g = $("tMapI"), o = v && v._mz; if (!m || !o) return;
+    z = Math.max(o.fit, Math.min(2.5, z)); if (cx == null) { cx = m.clientWidth / 2; cy = m.clientHeight / 2; }
+    const off = (k) => Math.max(0, (m.clientWidth - o.mw * k) / 2), x = (m.scrollLeft + cx - off(v._z)) / v._z, y = (m.scrollTop + cy) / v._z;
+    v._z = z; w.style.width = o.mw * z + "px"; w.style.height = o.mh * z + "px"; g.style.transform = "scale(" + z + ")"; g.className = topoLod(z);
+    m.scrollLeft = v._sx = Math.max(0, x * z + off(z) - cx); m.scrollTop = v._sy = Math.max(0, y * z - cy); $("tMapZ").textContent = Math.round(z * 100) + " %";
+  }
+  window.topoZoom = (f) => topoSetZ(f === 0 ? 1 : f < 0 ? 0 : topV()._z * f);
+  function topoPinch(m) {
+    let p = null; const at = (e) => { const [a, b] = e.touches, r = m.getBoundingClientRect(); return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top }; };
+    m.addEventListener("touchstart", (e) => { if (e.touches.length === 2) { e.preventDefault(); p = at(e); p.z = topV()._z; } }, { passive: false });
+    m.addEventListener("touchmove", (e) => { if (!p || e.touches.length !== 2) return; e.preventDefault(); const q = at(e); m.scrollLeft -= q.x - p.x; m.scrollTop -= q.y - p.y; topoSetZ((p.z * q.d) / p.d, q.x, q.y); p.x = q.x; p.y = q.y; }, { passive: false });
+    ["touchend", "touchcancel"].forEach((t) => m.addEventListener(t, (e) => { if (e.touches.length < 2) p = null; }));
+    m.addEventListener("gesturestart", (e) => e.preventDefault());
+    m.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); const r = m.getBoundingClientRect(); topoSetZ(topV()._z * Math.exp(-e.deltaY / 200), e.clientX - r.left, e.clientY - r.top); }, { passive: false });   // Trackpad
+  }
   window.topoGrp = (k) => { topV().ui["g" + k] = 1; renderTop(); };
   window.topoAll = (a) => { const v = topV(); Object.keys(v.ui).forEach((k) => { if (/^g\d/.test(k)) delete v.ui[k]; }); v.ui.all = a; v._sx = null; renderTop(); };
   window.topoPin = (i) => { const v = topV(); send("toproot", { id: i < 0 ? "" : v.data.nodes[i].id }); v._sx = null; v.data = null; renderTop(); reloadTop(); };
@@ -2519,6 +2632,37 @@ function UI() {
     return h + '<div class="card"><h2>VLANs dieser Site <span class="sub">' + rows.length + "</span></h2><div class='tw'><table><thead><tr><th>VLAN</th><th>SSIDs</th>" + (phone() ? "" : "<th class='r'>Ports untagged</th>") + "<th class='r'>Clients</th><th class='r'>Geräte</th></tr></thead><tbody>"
       + rows.map((r) => '<tr class="tap" onclick="topoVlan(' + r.i + ')"><td class="nm">' + (r.w ? '<span class="dot w"></span> ' : "") + "<b>" + r.i + "</b> <span>" + esc(M.nm[r.i] || "") + '</span></td><td class="nm">' + esc(r.s.join(", ") || "–") + '</td>' + (phone() ? "" : '<td class="r num">' + (r.u || "–") + "</td>") + '<td class="r num">' + (r.c || "–") + '</td><td class="r num">' + r.g + "</td></tr>").join("") + "</tbody></table></div></div>";
   }
+  // Suche in der Topologie: Trefferliste unter dem Feld, dazu Markierung in der Grafik. Zeichnet die Karte beim Tippen nicht neu
+  const topoRes = () => {
+    const v = topV(), w = String(v.ui.q || "").toLowerCase().split(/\s+/).filter(Boolean); if (!w.length || !v.data) return null;
+    const hex = (s) => s.replace(/[^0-9a-f]/g, "");
+    return v.data.nodes.map((n) => {
+      const nm = String(TN(n)).toLowerCase(), t = [nm, n.nb, n.model, n.ip, n.dev ? n.id : "", typeT[n.type] || ""].join(" ").toLowerCase(), m = String(n.mac || "").toLowerCase();
+      return w.every((x) => t.includes(x) || (m && /^[0-9a-f:.-]{4,}$/.test(x) && hex(x).length >= 4 && hex(m).includes(hex(x)))) ? [nm.startsWith(w[0]) ? 0 : nm.includes(w[0]) ? 1 : 2, nm, n] : null;
+    }).filter(Boolean).sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1], undefined, { numeric: true })).map((x) => x[2]);
+  };
+  function topoMark() {
+    const box = $("topoHits"); if (!box) return; const v = topV(), d = v.data, l = topoRes(), S = new Set((l || []).map((n) => String(n.i))), MAX = phone() ? 5 : 6, by = {};
+    $("topoX").style.display = l ? "" : "none";
+    document.querySelectorAll("#dBody .tn[data-n]").forEach((e) => { const h = e.getAttribute("data-n").split(" ").filter((i) => S.has(i)).length; e.classList.toggle("hit", !!l && h > 0); e.classList.toggle("nohit", !!l && l.length > 0 && !h); });
+    if (!l || v.ui.qDone) { box.innerHTML = l ? '<div class="muted tsn">' + (l.length === 1 ? "1 Treffer" : l.length + " Treffer") + (l.length > 1 ? ' · <span class="link" onclick="topoMore()">Liste zeigen</span>' : "") + "</div>" : ""; return; }
+    d.nodes.forEach((n) => (by[n.id] = n));
+    box.innerHTML = l.length ? '<div class="tsl">' + l.slice(0, v.ui.qAll ? 200 : MAX).map((n) => { const p = n.p && by[n.p], k = p && d.links[n.l], pt = k ? (k.a === n.id ? k.bp : k.ap)[0] : "";
+      return '<div class="item tap" onclick="topoHit(' + n.i + ')"><span class="dvi">' + tIco(n.type) + '</span><div class="tx"><div class="tt"><span class="dot ' + tDot(n) + '"></span> ' + esc(TN(n)) + '</div><div class="dd">' + [n.type === "um" ? "nicht verwaltet" : esc(n.model || typeT[n.type] || ""), n.ip ? esc(n.ip) : "", p ? "Uplink " + esc(TN(p)) + (pt ? " " + esc(portS(pt)) : "") : ""].filter(Boolean).join(" · ") + "</div></div></div>"; }).join("")
+      + (l.length > MAX && !v.ui.qAll ? '<div class="item tap" onclick="topoMore()"><span class="link">Alle ' + l.length + " Treffer zeigen</span></div>" : "") + "</div>" : '<div class="muted tsn">Kein Gerät gefunden.</div>';
+  }
+  window.topoFind = (q, clear) => { const u = topV().ui; u.q = q; u.qDone = 0; u.qAll = 0; if (clear) { $("topoQ").value = ""; $("topoQ").focus(); } clearTimeout(window._tq); window._tq = setTimeout(() => { if (topV() && topV().view === "topology") topoMark(); }, clear ? 0 : 120); };
+  window.topoMore = () => { const u = topV().ui; u.qDone = 0; u.qAll = 1; topoMark(); };
+  // Treffer zeigen: Gerät auswählen, sein Bündel aufklappen und die Karte darauf ausrichten. Enter nimmt den ersten Treffer
+  window.topoHit = (i) => {
+    const v = topV(), d = v.data; if (i == null) { const l = topoRes(); if (!l || !l.length) return; i = l[0].i; }
+    const n = d.nodes[i]; $("topoQ").blur();
+    v.ui.sel = n.id; v.ui.qDone = 1; v.ui._show = 0; v._z = Math.max(1, v._z || 1); v._sx = null; renderTop();
+    const e = document.querySelector("#dBody .tn.sel"), b = $("dBody"); if (e) { const r = e.getBoundingClientRect(), q = b.getBoundingClientRect(); b.scrollTop += r.top + r.height / 2 - q.top - q.height * 0.6; }   // auch auf kleinen Displays gleich sichtbar
+  };
+  // Große Netze: VLANs erst auf Wunsch, weil dafür jedes Gerät einzeln gefragt wird
+  const vLater = (d) => (d.lean ? '<div class="chips vch"><span class="muted">VLAN</span><button class="chip" onclick="topoVl(this)">VLANs laden</button></div>' : "");
+  window.topoVl = (b) => { b.disabled = true; b.textContent = "Wird geladen …"; topV().id = "vl"; reloadTop(); };
   window.topoVlan = (i) => { topV().ui.vlan = i; renderTop(); $("dBody").scrollTop = 0; };
 
   // Portnamen kürzen: GigabitEthernet1/0/1 → Gi1/0/1
@@ -2543,7 +2687,7 @@ function UI() {
       const l = p.links[i]; if (l) h += con(l.me[0] ? esc(portS(l.me[0])) : "", l.ot[0] ? esc(portS(l.ot[0])) : "", l.speed ? spdS(l.speed) : "", { h: l.h, dash: l.stp === "block" });
     });
     const R = p.root, sure = R && !/none|guess/.test(R.how), wl = R && /wlan|cell/.test(R.how);
-    h += con(R && R.port ? esc(portS(R.port)) : wl ? (R.how === "cell" ? "Mobilfunk" : "WLAN") : "", wl && R.ssid ? esc(R.ssid) : !R || R.how === "none" ? "nicht erkannt" : sure ? "" : "vermutet", "", { dash: !sure || wl })
+    h += con(R && R.port ? esc(portS(R.port)) : wl ? (R.how === "cell" ? "Mobilfunk" : "WLAN") : "", wl && R.ssid ? esc(R.ssid) : p.noT ? "noch nicht geladen" : !R || R.how === "none" ? "nicht erkannt" : sure ? "" : "vermutet", "", { dash: !sure || wl })
       + box(tIco("net"), "Internet", "", "", { view: "topology", title: "Topologie", ui: { sel: p.nodes[0].id } }, sure ? "" : " um");
     return '<div class="card"><h2>' + (on ? "Verbindungspfad" : "Letzter bekannter Pfad") + ' <button class="chip tlb"' + G({ view: "topology", title: "Topologie", ui: { sel: p.nodes[0].id } }) + ">Topologie ›</button></h2>"
       + (on ? "" : '<div class="muted" style="font-size:13px;margin:-2px 0 8px">' + (c.seen ? "<span>Derzeit nicht verbunden, zuletzt gesehen</span> " + ago(c.seen) : "Derzeit nicht verbunden.") + "</div>") + '<div class="cp">' + h + "</div>" + p.links.map((l, i) => (l.h ? '<div class="cpn"><span class="dot ' + l.h + '"></span> ' + esc(TN(p.nodes[i])) + " ↔ " + esc(TN(p.nodes[i + 1])) + ": <span>" + (l.hr ? esc(l.hr) : l.h === "c" ? "Verbindung gestört" : "Verbindung auffällig") + "</span></div>" : "")).join("") + "</div>";
@@ -2687,9 +2831,15 @@ function UI() {
   };
   // Einstellungen neu zeichnen, ohne Ladeanzeige (Antwort auf eine Aktion)
   window.setRefresh = (d) => { const v = stack[stack.length - 1]; if (!v || v.view !== "settings") return; v.data = d; const sc = $("dBody").scrollTop; showView(v.rid, d); $("dBody").scrollTop = sc; };
-  window.reloadTop = () => { const v = stack[stack.length - 1]; if (!v) return; v.rid = ++rid; v.lspan = TR.span; busy(true); Q.push({ type: "open", view: v.view, id: v.id, rid: v.rid, span: TR.span }); };
+  window.reloadTop = (fresh) => { const v = stack[stack.length - 1]; if (!v) return; v.rid = ++rid; v.lspan = TR.span; busy(true); Q.push({ type: "open", view: v.view, id: v.id, rid: v.rid, span: TR.span, fresh: !!fresh }); };
   window.setZoom = (a, b) => { TR.z = a == null ? null : [Math.round(a), Math.round(b)]; renderTop(); };
   window.setSpan = (sp) => { if (sp === TR.span) return; TR.span = sp; TR.z = null; const v = stack[stack.length - 1]; if (!v) return; v.data = null; renderTop(); reloadTop(); };
+  window.viewOpen = () => stack.length > 0;
+  window.limited = (r, s) => {   // Central hat gebremst: Fehlendes nach der Pause nachladen, höchstens fünfmal
+    const v = stack[stack.length - 1]; if (!v || v.rid !== r || (v.lim = (v.lim || 0) + 1) > 5) return;
+    toast("Central bremst gerade. Fehlendes wird in " + s + " s nachgeladen.", "");
+    setTimeout(() => { if (stack[stack.length - 1] === v && v.rid === r) reloadTop(); }, s * 1000);
+  };
   window.showView = (r, data) => { busy(false); const v = stack.find((x) => x.rid === r); if (!v) return; v.data = data; v.err = null; if (v === stack[stack.length - 1]) renderTop(); };
   window.viewErr = (r, msg) => { busy(false); const v = stack.find((x) => x.rid === r); if (!v) return; v.err = msg; if (v === stack[stack.length - 1]) renderTop(); };
   document.addEventListener("click", (e) => {
@@ -3430,18 +3580,22 @@ function UI() {
         else svg += '<path d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '" fill="none" stroke="var(--t3)" stroke-width="1.8" stroke-dasharray="4 5"/>'; });
       const vSub = (n) => { const x = VM.node(n, V); return x.r === "?" ? "unbekannt" : !x.r ? "nicht dabei" : x.r === "own" ? "angelegt" : x.wl.length ? esc(x.wl.join(", ")) : x.cl ? "<span>" + vCnt(x.cl, "Client", "Clients") + "</span>" : x.u.length ? "<span>" + vCnt(x.u.length, "Port", "Ports") + "</span>" : "durchgereicht"; };
       const vCls = (n) => (V ? { use: " vu", pass: " vp", own: " vp", "?": "" }[VM.node(n, V).r] || (VM.node(n, V).r === "?" ? "" : " v0") : "");
-      const box = (n) => '<div class="ti">' + tIco(n.type) + '</div><b>' + esc(TN(n)) + '</b><small><span class="dot ' + tDot(n) + '"></span>' + (V ? vSub(n) : esc(n.type === "um" ? "nicht verwaltet" : n.on === false ? "offline" : n.model || typeT[n.type] || "")) + "</small>";
-      const node = (n, st) => '<div class="tn tap' + (n.type === "um" ? " um" : "") + (u.sel === n.id ? " sel" : path.has(n.id) ? " on" : "") + vCls(n) + '" onclick="topoSel(' + n.i + ')"' + (st ? ' style="' + st + '"' : "") + ">" + box(n) + "</div>";
-      let map = '<div class="tmap" id="tMap"><div style="position:relative;margin:0 auto;width:' + mw + "px;height:" + mh + 'px"><svg width="' + mw + '" height="' + mh + '">' + svg + "</svg>";
+      const box = (n) => ((l2) => '<div class="ti' + l2 + '">' + tIco(n.type) + '</div><b class="' + l2 + '">' + esc(midN(TN(n), 2 * Math.floor((W - 16) / 8))) + "</b>")(String(TN(n)).length > Math.floor((W - 16) / 7.6) ? " l2" : "") + '<small><span class="dot ' + tDot(n) + '"></span>' + (V ? vSub(n) : esc(n.type === "um" ? "nicht verwaltet" : n.on === false ? "offline" : n.model || typeT[n.type] || "")) + "</small>";
+      const node = (n, st) => '<div class="tn tap' + (n.type === "um" ? " um" : "") + (u.sel === n.id ? " sel" : path.has(n.id) ? " on" : "") + vCls(n) + '" data-n="' + n.i + '" onclick="topoSel(' + n.i + ')"' + (st ? ' style="' + st + '"' : "") + ">" + box(n) + "</div>";
+      const mxH = Math.max(320, innerHeight - (ph ? 190 : 170)), fitZ = Math.max(0.015, Math.min(1, avail / mw, mxH / mh)); v._mz = { mw, mh, fit: fitZ };
+      if (v._z == null) v._z = Math.max(ph ? 0.8 : 0.7, fitZ);
+      v._z = Math.max(fitZ, Math.min(2.5, v._z)); const Z = v._z;
+      let map = '<div class="tmw"><div class="tmz"><button class="chip" onclick="topoZoom(1/1.4)" aria-label="Verkleinern">−</button><button class="chip num" id="tMapZ" onclick="topoZoom(0)">' + Math.round(Z * 100) + ' %</button><button class="chip" onclick="topoZoom(1.4)" aria-label="Vergrößern">+</button><button class="chip" onclick="topoZoom(-1)">Ganz zeigen</button></div><div class="tmap" id="tMap" style="max-height:' + mxH + 'px"><div id="tMapW" style="position:relative;margin:0 auto;overflow:hidden;width:' + mw * Z + "px;height:" + mh * Z + 'px"><div id="tMapI" class="' + topoLod(Z) + '" style="width:' + mw + "px;height:" + mh + "px;transform:scale(" + Z + ')"><svg width="' + mw + '" height="' + mh + '">' + svg + "</svg>";
       if (F[0] && rn) map += '<div class="tnet' + (full ? " on" : "") + '" style="left:' + X(F[0]) + 'px">' + tIco("net") + "Internet</div>";
       all.forEach((t) => { const st = "left:" + (X(t) - W / 2) + "px;top:" + Y(t) + "px;width:" + W + "px;height:" + H + "px";
-        if (t.n) map += node(t.n, st); else { const off = t.l.filter((x) => x.on === false).length, bad = t.l.some((x) => tDot(x) !== "g" && tDot(x) !== "n"); const gu = V ? t.l.filter((x) => VM.node(x, V).r === "use").length : 0; map += '<div class="tn tg tap' + (V ? (gu ? " vu" : t.t === "um" ? "" : " v0") : "") + '" onclick="topoGrp(\'' + t.g + '\')" style="' + st + '"><div class="ti">' + tIco(t.t) + "</div><b>" + t.l.length + " " + (t.t === "ap" ? (ph ? "APs" : "Access Points") : "weitere") + '</b><small><span class="dot ' + (off ? "c" : bad ? "w" : t.t === "um" ? "n" : "g") + '"></span>' + (V ? (t.t === "um" ? "unbekannt" : gu + " von " + t.l.length) : off ? off + " offline" : "aufklappen") + "</small></div>"; } });
-      map += lab + "</div></div>";
+        if (t.n) map += node(t.n, st); else { const off = t.l.filter((x) => x.on === false).length, bad = t.l.some((x) => tDot(x) !== "g" && tDot(x) !== "n"); const gu = V ? t.l.filter((x) => VM.node(x, V).r === "use").length : 0; map += '<div class="tn tg tap' + (V ? (gu ? " vu" : t.t === "um" ? "" : " v0") : "") + '" data-n="' + t.l.map((x) => x.i).join(" ") + '" onclick="topoGrp(\'' + t.g + '\')" style="' + st + '"><div class="ti">' + tIco(t.t) + "</div><b>" + t.l.length + " " + (t.t === "ap" ? (W < 128 ? "APs" : "Access Points") : "weitere") + '</b><small><span class="dot ' + (off ? "c" : bad ? "w" : t.t === "um" ? "n" : "g") + '"></span>' + (V ? (t.t === "um" ? "unbekannt" : gu + " von " + t.l.length) : off ? off + " offline" : "aufklappen") + "</small></div>"; } });
+      map += lab + "</div></div></div></div>";
       // Kopf: erkannter Uplink
       const how = !R ? "" : { pin: "von dir festgelegt", gw: "Gateway der Site", net: "von Central als Internetzugang gemeldet", wlan: "Access Point mit WLAN-Uplink", cell: "Access Point mit Mobilfunk-Uplink", port: R.port ? "Uplink-Port " + R.port + ", Gegenstelle meldet kein LLDP" : "Gegenstelle am Uplink-Port", router: "Router oder Firewall, am Namen erkannt", guess: "vermutet: einziges fremdes Gerät am Switch", none: "Kein Uplink erkannt. Oben steht der Switch mit den meisten Verbindungen." }[R.how];
       let h = '<div class="card"><h2>Weg ins Internet <span class="sub">' + (R ? (R.how === "none" ? "nicht erkannt" : "über " + esc(TN(rn))) : "nicht erkannt") + "</span></h2>"
         + '<div class="muted" style="font-size:13px;margin:-2px 0 10px"><span class="dot ' + (sure ? "g" : "w") + '"></span> ' + esc(how || "Kein Uplink erkannt.") + (sure || !R ? "" : (R.how === "guess" ? "." : "") + " Tippe das richtige Gerät an, um es festzulegen.") + "</div>"
-        + (grouped ? '<div class="chips" style="margin-bottom:8px">' + chip("Geräte bündeln", !u.all, "topoAll(0)") + chip("Alle Geräte zeigen", !!u.all, "topoAll(1)") + "</div>" : "") + vPick(VM, V) + map
+        + (d.nodes.length > 12 ? '<div class="tsr"><input class="search" id="topoQ" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Suchen: Name, Modell, IP, MAC, Seriennummer …" value="' + esc(u.q || "") + '" oninput="topoFind(this.value)" onkeydown="if(event.key===\'Enter\')topoHit()"><button class="chip" id="topoX" onclick="topoFind(\'\',1)" aria-label="Suche leeren">✕</button></div><div id="topoHits"></div>' : "")
+        + (grouped ? '<div class="chips" style="margin-bottom:8px">' + chip("Geräte bündeln", !u.all, "topoAll(0)") + chip("Alle Geräte zeigen", !!u.all, "topoAll(1)") + "</div>" : "") + (vPick(VM, V) || vLater(d)) + map
         + (V ? '<div class="legend"><span><i class="tl" style="background:var(--acc)"></i>führt VLAN ' + V + '</span><span><i class="tl" style="background:var(--warn)"></i>Seiten passen nicht zusammen</span><span><i class="tl" style="opacity:.35"></i>führt es nicht</span><span><i class="tl ds"></i>nicht sicher bekannt</span></div></div>' : '<div class="legend"><span><i class="tl"></i>Verbindung</span><span><i class="tl" style="background:var(--warn)"></i>auffällig</span><span><i class="tl" style="background:var(--crit)"></i>gestört</span>' + (extra.length ? '<span><i class="tl ds"></i>zusätzlich</span>' : "") + '<span class="muted">Gerät antippen = Uplink und Details</span></div></div>');
       if (V) h += vCards(d, VM, V);
       const s = by[u.sel];
@@ -3464,7 +3618,9 @@ function UI() {
       if (!V) h += vCards(d, VM, 0);
       const nt = [d.src === "lldp" ? "Die Topologie von Central ist nicht verfügbar" + (d.err ? " (" + esc(d.err) + ")" : "") + ". Gezeigt werden die LLDP-Nachbarn der Switch-Ports." : "Quelle: Topologie von Central (LLDP, dort alle 5 Minuten aktualisiert), ergänzt um die Nachbarn der Switch-Ports.", d.unk ? d.unk === 1 ? "Central zählt an dieser Site ein weiteres Gerät, ohne es zu benennen." : "Central zählt an dieser Site " + d.unk + " weitere Geräte, ohne sie zu benennen." : "", d.more ? "Ports wurden nur für die ersten 12 Switches abgefragt." : ""].filter(Boolean);
       h += nt.map((t) => '<div class="note">' + t + "</div>").join("");
-      v.after = () => { const m = $("tMap"); if (!m) return; if (v._sx == null) { const s0 = posOf[u.sel] || F[0], p = s0 ? X(s0) : 0; v._sx = Math.max(0, p - m.clientWidth / 2); } m.scrollLeft = v._sx; m.addEventListener("scroll", () => (v._sx = m.scrollLeft), { passive: true });
+      v.after = () => { topoMark(); const m = $("tMap"); if (!m) return; const z = v._z, s0 = posOf[u.sel] || F[0];
+        if (v._sx == null) { v._sx = Math.max(0, (s0 ? X(s0) : 0) * z - m.clientWidth / 2); v._sy = posOf[u.sel] ? Math.max(0, (Y(s0) + H / 2) * z - m.clientHeight / 2) : 0; }
+        m.scrollLeft = v._sx; m.scrollTop = v._sy || 0; m.addEventListener("scroll", () => { v._sx = m.scrollLeft; v._sy = m.scrollTop; }, { passive: true }); topoPinch(m);
         if (u._show) { u._show = 0; const e = $("tDet"); if (e && e.getBoundingClientRect().top > innerHeight - 160) e.scrollIntoView({ block: "nearest", behavior: "smooth" }); } };
       return h;
     },
@@ -3616,12 +3772,14 @@ function UI() {
     if (d.portErr) return '<div class="card"><div class="empty">Ports nicht verfügbar: ' + esc(d.portErr) + "</div></div>";
     if (!ports.length) return '<div class="card"><div class="empty">Central meldet für diesen Switch keine Ports.</div></div>';
     const up = ports.filter((p) => p.up).length, sel = ports.some((p) => p.id === u.port) ? u.port : "", s = sel && ports.find((p) => p.id === sel);
-    let h = '<div class="card"><h2>Ports <span class="sub">' + up + " von " + ports.length + " aktiv" + (d.poeTotal ? " · PoE " + d.poeTotal.toLocaleString(LOC, { maximumFractionDigits: 1 }) + " W" : "") + "</span></h2>" + faceplate(ports, sel);
-    h += '<div class="legend"><span><i class="fled g"></i>Link aktiv</span><span><i class="fled w"></i>Link aktiv, Hinweis</span><span><i class="fled"></i>inaktiv</span><span><i class="fled d"></i>deaktiviert</span><span>⚡ PoE</span><span class="muted">Port antippen = Details</span></div>';
+    let h = '<div class="card"><h2>Ports <span class="sub">' + up + " von " + ports.length + " aktiv" + (d.poeTotal ? " · PoE " + d.poeTotal.toLocaleString(LOC, { maximumFractionDigits: 1 }) + " W" : "") + "</span></h2>";
+    const nos = [...new Set(ports.map((p) => (String(p.id).match(/^(\d+)\/\d+\/\d+$/) || [])[1] || "1"))], stk = nos.length > 1, mf = stk && nos.includes(String(u.mem)) ? String(u.mem) : "", tl = mf ? ports.filter((p) => String(p.id).startsWith(mf + "/")) : ports;
+    const legend = '<div class="legend"><span><i class="fled g"></i>Link aktiv</span><span><i class="fled w"></i>Link aktiv, Hinweis</span><span><i class="fled"></i>inaktiv</span><span><i class="fled d"></i>deaktiviert</span><span>⚡ PoE</span><span class="muted">Port antippen = Details</span></div>';
     const stTx = (p) => (p.disabled ? "deaktiviert" : p.up ? (p.speed ? (p.speed >= 1000 ? (p.speed / 1000).toLocaleString(LOC) + " G" : p.speed + " M") : "aktiv") + (p.duplex === false ? " HD" : "") : "inaktiv");
-    if (s) h += '<div class="sec">Port ' + esc(s.id) + '</div><div class="facts">' + fact("Status", '<span class="dot ' + (s.up ? (s.err ? "w" : "g") : "n") + '"></span> ' + stTx(s)) + portFacts(s) + (s.err ? fact("Hinweis", esc(s.err)) : "") + '</div><div style="margin-top:10px"><button class="chip"' + G({ view: "port", id: d.d.id + "|" + s.id, title: "Port " + s.id }) + '>Port-Verlauf ›</button> <button class="chip" onclick="setUi(\'port\',\'\')">Alle Ports zeigen</button></div>';
-    else h += "<div class='tw'><table><thead><tr><th>Port</th><th>Status</th><th>VLAN</th><th>Beschreibung</th><th>LLDP-Nachbar / Client</th><th class='r'>PoE</th><th>Hinweis</th></tr></thead><tbody>"
-      + ports.map((p) => '<tr class="tap" onclick="setUi(\'port\',\'' + esc(p.id) + '\');document.getElementById(\'dBody\').scrollTop=0"><td class="num"><b>' + esc(p.id) + "</b>" + (p.uplink ? ' <span class="badge">Uplink</span>' : "") + '</td><td><span class="dot ' + (p.disabled ? "n" : p.up ? (p.err ? "w" : "g") : "n") + '"></span> ' + stTx(p) + "</td><td>" + esc(p.usage || "–") + '</td><td class="nm" style="max-width:180px">' + esc(p.desc || "–") + '</td><td class="nm" style="max-width:240px">' + (p.nbName ? esc(p.nbName) + (p.nbPort ? '<br><span class="muted" style="font-size:12px">' + esc(p.nbPort) + "</span>" : "") : p.wired ? p.wired + (p.wired > 1 ? " Clients" : " Client") : "–") + '</td><td class="r num">' + poeTx(p) + (p.poeOn && p.poeStd ? '<br><span class="muted" style="font-size:12px">' + p.poeStd + "</span>" : "") + '</td><td class="nm" style="max-width:180px">' + (p.err ? '<span style="color:var(--badT)">' + esc(p.err) + "</span>" : "–") + "</td></tr>").join("") + "</tbody></table></div>";
+    let det = ""; if (s) det = '<div class="sec">Port ' + esc(s.id) + '</div><div class="facts">' + fact("Status", '<span class="dot ' + (s.up ? (s.err ? "w" : "g") : "n") + '"></span> ' + stTx(s)) + portFacts(s) + (s.err ? fact("Hinweis", esc(s.err)) : "") + '</div><div style="margin-top:10px"><button class="chip"' + G({ view: "port", id: d.d.id + "|" + s.id, title: "Port " + s.id }) + '>Port-Verlauf ›</button> <button class="chip" onclick="setUi(\'port\',\'\')">Alle Ports zeigen</button></div>';
+    h += faceplate(ports, sel, d.members, det) + legend + (stk ? "" : det);
+    if (!s) h += (stk ? '<div class="sec">Port-Liste</div><div class="chips" style="margin-bottom:6px">' + chip("Alle Mitglieder", !mf, "setUi('mem','')") + nos.map((n) => chip("Mitglied " + n, mf === n, "setUi('mem','" + n + "')")).join("") + "</div>" : "") + "<div class='tw'><table><thead><tr><th>Port</th><th>Status</th><th>VLAN</th><th>Beschreibung</th><th>LLDP-Nachbar / Client</th><th class='r'>PoE</th><th>Hinweis</th></tr></thead><tbody>"
+      + tl.map((p) => '<tr class="tap" onclick="setUi(\'port\',\'' + esc(p.id) + '\');const c=document.getElementById(\'chDet\');if(c)c.parentNode.scrollIntoView({block:\'nearest\'});else document.getElementById(\'dBody\').scrollTop=0"><td class="num"><b>' + esc(p.id) + "</b>" + (p.uplink ? ' <span class="badge">Uplink</span>' : "") + '</td><td><span class="dot ' + (p.disabled ? "n" : p.up ? (p.err ? "w" : "g") : "n") + '"></span> ' + stTx(p) + "</td><td>" + esc(p.usage || "–") + '</td><td class="nm" style="max-width:180px">' + esc(p.desc || "–") + '</td><td class="nm" style="max-width:240px">' + (p.nbName ? esc(p.nbName) + (p.nbPort ? '<br><span class="muted" style="font-size:12px">' + esc(p.nbPort) + "</span>" : "") : p.wired ? p.wired + (p.wired > 1 ? " Clients" : " Client") : "–") + '</td><td class="r num">' + poeTx(p) + (p.poeOn && p.poeStd ? '<br><span class="muted" style="font-size:12px">' + p.poeStd + "</span>" : "") + '</td><td class="nm" style="max-width:180px">' + (p.err ? '<span style="color:var(--badT)">' + esc(p.err) + "</span>" : "–") + "</td></tr>").join("") + "</tbody></table></div>";
     return h + "</div>";
   }
   window.renderTopPub = renderTop;
@@ -3699,7 +3857,7 @@ function UI() {
       if (!stack.length || e.touches.length > 1) { blocked = true; return; }
       const t = e.touches[0]; sx = t.clientX; sy = t.clientY; dx = 0; t0 = Date.now(); decided = false; active = false;
       // in seitlich scrollbaren Tabellen nur vom linken Rand aus wischen
-      const sc = e.target.closest(".tw,[style*='overflow-x']");
+      const sc = e.target.closest(".tw,.tmap,.face,[style*='overflow-x']");
       blocked = !!(sc && sc.scrollWidth > sc.clientWidth + 2 && sx > 30) || !!e.target.closest("input") || (!!e.target.closest(".ts") && sx > 30);
     }, { passive: true });
     el.addEventListener("touchmove", (e) => {
@@ -3784,7 +3942,7 @@ function buildHtml() {
     <div style="min-width:0;flex:1;text-align:center"><h1 id="dTitle" style="font-size:20px"></h1><div class="org" id="dSub" style="font-size:13px"></div></div>
     <button class="btn" id="dHome" onclick="home()" style="display:none">Übersicht</button>
     <button class="btn fav" id="dFav" onclick="favTap()" style="display:none" aria-label="Favorit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg><span class="txt" id="dFavT">Favorit</span></button>
-    <button class="btn rf" onclick="reloadTop()">${rf}</button>
+    <button class="btn rf" onclick="reloadTop(1)">${rf}</button>
   </header>
   <div class="dbody" id="dBody"></div>
 </div>
@@ -4224,16 +4382,19 @@ async function main() {
     if (last) await js(`render(${JSON.stringify(toUI(Object.assign({}, last.d, { org: orgName(), stale: { t: last.t } })))})`);
     await js(`toast(${JSON.stringify("Tenant: " + tLabel(TID))}, "ok")`);
   };
-  let due = 0;
+  let due = 0; const viewOpen = async () => { try { return !DEMO && !!(await wv.evaluateJavaScript("!!(window.viewOpen&&viewOpen())", false)); } catch (e) { return false; } };
   while (open) {
     let ev = null;
     try { const raw = await wv.evaluateJavaScript("window.popEvent && window.popEvent()", false); ev = raw ? JSON.parse(raw) : null; } catch (e) {}
     if (ev) {
       try {
         if (ev.type === "open") {
+          const n0 = limN; if (ev.fresh) freshAt = Date.now() - 5000;
+          front = true;
           try { ev.id = fromUI(ev.id); const data = await openView(ev); await js(`showView(${ev.rid}, ${JSON.stringify(toUI(data))})`); }
           catch (e) { await js(`viewErr(${ev.rid}, ${JSON.stringify(ANON ? aText(e.message) : e.message)})`); }
-        } else if (ev.type === "toproot") { setRoot(fromUI(String(ev.id || "")));
+          front = false; if (limN > n0) await js(`limited(${ev.rid}, ${Math.max(2, Math.ceil((backoff - Date.now()) / 1000) + 1)})`);
+        } else if (ev.type === "toproot") { setRoot(fromUI(String(ev.id || ""))); topoC.t = 0;
         } else if (ev.type === "url") { const u = String(fromUI1(String(ev.u || ""))); if (/^https?:/i.test(u)) Safari.open(u);
         } else if (ev.type === "tenant") {
           const id = String(ev.id || "");
@@ -4269,17 +4430,20 @@ async function main() {
           await js(`toast(${JSON.stringify(tr("PDF-Bericht wird erstellt …"))}, "")`);
           try { const p = await makeReport(); step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); }
           catch (e) { await js(`toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
-        } else if (ev.type === "refresh") due = 0;
+        } else if (ev.type === "refresh") { due = 0; freshAt = Date.now() - 5000; }
       } catch (e) { await js(`showErr(${JSON.stringify(e.message)})`); }
       continue;   // weitere Eingaben zuerst abarbeiten
     }
+    // Solange eine Ansicht offen ist, ruhen die Übersicht (höchstens 10 Minuten) und die Abfragen im Hintergrund
+    const calm = Date.now() >= backoff && !(await viewOpen());
     if (appsC.push) { appsC.push = false; await js(`window.setApps&&setApps(${JSON.stringify(toUI(appsLast()))})`); }
-    else if (cache.t && topoC.key === topoKey() && !topoC.push && appsDue()) appsLoad();
-    else if (cache.t && !appsC.busy && appsC.key === topoKey() && airDue()) airBg();
+    else if (calm && cache.t && topoC.key === topoKey() && !topoC.push && appsDue()) appsLoad();
+    else if (calm && cache.t && !appsC.busy && appsC.key === topoKey() && airDue()) airBg();
     if (airOv.push) { airOv.push = false; const t0 = Date.now() - 864e5; await js(`window.setAir&&setAir(${JSON.stringify(airTl(t0, 48))})`); }   // nach der Topologie, ebenfalls im Hintergrund
     if (topoC.push) { topoC.push = false; const t = topoLast(); if (t) await js(`window.setTopo&&setTopo(${JSON.stringify(toUI(t))},${JSON.stringify(toUI(portLast()))})`); }
-    else if (cache.t && topoDue()) topoLoad().catch((e) => console.log("Topologie: " + e.message));   // läuft im Hintergrund, die Übersicht wartet nicht darauf
-    if (open && Date.now() >= due) {
+    else if (calm && cache.t && topoDue()) topoLoad().catch((e) => console.log("Topologie: " + e.message));   // läuft im Hintergrund, die Übersicht wartet nicht darauf
+    if (open && Date.now() >= due && (!due || !cache.t || Date.now() - cache.t > 600e3 || !(await viewOpen()))) {
+      const n0 = limN;
       try {
         const first = !cache.t;
         const data = await loadOverview(); lastSave(data);
@@ -4301,7 +4465,7 @@ async function main() {
         if (last) { await js(`hideErr();render(${JSON.stringify(toUI(Object.assign({}, last.d, { org: orgName(), cacheOff: { t: last.t, err: msg } })))})`); step("Offline – zeige Stand " + new Date(last.t).toLocaleTimeString()); }
         else await js(`showErr(${JSON.stringify(msg)})`);
       }
-      due = Date.now() + Math.max(15, CONFIG.REFRESH_SEC) * 1000;
+      due = limN > n0 ? Math.max(backoff, Date.now()) + 5000 : Date.now() + refSec() * 1000;
     }
     await sleep(300);
   }
@@ -5332,9 +5496,24 @@ const I18N = {
     "Widgets, die diesen Tenant über seinen Namen zeigen, brauchen danach den neuen Namen als Parameter.": "Widgets that show this tenant by name then need the new name as their parameter.",
     "Bitte den Widget-Parameter prüfen.": "Please check the widget parameter.",
     "Keine Zugangsdaten eingegeben": "No credentials entered",
-    "Kein Cluster gewählt": "No cluster selected"
+    "Kein Cluster gewählt": "No cluster selected",
+    "Alle Mitglieder": "All members",
+    "Port-Liste": "Port list",
+    "Ganz zeigen": "Show all",
+    "noch nicht geladen": "not loaded yet",
+    "VLANs laden": "Load VLANs",
+    "Suchen: Name, Modell, IP, MAC, Seriennummer …": "Search: name, model, IP, MAC, serial number …",
+    "Liste zeigen": "Show list",
+    "Kein Gerät gefunden.": "No device found.",
+    "1 Treffer": "1 match",
+    "Suche leeren": "Clear search"
   },
   rx: [
+    ["^Alle (\\d+) Treffer zeigen$","","Show all $1 matches"],
+    ["^(\\d+) Treffer( · )?$","","$1 matches$2"],
+    ["^Central nimmt gerade keine weiteren Aufrufe an \\(429\\), neuer Versuch in (\\d+) s$","","Central is not accepting more calls right now (429), next try in $1 s"],
+    ["^Central bremst gerade\\. Fehlendes wird in (\\d+) s nachgeladen\\.$","","Central is throttling. Missing data will be loaded in $1 s."],
+    ["^(\\d+) von (\\d+) aktiv$","","$1 of $2 active"],
     ["^Tenant „(.+)“ nicht gefunden$","","Tenant “$1” not found"],
     ["^zuletzt abgerufen (.+)$","","last fetched §$1§"],
     ["^K (\\d+)$","","Ch $1"],

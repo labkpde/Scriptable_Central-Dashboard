@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.13.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.16.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -13,9 +13,9 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 ## Features
 
 - **Overview:** access points, switches, gateways, clients, connection errors, open alarms and channel utilization. Every tile can be tapped to open the details.
-- **Topology:** network map of the site with both ports and the speed of every connection, uplink detection and a VLAN view.
+- **Topology:** network map of the site with both ports and the speed of every connection, uplink detection, zoom, search (from 13 devices) and a VLAN view.
 - **Clients:** Wi-Fi, wired and failed clients with search and filters. The detail view shows the connection path from the device to the internet, history and applications.
-- **Devices:** access points (radios, SSIDs, clients, events), switches (front view of the ports, PoE, LLDP neighbors, VLANs, events) and gateways.
+- **Devices:** access points (radios, SSIDs, clients, events), switches (front view of the ports, stacks with every member as its own chassis, PoE, LLDP neighbors, VLANs, events) and gateways.
 - **RF:** channel plan per band, channel utilization over time and AirMatch changes.
 - **Alarms, insights and events:** with details and an event timeline.
 - **Applications:** the most used applications of the site or of a client.
@@ -28,6 +28,8 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 | Topology | Client with connection path |
 |---|---|
 | ![Topology](images/topology-en.png) | ![Client](images/client-en.png) |
+
+![Switch stack with three members](images/stack-en.png)
 
 <img src="images/overview-iphone-en.png" alt="Overview on the iPhone" width="280">
 
@@ -81,7 +83,7 @@ The `CONFIG` block is at the top of the script. Usually nothing needs to be chan
 | Setting | Meaning |
 |---|---|
 | `API_BASE`, `SITE_ID` | leave empty: they are asked for on first launch. |
-| `REFRESH_SEC` | automatic refresh interval in seconds (default 60). |
+| `REFRESH_SEC` | automatic refresh interval of the overview in seconds (default 120, at least 60). In large networks (more than 4 switches or 8 access points online) the script waits 1.5 times as long. |
 | `HISTORY_HOURS` | how long the client history for the widget is kept locally (default 24). |
 | `RESET` | `true` asks for cluster, credentials and site of the selected tenant again on the next launch. Set it back to `false` afterwards. |
 | `ANON_WORDS` | additional terms that the anonymous mode replaces with "Demo". |
@@ -94,6 +96,10 @@ Replace the contents of the script in Scriptable with the new version of `Centra
 
 - The dashboard only reads from the Central API (GET). The only POST request is the OAuth sign-in at HPE.
 - The script sends data only to HPE. There is no server of its own. What you pass on yourself, such as a PDF report, is up to you.
+
+## API calls
+
+Central allows 10 API calls per second for the whole account. The dashboard spreads its calls evenly, 4 per second at most on average, and only requests details when you open them. If Central throttles anyway, it waits briefly and loads what is missing by itself.
 
 ## Known limitations
 

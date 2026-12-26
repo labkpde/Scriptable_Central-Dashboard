@@ -4,6 +4,25 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.16.0 – 2026-12-26
+
+- Topologie: Suche nach Name, Modell, IP-Adresse, MAC-Adresse oder Seriennummer. Treffer leuchten in der Grafik, Antippen klappt das Bündel auf und springt zum Gerät
+
+## 1.15.0 – 2026-12-26
+
+- Deutlich weniger Aufrufe an Central, vor allem in großen Netzen: Einzelheiten zu Ports, Access Points, VLANs und AirMatch werden erst beim Öffnen abgefragt
+- Aufrufe laufen gleichmäßig verteilt, im Schnitt höchstens 4 je Sekunde. Central erlaubt 10 für das ganze Konto
+- Bremst Central trotzdem (429), wartet das Dashboard kurz, zeigt solange den letzten Stand und lädt Fehlendes selbst nach
+- Die Übersicht erneuert sich alle 2 Minuten, in großen Netzen alle 3, und pausiert, solange eine andere Ansicht offen ist. „Aktualisieren“ holt jederzeit neue Werte
+- Topologie in großen Netzen: VLANs lädt jetzt der Knopf „VLANs laden“
+
+## 1.14.0 – 2026-12-26
+
+- Stacks: Die Port-Ansicht zeigt jedes Mitglied als eigenes Gehäuse mit Rolle, Modell, Seriennummer, aktiven Ports und PoE. Die Angaben zu einem Port erscheinen direkt unter seinem Gehäuse
+- Die Port-Liste eines Stacks lässt sich nach Mitglied filtern
+- Topologie lässt sich zoomen: mit zwei Fingern oder über die Knöpfe an der Grafik. „Ganz zeigen“ passt das ganze Netz ein, ein Gerät antippen holt es wieder heran
+- Lange Gerätenamen stehen in der Topologie vollständig auf zwei Zeilen
+
 ## 1.13.0 – 2026-12-26
 
 - Mehrere Tenants: einmal mit Namen speichern und danach per Antippen wechseln, unter Einstellungen → Tenants oder über den Knopf „Site“
