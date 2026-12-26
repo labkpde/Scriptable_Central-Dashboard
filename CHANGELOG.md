@@ -1,0 +1,109 @@
+# Changelog
+
+**English** · [Deutsch](CHANGELOG.de.md)
+
+All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
+
+## 1.12.1 – 2026-12-26
+
+- Switch port without its own readings: if an access point is connected, the dashboard now measures at its LAN port, the other end of the same cable
+- The link bar of a port now also shows “Up” as far as port status, events and switch uptime allow
+- Central's message about the port history is readable and tells whether only the port or the whole switch has no readings
+
+## 1.12.0 – 2026-12-26
+
+- Client: traffic over time with data rate, volume and peak, in the “History” tab
+- Switch port: traffic over time, peak relative to link speed, plus errors and dropped packets
+- If Central has no readings for a port, the dashboard shows the traffic of the connected access point or wired clients instead and quotes Central's message
+
+## 1.11.1 – 2026-12-26
+
+- AirMatch now shows the current state and the last known change with its date for every radio, even if nothing happened in the selected period
+- The reason for a change is shown in plain text; applied channel plans are counted and also appear in the timeline
+- 7-day time axis: no day is skipped any more
+- Long AirMatch histories are read completely, not just the first 100 entries
+
+## 1.11.0 – 2026-12-26
+
+- New “RF” view, opened from the “Channel utilization” tile: channel plan per band with all your access points, their channel width and utilization
+- Channel utilization over time for every radio of the site, also on the access point itself
+- AirMatch: automatic changes to channel, channel width and transmit power with time and reason, plus a lane of its own in the timeline
+- Access points and switches now link directly to their timeline
+
+## 1.10.0 – 2026-12-26
+
+- Applications: a card on the overview shows the site's most used applications. It stays hidden if Central detects none
+- “Applications” view with data volume, categories, risk and destination countries. Tap for details
+- New “Applications” tab for clients
+- Report: in the topology each port now sits right next to its device, with the speed in between
+
+## 1.9.0 – 2026-12-26
+
+- Connection path for clients: from the device via SSID, band and channel to the access point, on through the switches with both ports to the internet. Wired clients start at the switch port
+- If a client is disconnected, the last known path is shown
+
+## 1.8.0 – 2026-12-26
+
+- Topology with VLAN view: choose a VLAN above the map to see which connections carry it (tagged or untagged) and which devices, SSIDs and clients use it
+- “Devices” card: access points show their radios with band, channel and utilization plus the number of SSIDs
+- If only one side of a connection carries the VLAN, or it is missing on the switch port of an access point, the view points this out
+- New table “VLANs of this site” with names, SSIDs, ports, clients and devices
+
+## 1.7.0 – 2026-12-26
+
+- Tidier “Devices” card: sections with the same layout for switches, access points and gateways, offline and conspicuous devices come first
+- The small switch view uses the full width. An arrow marks the uplink, a bolt marks ports with PoE
+- Topology: every connection shows both ports, each next to its device, with the speed in between. The same goes for the PDF report
+
+## 1.6.0 – 2026-12-26
+
+- New overview: alarms and insights have their own cards. If there are no insights, the card disappears and the timeline uses the space
+- “Devices” card instead of “Access Points”: switches with a small front view of their ports, followed by access points and gateways
+- The timeline is now on the overview: alarms, device and client events of the last 24 hours. Tap it to open the large timeline at that point
+- The “Sites” card is gone, all sites are available via the “Site” button at the top
+
+## 1.5.0 – 2026-12-26
+
+- The PoE standard (802.3af, at or bt) is now shown for access points, switch ports, in the PoE list and in the PDF report, along with the PoE class and its maximum power
+- If an access point runs on a power supply, this is shown
+
+## 1.4.2 – 2026-12-26
+
+- PoE: the status “Drawing Watts” is recognized as an active consumer. If Central provides no wattage from the switch, the view and the PDF report use the draw reported by the access points, marked “per AP”
+
+## 1.4.1 – 2026-12-26
+
+- PoE fixed: switches that report a powered port as “Up” instead of “Delivering” wrongly showed no PoE consumers. Draw and budget now also come from the switch totals
+- If the switch reports no PoE for an access point that does report power draw, the view points this out
+
+## 1.4.0 – 2026-12-26
+
+- Links in insights and alarms can be tapped and open in Safari, for example the release notes of a recommended firmware
+- Insights show recommendation and cause first. Internal identifiers are collapsed under “Technical details”
+- The PDF report includes the topology: a drawn network map plus uplink, ports and speed per device
+
+## 1.3.0 – 2026-12-26
+
+- Insights from Central: findings for the site appear in the “Alarms” card, but only if there are any. Tap for the explanation, affected devices and details, plus a list for all sites
+- Alarms show the possible cause and a recommendation if Central provides them
+
+## 1.2.0 – 2026-12-26
+
+- The topology now has its own card with a small network map at the top of the overview. Tap a device to open the large view. The switch list is behind the “Switches” tile
+- Alarms without content are no longer shown or counted, including for other sites and in the widgets
+- If Central reports a reason such as “Device Offline” for a site, it is shown right at the site
+
+## 1.1.0 – 2026-12-26
+
+- New view “Topology”: all devices of the site with their connections and the detected path to the internet, available from the “Switches” card, the device lists and every device
+- Open alarms are now queried specifically. If Central counts more alarms for the site than its alarm list contains, the tile and “Alarms” now say so
+- If Central counts further devices at the site besides access points, switches and gateways, they are now listed
+- Tiles: label and arrow are no longer cut off
+
+## 1.0.0 – 2026-12-26
+
+- First version: overview of a site with access points, switches, gateways, clients, events, alarms and channel utilization
+- Wi-Fi and wired clients with search and filters, plus devices that failed to connect
+- Access points with radios, SSIDs and clients; switches with front view, VLANs, PoE and LLDP neighbors
+- Events with explanations and a timeline, all sites at a glance, widgets, favorites, notifications and PDF report
+- Demo mode with tour, German and English, light and dark, anonymous mode

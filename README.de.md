@@ -1,0 +1,93 @@
+# Scriptable Central-Dashboard
+
+[English](README.md) · **Deutsch**
+
+Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
+
+**Aktuelle Version:** 1.12.1 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+
+![Übersicht im Demo-Modus](images/overview-de.png)
+
+*Alle Bilder zeigen den eingebauten Demo-Modus mit erfundenen Daten.*
+
+## Funktionen
+
+- **Übersicht:** Access Points, Switches, Gateways, Clients, Verbindungsfehler, offene Alarme und Kanalauslastung. Jede Kachel lässt sich antippen und führt zu den Details.
+- **Topologie:** Netzkarte der Site mit beiden Ports und der Geschwindigkeit jeder Verbindung, Uplink-Erkennung und VLAN-Ansicht.
+- **Clients:** WLAN-, LAN- und fehlgeschlagene Clients mit Suche und Filtern. Die Detailansicht zeigt den Verbindungspfad vom Gerät bis ins Internet, Verlauf und Applikationen.
+- **Geräte:** Access Points (Funkmodule, SSIDs, Clients, Events), Switches (Frontansicht der Ports, PoE, LLDP-Nachbarn, VLANs, Events) und Gateways.
+- **Funk:** Kanalplan je Band, Kanalauslastung im Verlauf und Änderungen durch AirMatch.
+- **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste.
+- **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
+- **PDF-Bericht:** Kennzahlen, Topologie, Geräte und Clients zum Weitergeben.
+- **Widget:** zeigt die Site-Übersicht. Mit dem Widget-Parameter `sites` (oder `ampel`) zeigt es stattdessen eine Ampel über alle Sites.
+- **Demo-Modus mit geführter Tour:** läuft mit erfundenen Testdaten, ganz ohne Central-Zugang.
+- **Weiteres:** Favoriten, Mitteilungen, Hell- und Dunkelmodus, Deutsch und Englisch, ein Modus für Rot-Grün-Schwäche und ein anonymer Modus für Screenshots.
+
+| Topologie | Client mit Verbindungspfad |
+|---|---|
+| ![Topologie](images/topology-de.png) | ![Client](images/client-de.png) |
+
+<img src="images/overview-iphone-de.png" alt="Übersicht auf dem iPhone" width="280">
+
+## Voraussetzungen
+
+- iPhone oder iPad mit der kostenlosen App **Scriptable**.
+- Das **neue HPE Aruba Networking Central** (API-Adresse `….api.central.arubanetworks.com`). Classic Central wird nicht unterstützt.
+- Ein **API-Client** (Client-ID und Client-Secret) aus HPE GreenLake, dort unter „Personal API clients“. Eine Leserolle genügt.
+
+## Installation
+
+1. Scriptable aus dem App Store installieren.
+2. Den Inhalt von [`Central_Dashboard.js`](Central_Dashboard.js) kopieren. Am einfachsten geht das über die Ansicht „Raw“ auf GitHub.
+3. In Scriptable mit **+** ein neues Skript anlegen, den Inhalt einfügen und das Skript zum Beispiel „Central Dashboard“ nennen.
+   Alternativ die Datei direkt in den Ordner *iCloud Drive → Scriptable* legen.
+4. Das Skript starten.
+
+## Erster Start
+
+Beim ersten Start fragt das Skript, ob es sich mit Central verbinden oder die Demo zeigen soll. Zum Verbinden:
+
+1. den Central-Cluster wählen (z. B. `de1` = `https://de1.api.central.arubanetworks.com`),
+2. Client-ID und Client-Secret eingeben,
+3. die Site wählen.
+
+Die Zugangsdaten werden ausschließlich in der **iOS-Keychain** gespeichert, nicht im Skript. Cluster, Zugangsdaten und Site lassen sich später in den Einstellungen ändern.
+
+## Widget einrichten
+
+1. Auf dem Home-Screen ein Scriptable-Widget hinzufügen.
+2. Das Widget bearbeiten und als Skript „Central Dashboard“ wählen.
+3. Optional als Parameter `sites` eintragen, damit das Widget die Ampel über alle Sites zeigt.
+
+## Konfiguration
+
+Oben im Skript steht der Block `CONFIG`. Normalerweise muss dort nichts geändert werden. Die wichtigsten Einstellungen:
+
+| Einstellung | Bedeutung |
+|---|---|
+| `API_BASE`, `SITE_ID` | leer lassen: Sie werden beim ersten Start abgefragt. |
+| `REFRESH_SEC` | Intervall der automatischen Aktualisierung in Sekunden (Standard 60). |
+| `HISTORY_HOURS` | wie lange der Client-Verlauf fürs Widget lokal gespeichert wird (Standard 24). |
+| `RESET` | `true` fragt beim nächsten Start Cluster, Zugangsdaten und Site neu ab. Danach wieder auf `false` stellen. |
+| `ANON_WORDS` | zusätzliche Begriffe, die der anonyme Modus durch „Demo“ ersetzt. |
+
+## Aktualisieren
+
+Den Inhalt des Skripts in Scriptable durch die neue Fassung von `Central_Dashboard.js` ersetzen. Zugangsdaten und Einstellungen bleiben in der Keychain erhalten. Was sich in jeder Version geändert hat, steht im [Änderungsprotokoll](CHANGELOG.de.md).
+
+## Datenschutz
+
+- Das Dashboard fragt die Central-API nur lesend (GET) ab. Die einzige POST-Anfrage ist die OAuth-Anmeldung bei HPE.
+- Das Skript sendet Daten nur an HPE. Es gibt keinen eigenen Server. Was du selbst weitergibst, zum Beispiel einen PDF-Bericht, liegt bei dir.
+
+## Bekannte Grenzen
+
+- Das Skript wurde bisher an einer kleinen Central-Umgebung und mit Demo-Daten getestet. In anderen Umgebungen können einzelne Ansichten anders aussehen oder leer bleiben.
+- Das Dashboard kann nur zeigen, was Central liefert. Manche Switches haben dort zum Beispiel keinen Port-Verlauf.
+
+## Lizenz
+
+[MIT](LICENSE). Die Symbole stammen von [Lucide](https://lucide.dev), siehe [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+
+Dies ist ein privates Projekt und steht in keiner Verbindung zu Hewlett Packard Enterprise. „HPE“, „Aruba“ und „Aruba Central“ sind Marken ihrer jeweiligen Inhaber.
