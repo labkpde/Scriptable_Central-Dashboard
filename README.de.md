@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.12.1 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.13.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -20,6 +20,7 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 - **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste.
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
 - **PDF-Bericht:** Kennzahlen, Topologie, Geräte und Clients zum Weitergeben.
+- **Mehrere Tenants:** mehrere Central-Konten mit Namen speichern und per Antippen wechseln.
 - **Widget:** zeigt die Site-Übersicht. Mit dem Widget-Parameter `sites` (oder `ampel`) zeigt es stattdessen eine Ampel über alle Sites.
 - **Demo-Modus mit geführter Tour:** läuft mit erfundenen Testdaten, ganz ohne Central-Zugang.
 - **Weiteres:** Favoriten, Mitteilungen, Hell- und Dunkelmodus, Deutsch und Englisch, ein Modus für Rot-Grün-Schwäche und ein anonymer Modus für Screenshots.
@@ -54,11 +55,24 @@ Beim ersten Start fragt das Skript, ob es sich mit Central verbinden oder die De
 
 Die Zugangsdaten werden ausschließlich in der **iOS-Keychain** gespeichert, nicht im Skript. Cluster, Zugangsdaten und Site lassen sich später in den Einstellungen ändern.
 
+## Mehrere Tenants
+
+Unter Einstellungen → Tenants lassen sich weitere Central-Konten mit eigenem Namen hinzufügen. Gewechselt wird dort oder über den Knopf „Site“ oben. Zugangsdaten, Site, Favoriten, Verlauf und Benachrichtigungen sind je Tenant getrennt.
+
+Benachrichtigungen gibt es nur für den Tenant, der im Dashboard geöffnet ist oder in einem Widget angezeigt wird.
+
 ## Widget einrichten
 
 1. Auf dem Home-Screen ein Scriptable-Widget hinzufügen.
 2. Das Widget bearbeiten und als Skript „Central Dashboard“ wählen.
-3. Optional als Parameter `sites` eintragen, damit das Widget die Ampel über alle Sites zeigt.
+3. Optional einen Parameter eintragen:
+
+| Parameter | Das Widget zeigt |
+|---|---|
+| leer | die Übersicht des gewählten Tenants |
+| `sites` | die Ampel über alle Sites |
+| Name eines Tenants, z. B. `Kunde A` | die Übersicht dieses Tenants |
+| beides, z. B. `sites, Kunde A` | die Ampel über alle Sites dieses Tenants |
 
 ## Konfiguration
 
@@ -69,7 +83,7 @@ Oben im Skript steht der Block `CONFIG`. Normalerweise muss dort nichts geänder
 | `API_BASE`, `SITE_ID` | leer lassen: Sie werden beim ersten Start abgefragt. |
 | `REFRESH_SEC` | Intervall der automatischen Aktualisierung in Sekunden (Standard 60). |
 | `HISTORY_HOURS` | wie lange der Client-Verlauf fürs Widget lokal gespeichert wird (Standard 24). |
-| `RESET` | `true` fragt beim nächsten Start Cluster, Zugangsdaten und Site neu ab. Danach wieder auf `false` stellen. |
+| `RESET` | `true` fragt beim nächsten Start Cluster, Zugangsdaten und Site des gewählten Tenants neu ab. Danach wieder auf `false` stellen. |
 | `ANON_WORDS` | zusätzliche Begriffe, die der anonyme Modus durch „Demo“ ersetzt. |
 
 ## Aktualisieren

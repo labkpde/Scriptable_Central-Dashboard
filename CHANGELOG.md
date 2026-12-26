@@ -4,6 +4,13 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.13.0 – 2026-12-26
+
+- Multiple tenants: save each once with a name, then switch with a tap, under Settings → Tenants or via the “Site” button
+- Your existing access is kept and automatically becomes the first tenant
+- Credentials, site, favorites, history and notifications are kept separately per tenant
+- Widgets: a tenant name as the widget parameter sets which account the widget shows; without a parameter it follows the selected tenant
+
 ## 1.12.1 – 2026-12-26
 
 - Switch port without its own readings: if an access point is connected, the dashboard now measures at its LAN port, the other end of the same cable

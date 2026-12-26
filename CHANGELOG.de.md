@@ -4,6 +4,13 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.13.0 – 2026-12-26
+
+- Mehrere Tenants: einmal mit Namen speichern und danach per Antippen wechseln, unter Einstellungen → Tenants oder über den Knopf „Site“
+- Der bisherige Zugang bleibt erhalten und wird automatisch zum ersten Tenant
+- Zugangsdaten, Site, Favoriten, Verlauf und Benachrichtigungen sind je Tenant getrennt
+- Widgets: Der Name eines Tenants als Widget-Parameter legt fest, welches Konto das Widget zeigt; ohne Parameter folgt es dem gewählten Tenant
+
 ## 1.12.1 – 2026-12-26
 
 - Switch-Port ohne eigene Messwerte: Hängt ein Access Point daran, misst das Dashboard jetzt an dessen LAN-Port, also am anderen Ende derselben Leitung

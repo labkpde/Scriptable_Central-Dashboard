@@ -17,15 +17,20 @@
      Alarme   → Liste mit Details · Events → Client- und Geräte-Events, Zeitleiste
      Topologie → Geräte, Verbindungen und Weg ins Internet
      Sites    → alle Sites mit Zustand, Antippen wechselt die Site
+   Tenants  → mehrere Central-Konten speichern und wechseln (Einstellungen → Tenants).
+              Widget-Parameter: Name des Tenants, „sites“ oder beides („sites, Kunde A“)
    Nur lesend: Das Script verändert in Central nichts (nur GET, dazu die
    Anmeldung per OAuth). Für den API-Client genügt eine Leserolle.
    Lizenz: MIT (siehe LICENSE). Symbole: Lucide (ISC).
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.12.1";
+const VERSION = "1.13.0";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.13.0", date: "2026-12-26",
+    de: ["Mehrere Tenants: einmal mit Namen speichern und danach per Antippen wechseln, unter Einstellungen → Tenants oder über den Knopf „Site“", "Der bisherige Zugang bleibt erhalten und wird automatisch zum ersten Tenant", "Zugangsdaten, Site, Favoriten, Verlauf und Benachrichtigungen sind je Tenant getrennt", "Widgets: Der Name eines Tenants als Widget-Parameter legt fest, welches Konto das Widget zeigt; ohne Parameter folgt es dem gewählten Tenant"],
+    en: ["Multiple tenants: save each once with a name, then switch with a tap, under Settings → Tenants or via the “Site” button", "Your existing access is kept and automatically becomes the first tenant", "Credentials, site, favorites, history and notifications are kept separately per tenant", "Widgets: a tenant name as the widget parameter sets which account the widget shows; without a parameter it follows the selected tenant"] },
   { v: "1.12.1", date: "2026-12-26",
     de: ["Switch-Port ohne eigene Messwerte: Hängt ein Access Point daran, misst das Dashboard jetzt an dessen LAN-Port, also am anderen Ende derselben Leitung", "Link-Leiste am Port zeigt jetzt auch „Up“, soweit es sich aus Portstatus, Events und Laufzeit des Switches ergibt", "Die Meldung von Central zum Port-Verlauf ist lesbar und sagt, ob nur der Port oder der ganze Switch ohne Messwerte ist"],
     en: ["Switch port without its own readings: if an access point is connected, the dashboard now measures at its LAN port, the other end of the same cable", "The link bar of a port now also shows “Up” as far as port status, events and switch uptime allow", "Central's message about the port history is readable and tells whether only the port or the whole switch has no readings"] },
@@ -87,22 +92,29 @@ const CONFIG = {
   SITE_ID: "",                // leer = beim ersten Start wählen (später oben im Dashboard umschaltbar)
   REFRESH_SEC: 60,            // automatische Aktualisierung der Übersicht (Sekunden)
   HISTORY_HOURS: 24,          // so lange wird der Client-Verlauf fürs Widget lokal gespeichert
-  RESET: false,               // true = beim nächsten Start Cluster, Zugangsdaten und Site neu abfragen (danach wieder false)
+  RESET: false,               // true = beim nächsten Start Cluster, Zugangsdaten und Site des gewählten Tenants neu abfragen (danach wieder false)
   DEBUG: false,               // true = Feldnamen der API-Antworten ins Scriptable-Log schreiben (keine Werte)
   WIDGET_PREVIEW: "",         // "small" | "medium" | "large" | "extraLarge" = Widget-Vorschau beim Start, "" = normales Dashboard
-  WIDGET_PREVIEW_PARAM: "",   // z. B. "sites" für die Vorschau des Sites-Ampel-Widgets
+  WIDGET_PREVIEW_PARAM: "",   // Widget-Parameter für die Vorschau: "sites", der Name eines Tenants oder beides, z. B. "sites, Kunde A"
   ANON_WORDS: [],             // Anonymer Modus: zusätzliche Begriffe, die durch „Demo“ ersetzt werden, z. B. ["Firmenname", "Stadt"]
 };
 // ---------------------------------------------------------------------
 
 const KCP = CONFIG.STORE_PREFIX;
-const KC = { id: `${KCP}_client_id`, secret: `${KCP}_client_secret`, base: `${KCP}_base`, site: `${KCP}_site`, token: `${KCP}_token` };
-if (CONFIG.RESET) Object.values(KC).forEach((k) => Keychain.contains(k) && Keychain.remove(k));
 const kcGet = (k) => (Keychain.contains(k) ? Keychain.get(k) : "");
+// Mehrere Tenants: Der erste (id "1") nutzt die Schlüssel ohne Zusatz, so bleibt ein bestehender Zugang erhalten. KC zeigt immer auf den aktiven Tenant.
+const KC_TENANTS = `${KCP}_tenants`, KC_TCUR = `${KCP}_tenant`, KC_TNEW = `${KCP}_tenant_new`, KC = {};
+const tPrefix = (id) => (id === "1" ? KCP : `${KCP}_x${id}`);
+const tKeys = (id) => { const p = tPrefix(id); return { id: `${p}_client_id`, secret: `${p}_client_secret`, base: `${p}_base`, site: `${p}_site`, token: `${p}_token` }; };
+let TENANTS = [{ id: "1", name: "" }], TID = "1", TGEN = 0;   // TGEN zählt Wechsel: Antworten auf ältere Abfragen werden verworfen
+try { const l = JSON.parse(kcGet(KC_TENANTS)).filter((t) => t && /^[a-z0-9]+$/.test(t.id)).map((t) => ({ id: t.id, name: String(t.name || "") })); if (l.length) TENANTS = l; } catch (e) {}
+TID = TENANTS.some((t) => t.id === kcGet(KC_TCUR)) ? kcGet(KC_TCUR) : TENANTS[0].id; Object.assign(KC, tKeys(TID));
+if (CONFIG.RESET) Object.values(KC).forEach((k) => Keychain.contains(k) && Keychain.remove(k));
 const credGet = (k) => kcGet(KC[k]).trim();
 const hasCred = () => !!(credGet("id") && credGet("secret"));
 const API_BASE0 = CONFIG.API_BASE, SITE_ID0 = CONFIG.SITE_ID;
-function loadStored() { CONFIG.API_BASE = API_BASE0 || kcGet(KC.base); CONFIG.SITE_ID = kcGet(KC.site) || SITE_ID0; }
+function tUse(id) { TID = id; Object.assign(KC, tKeys(id)); if (!DEMO) loadStored(); }
+function loadStored() { CONFIG.API_BASE = (TID === "1" ? API_BASE0 : "") || kcGet(KC.base); CONFIG.SITE_ID = kcGet(KC.site) || (TID === "1" ? SITE_ID0 : ""); }
 loadStored();
 
 // ------------------------- Demo-Modus --------------------------------
@@ -305,7 +317,7 @@ function aPseudo(kind, orig) {
   return p;
 }
 function aLearn() {
-  if (siteInfo.name) aPseudo("site", siteInfo.name);
+  tLearn(); if (siteInfo.name) aPseudo("site", siteInfo.name);
   cache.devs.forEach((d) => { if (d.serial) aPseudo("sn", d.serial); if (d.name && d.name !== d.serial) aPseudo("infra:" + d.type, d.name); });
   cache.clients.forEach((c) => { if (c.name) aPseudo("client", c.name); if (c.user) aPseudo(/@/.test(c.user) ? "mail" : "user", c.user); if (c.ssid) aPseudo("ssid", c.ssid); if (c.role) aPseudo("role", c.role); });
   Object.values(names).forEach((n) => aPseudo("client", n));
@@ -412,20 +424,22 @@ let apiCalls = 0, tokMem = { v: null, exp: 0 }, tokPending = null;
 async function getToken(force) {
   if (!tokMem.v) { try { tokMem = JSON.parse(kcGet(KC.token)) || tokMem; } catch (e) {} }
   if (!force && tokMem.v && Date.now() < tokMem.exp) return tokMem.v;
-  if (!tokPending) tokPending = (async () => {
+  if (!tokPending) { const g = TGEN, tk = KC.token, run = (async () => {
     const req = new Request("https://sso.common.cloud.hpe.com/as/token.oauth2");
     req.method = "POST"; req.timeoutInterval = 25;
     req.headers = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
     req.body = `grant_type=client_credentials&client_id=${encodeURIComponent(credGet("id"))}&client_secret=${encodeURIComponent(credGet("secret"))}`;
     let r = null; try { r = await req.loadJSON(); } catch (e) { r = null; }
     apiCalls++;
+    if (g !== TGEN) throw new Error("Tenant gewechselt");
     const st = req.response ? req.response.statusCode : 0;
     if (!r || !r.access_token) throw new Error(st ? `Central-Anmeldung fehlgeschlagen (${st}). Bitte Client-ID und Client-Secret prüfen.` : "Central-Anmeldung: keine Verbindung");
     tokMem = { v: r.access_token, exp: Date.now() + ((r.expires_in || 7199) - 120) * 1000 };   // Token gilt etwa 2 h
-    Keychain.set(KC.token, JSON.stringify(tokMem));
+    Keychain.set(tk, JSON.stringify(tokMem));
     return tokMem.v;
-  })();
-  try { return await tokPending; } finally { tokPending = null; }
+  })(); tokPending = run; }
+  const p = tokPending;
+  try { return await p; } finally { if (tokPending === p) tokPending = null; }
 }
 // Schutz vor dem Rate-Limit (10 Aufrufe/s für das ganze Kundenkonto): höchstens 3 gleichzeitig, bei 429 Pause
 let inFlight = 0, backoff = 0;
@@ -436,33 +450,34 @@ function unslot() { const n = waitQ.shift(); if (n) n(); else inFlight--; }
 const getCache = new Map(), getPending = new Map(), dbgSeen = {};
 const ttlOf = (p) => (/\/airmatch-(radios|history|rf|priority)/.test(p) ? 600e3 : /-trends\?|\/clients-usage\?/.test(p) ? 300e3 : /\/(device-inventory|insights|vlans)(\?|$)/.test(p) ? 600e3 : /\/(topology\/|aps\/|switches\/)[^/?]+$/.test(p) ? 60e3 : /\/(interfaces|interface-poe|wlans)(\?|$)/.test(p) ? 60e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 25e3);
 async function cGet(path, fresh) {
-  const key = (DEMO ? "demo" : CONFIG.API_BASE) + path.replace(/(start-at|end-at)=[^&]+/g, (m) => m.slice(0, -10));   // Zeitangaben minutengenau vergleichen
+  const g = TGEN, key = (DEMO ? "demo" : TID + CONFIG.API_BASE) + path.replace(/(start-at|end-at)=[^&]+/g, (m) => m.slice(0, -10));   // Zeitangaben minutengenau vergleichen
   const hit = getCache.get(key);
   if (!fresh && hit && Date.now() - hit.t < ttlOf(path)) return hit.v;
   if (getPending.has(key)) return getPending.get(key);
   const run = (async () => {
     await slot();
-    try { const v = await cRaw(path, false); getCache.set(key, { t: Date.now(), v }); if (getCache.size > 200) getCache.delete(getCache.keys().next().value); return v; }
+    try { const v = await cRaw(path, false, g); getCache.set(key, { t: Date.now(), v }); if (getCache.size > 200) getCache.delete(getCache.keys().next().value); return v; }
     finally { unslot(); }
   })();
   getPending.set(key, run);
   try { return await run; } finally { if (getPending.get(key) === run) getPending.delete(key); }
 }
-async function cRaw(path, retried) {
+async function cRaw(path, retried, g) {
+  const same = () => { if (g !== TGEN) throw new Error("Tenant gewechselt"); }; same();   // Abfrage gehört noch zum aktiven Tenant?
   if (DEMO) { apiCalls++; return demoCentral(path); }
   const left = Math.ceil((backoff - Date.now()) / 1000);
   if (left > 0) throw new Error(`Central-API 429 (zu viele Aufrufe, Pause noch ${left} s)`);
-  const tok = await getToken(false);
+  const tok = await getToken(false); same();
   const req = new Request(CONFIG.API_BASE.replace(/\/$/, "") + path);
   req.method = "GET"; req.timeoutInterval = 25;
   req.headers = { Authorization: "Bearer " + tok, Accept: "application/json" };
   let data = null; try { data = await req.loadJSON(); } catch (e) { data = null; }
-  apiCalls++;
+  apiCalls++; same();
   const st = req.response ? req.response.statusCode : 0;
-  if (st === 401 && !retried) { if (tokMem.v === tok) await getToken(true); return cRaw(path, true); }
+  if (st === 401 && !retried) { if (tokMem.v === tok) await getToken(true); return cRaw(path, true, g); }
   if (st === 429) {
     const h = (req.response && req.response.headers) || {}, ra = Number(h["Retry-After"] || h["retry-after"] || 0), w = ra > 0 && ra < 3600 ? ra : 30;
-    if (!retried && w <= 5) { await sleep(w * 1000 + 200); return cRaw(path, true); }
+    if (!retried && w <= 5) { await sleep(w * 1000 + 200); return cRaw(path, true, g); }
     backoff = Date.now() + w * 1000;
     throw new Error(`Central-API 429 (zu viele Aufrufe, Pause noch ${w} s)`);
   }
@@ -530,7 +545,7 @@ function evTone(type, text) {
 }
 // Client-Name: aus der Liste, sonst aus den Details (getrennte Geräte), dauerhaft gemerkt je Site
 let names = {}, namesLoaded = "";
-const namesPath = () => fm.joinPath(fm.documentsDirectory(), `${KCP}_names_${CONFIG.SITE_ID}.json`);
+const namesPath = () => fm.joinPath(fm.documentsDirectory(), `${tPrefix(TID)}_names_${CONFIG.SITE_ID}.json`);
 function namesLoad() {
   const k = (DEMO ? "demo" : "") + CONFIG.SITE_ID; if (namesLoaded === k) return; namesLoaded = k; names = {};
   if (!DEMO) try { if (fm.fileExists(namesPath())) names = JSON.parse(fm.readString(namesPath())) || {}; } catch (e) { names = {}; }
@@ -710,9 +725,9 @@ function siteN(x) {
 
 // ---------- Client-Verlauf fürs Widget: wird bei jeder Aktualisierung lokal gespeichert (je Site) ----------
 const fm = FileManager.local();
-const histPath = () => fm.joinPath(fm.documentsDirectory(), `${KCP}_history_${DEMO ? "demo" : CONFIG.SITE_ID}.json`);
+const histPath = () => fm.joinPath(fm.documentsDirectory(), `${DEMO ? KCP + "_history_demo" : tPrefix(TID) + "_history_" + CONFIG.SITE_ID}.json`);
 // Offline-Cache: der letzte erfolgreiche Abruf der Übersicht als eine Datei, wird jedes Mal überschrieben
-const lastPath = () => fm.joinPath(fm.documentsDirectory(), `${KCP}_last.json`);
+const lastPath = () => fm.joinPath(fm.documentsDirectory(), `${tPrefix(TID)}_last.json`);
 function lastSave(d) { if (DEMO) return; try { fm.writeString(lastPath(), JSON.stringify({ v: 1, base: CONFIG.API_BASE, site: CONFIG.SITE_ID, t: d.t || Date.now(), d })); } catch (e) {} }
 function lastLoad() {
   if (DEMO) return null;
@@ -729,13 +744,112 @@ function historyAdd(wifi, wired) {
   return h;
 }
 
+// ------------------------- Tenants ----------------------------------
+// Mehrere Central-Konten: Jeder Tenant hat eigene Schlüssel in der Keychain und eigene Dateien (Präfix je Tenant, siehe tPrefix).
+const tName = (id) => { const t = TENANTS.find((x) => x.id === id); return (t && t.name) || "Tenant 1"; };
+const tMulti = () => TENANTS.length > 1;
+const tNamed = () => tMulti() || !!(TENANTS[0] && TENANTS[0].name);
+function tLearn() { if (tNamed()) TENANTS.forEach((t) => aPseudo("org", tName(t.id))); }
+const tLabel = (id) => { if (!ANON) return tName(id); tLearn(); return aPseudo("org", tName(id)); };   // Name für Dialoge und Widgets
+const orgName = () => (tNamed() ? tName(TID) : "Aruba Central");
+function tSave() { Keychain.set(KC_TENANTS, JSON.stringify(TENANTS)); }
+// Wechseln: Token, Zwischenspeicher und laufende Abfragen des bisherigen Tenants verwerfen
+function tSwitch(id, keep) {
+  tUse(id); TGEN++;
+  tokMem = { v: null, exp: 0 }; tokPending = null; backoff = 0;
+  resetCaches(); names = {}; nameTried.clear();
+  [portC, apSsid, portNo].forEach((o) => Object.keys(o).forEach((k) => delete o[k])); portWay = 0;
+  if (keep) Keychain.set(KC_TCUR, id);
+}
+// Alles löschen, was zu einem Tenant gespeichert ist
+function tWipe(id) {
+  const p = tPrefix(id), re = new RegExp("^" + escRe(p) + "_(?:(?:names|history|notify)_([^_]+)|last|last_sites|fav)\\.json$"), dir = fm.documentsDirectory();
+  let l = []; try { l = fm.listContents(dir) || []; } catch (e) {}
+  l.forEach((f) => { const m = String(f).match(re); if (!m || m[1] === "demo") return; if (m[1] && Keychain.contains(`${p}_root_${m[1]}`)) Keychain.remove(`${p}_root_${m[1]}`); try { fm.remove(fm.joinPath(dir, f)); } catch (e) {} });
+  Object.values(tKeys(id)).forEach((k) => Keychain.contains(k) && Keychain.remove(k));
+}
+// Abgebrochenes Hinzufügen (Script mittendrin beendet): Reste entfernen
+function tCleanup() { const id = kcGet(KC_TNEW); if (!id) return; if (/^[a-z0-9]{6}$/.test(id) && !TENANTS.some((t) => t.id === id)) tWipe(id); Keychain.remove(KC_TNEW); }
+const tNorm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+function tNameErr(n, others) {
+  if (!n) return "Bitte einen Namen eingeben.";
+  if (/^(sites|ampel)$/.test(tNorm(n))) return "Dieser Name ist für das Sites-Widget reserviert.";
+  return others.some((x) => tNorm(x) === tNorm(n)) ? "Diesen Namen gibt es schon." : "";
+}
+const tClean = (s) => String(s || "").replace(/[,;|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+async function tAdd() {
+  const old = TID, first = !tNamed(); let nm = "", nm1 = "", msg = "Gib dem neuen Tenant einen Namen. Danach fragt das Dashboard Cluster, Zugangsdaten und Site ab.";
+  for (;;) {
+    const a = new Alert(); a.title = tr("Tenant hinzufügen"); a.message = tr(msg);
+    a.addTextField(tr("Name des neuen Tenants"), nm); if (first) a.addTextField(tr("Name des bisherigen Tenants"), nm1);
+    a.addAction(tr("Weiter")); a.addCancelAction(tr("Abbrechen"));
+    if ((await a.present()) === -1) return false;
+    nm = tClean(a.textFieldValue(0)); if (first) nm1 = tClean(a.textFieldValue(1));
+    const e = first ? tNameErr(nm, [nm1 || "Tenant 1"]) || (nm1 ? tNameErr(nm1, []) : "") : tNameErr(nm, TENANTS.map((t) => tName(t.id)));
+    if (!e) break; msg = e;
+  }
+  let id = ""; do { id = (Math.random().toString(36).slice(2) + "000000").slice(0, 6); } while (TENANTS.some((t) => t.id === id));
+  Keychain.set(KC_TNEW, id); tSwitch(id, false);
+  try { await setup(); if (!CONFIG.SITE_ID) throw new Error("Keine Site gewählt"); }
+  catch (e) { tWipe(id); tSwitch(old, false); Keychain.remove(KC_TNEW); await info("Tenant nicht hinzugefügt", e.message); return false; }
+  if (first && nm1) TENANTS[0].name = nm1;
+  TENANTS.push({ id, name: nm }); tSave(); Keychain.set(KC_TCUR, id); Keychain.remove(KC_TNEW);
+  return true;
+}
+// Wechsel per Antippen; fehlen Angaben, werden sie abgefragt. Klappt das nicht, bleibt der bisherige Tenant aktiv
+async function tOpen(id) {
+  const old = TID; tSwitch(id, true);
+  if (hasCred() && CONFIG.API_BASE && CONFIG.SITE_ID) return true;
+  try { await setup(); return true; } catch (e) { tSwitch(old, true); await info("Tenant nicht gewechselt", e.message); return false; }
+}
+// Bearbeiten: "ren" = umbenannt, "sw" = aktiver Tenant hat sich geändert, "" = nichts
+async function tEdit(id) {
+  const t = TENANTS.find((x) => x.id === id); if (!t) return "";
+  const k = await pickSheet(tLabel(id), "", [{ label: "Umbenennen" }].concat(tMulti() ? [{ label: "Entfernen" }] : []), -1);
+  if (k === 0) {
+    let nm = tName(id), msg = "Widgets, die diesen Tenant über seinen Namen zeigen, brauchen danach den neuen Namen als Parameter.";
+    for (;;) {
+      const a = new Alert(); a.title = tr("Umbenennen"); a.message = tr(msg); a.addTextField(tr("Name"), nm); a.addAction(tr("Speichern")); a.addCancelAction(tr("Abbrechen"));
+      if ((await a.present()) === -1) return "";
+      nm = tClean(a.textFieldValue(0)); const e = tNameErr(nm, TENANTS.filter((x) => x !== t).map((x) => tName(x.id))); if (!e) break; msg = e;
+    }
+    t.name = nm; tSave(); if (id === TID) siteInfo.org = orgName(); return "ren";
+  }
+  if (k === 1) {
+    if (!(await ask("Tenant entfernen?", "Zugangsdaten, Verlauf und Favoriten dieses Tenants werden von diesem Gerät gelöscht. In Central ändert sich nichts.", "Entfernen"))) return "";
+    const act = id === TID; TENANTS = TENANTS.filter((x) => x.id !== id);
+    tSave(); if (act) tSwitch(TENANTS[0].id, true); tWipe(id);
+    return act ? "sw" : "ren";
+  }
+  return "";
+}
+function tenantsState() {
+  tLearn();
+  return { demo: DEMO, list: DEMO ? [] : TENANTS.map((t) => {
+    const k = tKeys(t.id); let site = "", at = 0;
+    try { const f = fm.joinPath(fm.documentsDirectory(), `${tPrefix(t.id)}_last.json`), o = fm.fileExists(f) ? JSON.parse(fm.readString(f)) : null; if (o && o.d && o.site === kcGet(k.site)) { site = o.d.site || ""; at = o.t || 0; } } catch (e) {}
+    if (t.id === TID && siteInfo.name) site = siteInfo.name;
+    if (ANON && site) aPseudo("site", site);
+    const base = kcGet(k.base) || (t.id === TID ? CONFIG.API_BASE : ""), c = C_BASES.find((x) => x.url === base);
+    return { id: t.id, name: tName(t.id), cur: t.id === TID, host: c ? c.key : base.replace("https://", "").replace(".api.central.arubanetworks.com", ""), site, at };
+  }) };
+}
+const tChips = () => (DEMO || !tMulti() ? null : TENANTS.map((t) => ({ id: t.id, name: tName(t.id), cur: t.id === TID })));
+// Adresse für Widgets und Benachrichtigungen: nennt immer den Tenant, damit das Antippen im richtigen Konto landet
+function runUrl(q) { const l = [q || "", DEMO ? "" : "tenant=" + encodeURIComponent(TID)].filter(Boolean).join("&"); return URLScheme.forRunningScript() + (l ? "?" + l : ""); }
+// Widget-Parameter: „sites“, der Name eines Tenants oder beides mit Komma, z. B. „sites, Kunde A“
+function wParam(raw) {
+  const o = { sites: false, id: null, miss: "" }, find = (x) => TENANTS.find((t) => tNorm(tName(t.id)) === tNorm(x));
+  String(raw || "").split(/[,;|]/).map((x) => x.trim()).filter(Boolean).forEach((x) => { if (/^(sites|ampel)$/i.test(x)) { o.sites = true; return; } const t = find(x); if (t) o.id = t.id; else o.miss = x; });
+  return o;
+}
 // ------------------------- Übersicht ---------------------------------
 let siteInfo = { id: null, name: "", org: "" };
 // ---------- Benachrichtigungen ----------
 // Geprüft wird bei jeder Aktualisierung: bei offenem Dashboard jede Minute, sonst wenn iOS das Widget aktualisiert.
 // ------------------------- Favoriten --------------------------------
 // Angepinnte Geräte und Clients je Site: Datei centraldash_fav.json { "<site>": [{ k: "d"|"c", id, name }] } (Demo getrennt)
-const favPath = () => fm.joinPath(fm.documentsDirectory(), `${KCP}_fav.json`);
+const favPath = () => fm.joinPath(fm.documentsDirectory(), `${DEMO ? KCP : tPrefix(TID)}_fav.json`);
 const favSite = () => (DEMO ? "demo_" : "") + CONFIG.SITE_ID;
 function favAll() { try { if (fm.fileExists(favPath())) return JSON.parse(fm.readString(favPath())) || {}; } catch (e) {} return {}; }
 function favList() { return (favAll()[favSite()] || []).filter((f) => f && f.k && f.id); }
@@ -764,16 +878,16 @@ function favStatus(evs) {
     return { k: "c", id: f.id, name: f.name || fmtMac(f.id), on: false, last: le ? le.t : 0, fail: failed ? lb.label : "", tone: failed ? "c" : "n", prob: failed ? "fail" : "off" };
   });
 }
-const notifPath = () => fm.joinPath(fm.documentsDirectory(), `${KCP}_notify_${CONFIG.SITE_ID}.json`);
+const notifPath = () => fm.joinPath(fm.documentsDirectory(), `${tPrefix(TID)}_notify_${CONFIG.SITE_ID}.json`);
 async function sendNote(title, body, link) {
-  try { const n = new Notification(); n.title = title; n.body = body; n.threadIdentifier = `${KCP}_${CONFIG.SITE_ID}`; if (link) n.openURL = link; await n.schedule(); }
+  try { const n = new Notification(); n.title = title; n.body = body; n.threadIdentifier = `${tPrefix(TID)}_${CONFIG.SITE_ID}`; if (link) n.openURL = link; await n.schedule(); }
   catch (e) { if (CONFIG.DEBUG) console.log("Notification: " + e.message); }
 }
 async function notifyCheck(dl, cls, favs) {
   if (!CONFIG.SITE_ID || DEMO) return;
   let st = null; try { if (fm.fileExists(notifPath())) st = JSON.parse(fm.readString(notifPath())); } catch (e) { st = null; }
   const first = !st || !st.on; st = Object.assign({ on: {}, known: [], pend: [], lastCli: 0 }, st || {});
-  const en = LANG === "en", sn = ANON ? "" : siteInfo.name || "";
+  const en = LANG === "en", sn = ANON ? "" : (siteInfo.name || "") + (tMulti() ? " (" + tName(TID) + ")" : "");
   const TY = { ap: ["Access Point", "Access point"], switch: ["Switch", "Switch"], gateway: ["Gateway", "Gateway"] };
   const ty = (x) => (TY[x.type] || ["Gerät", "Device"])[en ? 1 : 0];
   const nm = (x) => (ANON ? ty(x) : x.name);
@@ -782,9 +896,9 @@ async function notifyCheck(dl, cls, favs) {
   if (NOTIFY.includes("dev") && !first) {
     const down = dl.filter((x) => !x.on && st.on[x.id] === true), up = dl.filter((x) => x.on && st.on[x.id] === false);
     if (down.length === 1) await sendNote("⚠️ " + nm(down[0]) + " offline", en ? `${ty(down[0])}${at} unreachable since ${hm(down[0].seen)}.` : `${ty(down[0])}${at} ist seit ${hm(down[0].seen)} nicht erreichbar.`, wLink("device", nm(down[0]), null, down[0].id));
-    else if (down.length) await sendNote(en ? `⚠️ ${down.length} devices offline` : `⚠️ ${down.length} Geräte offline`, (ANON ? "" : down.map((x) => x.name).slice(0, 5).join(", ") + (down.length > 5 ? " …" : "")) + (sn ? " · " + sn : ""), URLScheme.forRunningScript());
+    else if (down.length) await sendNote(en ? `⚠️ ${down.length} devices offline` : `⚠️ ${down.length} Geräte offline`, (ANON ? "" : down.map((x) => x.name).slice(0, 5).join(", ") + (down.length > 5 ? " …" : "")) + (sn ? " · " + sn : ""), runUrl());
     if (up.length === 1) await sendNote("✅ " + nm(up[0]) + (en ? " back online" : " wieder online"), en ? `${ty(up[0])}${at} is reachable again.` : `${ty(up[0])}${at} ist wieder erreichbar.`, wLink("device", nm(up[0]), null, up[0].id));
-    else if (up.length) await sendNote(en ? `✅ ${up.length} devices back online` : `✅ ${up.length} Geräte wieder online`, (ANON ? "" : up.map((x) => x.name).slice(0, 5).join(", ")) + (sn ? " · " + sn : ""), URLScheme.forRunningScript());
+    else if (up.length) await sendNote(en ? `✅ ${up.length} devices back online` : `✅ ${up.length} Geräte wieder online`, (ANON ? "" : up.map((x) => x.name).slice(0, 5).join(", ")) + (sn ? " · " + sn : ""), runUrl());
   }
   // Favoriten: nur Wechsel melden (gut → Problem, Problem → gut); Offline-Geräte meldet schon „Gerät offline“, falls aktiv
   const fs0 = st.fav || null; st.fav = {};
@@ -822,7 +936,7 @@ async function notifyCheck(dl, cls, favs) {
 function sigOf(c) { return c.rssi != null ? (c.rssi >= -67 ? "good" : c.rssi >= -75 ? "fair" : "poor") : c.snr != null ? (c.snr >= 25 ? "good" : c.snr >= 15 ? "fair" : "poor") : ""; }
 async function loadSite() {
   const S = CONFIG.SITE_ID, l = await realAlarms((await sitesRaw()).map(siteN)), me = l.find((x) => x.id === S);
-  if (me || siteInfo.id !== S) siteInfo = { id: S, name: me ? me.name : S, org: "Aruba Central" };
+  if (me || siteInfo.id !== S) siteInfo = { id: S, name: me ? me.name : S, org: orgName() };
   return l;
 }
 async function loadOverview() {
@@ -833,7 +947,7 @@ async function loadOverview() {
   const clients = await soft(loadClients(S), "Clients");
   const [ev, alarms, sites] = await Promise.all([soft(loadEvents(24, "SITE", S, S), "Events"), soft(loadAlarms(S, 24), "Alarme"), sitesP]);
   const ins = await siteInsights(S).catch(() => []);   // fehlen Insights, bleibt der Abschnitt weg
-  if (siteInfo.id !== S) siteInfo = { id: S, name: S, org: "Aruba Central" };
+  if (siteInfo.id !== S) siteInfo = { id: S, name: S, org: orgName() };
   if (ev) await nameClients(ev.list.filter((e) => e.cli && e.tone === "bad").concat(ev.list.filter((e) => e.cli)));
   cache.t = Date.now();
 
@@ -1082,7 +1196,7 @@ async function viewSites() {
     }
     return Object.assign(s, siteLevel(s));
   });
-  return { cur: CONFIG.SITE_ID, sites, devErr: !devs };
+  return { cur: CONFIG.SITE_ID, tenants: tChips(), sites, devErr: !devs };
 }
 async function viewAlarms() { await devsReady(); return { list: await loadAlarms(CONFIG.SITE_ID, 168) }; }
 async function viewEvents() {
@@ -1118,6 +1232,7 @@ async function openView(v) {
     case "events": return viewEvents();
     case "timeline": return viewTimeline(span);
     case "settings": return settingsState();
+    case "tenants": return tenantsState();
     case "news": return { version: VERSION, notes: RELEASE_NOTES.map((n) => ({ v: n.v, date: n.date, items: LANG === "en" ? n.en : n.de })) };
   }
   throw new Error("Unbekannte Ansicht " + v.view);
@@ -1342,7 +1457,7 @@ async function portTraf(d, port, h, cur) {
 }
 // ------------------------- Topologie ---------------------------------
 // Quelle ist die Topologie aus Central (LLDP). Was dort fehlt, kommt aus den Switch-Ports, dem AP-Uplink und dem Inventar.
-const rootKey = () => `${KCP}_root_${DEMO ? "demo" : CONFIG.SITE_ID}`;
+const rootKey = () => `${DEMO ? KCP + "_root_demo" : tPrefix(TID) + "_root_" + CONFIG.SITE_ID}`;
 const ROUTER_RX = /router|gateway|firewall|fritz|modem|speedport|opnsense|pfsense|fortigate|unifi.?(gw|dream)|\bsrx|\bisr\d|\basr\d/i;
 // Uplink-Art eines Access Points
 async function apUplink(id) {
@@ -1377,7 +1492,7 @@ function topoParse(raw) {
 const umId = (v) => { const m = rawMac(String(v || "").replace(/^tpd_/i, "")); return m.length === 12 ? "um|" + m : ""; };
 // Für die Karte auf der Übersicht: Central erneuert die Topologie nur alle 5 Minuten, so lange gilt auch der letzte Stand
 const topoC = { key: "", t: 0, v: null, busy: null, push: false };
-const topoKey = () => (DEMO ? "demo" : CONFIG.API_BASE) + CONFIG.SITE_ID;
+const topoKey = () => (DEMO ? "demo" : TID + CONFIG.API_BASE) + CONFIG.SITE_ID;
 async function topoLoad(fresh) {
   const k = topoKey();
   if (!fresh && topoC.key === k && Date.now() - topoC.t < 300e3) return topoC.v;
@@ -2955,7 +3070,7 @@ function UI() {
       + (r.off ? "<td colspan='6' class='muted'>" + (r.on === false ? "offline" : "Funkmodul deaktiviert") + "</td>" : '<td class="num">' + (r.ch || "–") + '</td><td class="num">' + (r.width ? r.width + " MHz" : "–") + '</td><td class="num">' + (r.power != null ? r.power.toLocaleString(LOC) + " dBm" : "–") + '</td><td class="num">' + (r.noise != null ? r.noise + " dBm" : "–") + '</td><td class="r num">' + nf(r.clients) + "</td><td>" + utilBar(r.util) + "</td>") + "</tr>").join("") + "</tbody></table></div>" + utilLegend();
   }
   // Symbole: Lucide Icons (ISC-Lizenz, lucide.dev), einfarbige Linien
-  const SICO = {"file-down": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M12 18v-6\" /> <path d=\"m9 15 3 3 3-3\" />", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\" />", "hash": "<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"/> <line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"/> <line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"/> <line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"/>", "server": "<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\"/> <rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\"/> <line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\"/> <line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "receipt-text": "<path d=\"M13 16H8\"/> <path d=\"M14 8H8\"/> <path d=\"M16 12H8\"/> <path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/> <path d=\"M12 18h.01\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/> <path d=\"M2 12h20\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>", "trash-2": "<path d=\"M10 11v6\"/> <path d=\"M14 11v6\"/> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/> <path d=\"M3 6h18\"/> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "venetian-mask": "<path d=\"M18 11c-1.5 0-2.5.5-3 2\"/> <path d=\"M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z\"/> <path d=\"M6 11c1.5 0 2.5.5 3 2\"/>", "clapperboard": "<path d=\"m12.296 3.464 3.02 3.956\"/> <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"/> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/> <path d=\"m6.18 5.276 3.1 3.899\"/>", "plug": "<path d=\"M12 22v-5\"/> <path d=\"M15 8V2\"/> <path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/> <path d=\"M9 8V2\"/>", "key-round": "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/> <path d=\"M18 17V9\"/> <path d=\"M13 17V5\"/> <path d=\"M8 17v-3\"/>", "building-2": "<path d=\"M10 12h4\"/> <path d=\"M10 8h4\"/> <path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/> <path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/> <path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/> <path d=\"M20 2v4\"/> <path d=\"M22 4h-4\"/> <circle cx=\"4\" cy=\"20\" r=\"2\"/>", "sun-moon": "<path d=\"M12 2v2\"/> <path d=\"M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715\"/> <path d=\"M16 12a4 4 0 0 0-4-4\"/> <path d=\"m19 5-1.256 1.256\"/> <path d=\"M20 12h2\"/>", "router": "<rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\"/> <path d=\"M6.01 18H6\"/> <path d=\"M10.01 18H10\"/> <path d=\"M15 10v4\"/> <path d=\"M17.84 7.17a4 4 0 0 0-5.66 0\"/> <path d=\"M20.66 4.34a8 8 0 0 0-11.31 0\"/>"};
+  const SICO = {"layers": "<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\" /> <path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\" /> <path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\" />", "file-down": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M12 18v-6\" /> <path d=\"m9 15 3 3 3-3\" />", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\" />", "hash": "<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"/> <line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"/> <line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"/> <line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"/>", "server": "<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\"/> <rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\"/> <line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\"/> <line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "receipt-text": "<path d=\"M13 16H8\"/> <path d=\"M14 8H8\"/> <path d=\"M16 12H8\"/> <path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/>", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/> <path d=\"M12 18h.01\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/> <path d=\"M2 12h20\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>", "trash-2": "<path d=\"M10 11v6\"/> <path d=\"M14 11v6\"/> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/> <path d=\"M3 6h18\"/> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "venetian-mask": "<path d=\"M18 11c-1.5 0-2.5.5-3 2\"/> <path d=\"M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z\"/> <path d=\"M6 11c1.5 0 2.5.5 3 2\"/>", "clapperboard": "<path d=\"m12.296 3.464 3.02 3.956\"/> <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"/> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/> <path d=\"m6.18 5.276 3.1 3.899\"/>", "plug": "<path d=\"M12 22v-5\"/> <path d=\"M15 8V2\"/> <path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/> <path d=\"M9 8V2\"/>", "key-round": "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/> <path d=\"M18 17V9\"/> <path d=\"M13 17V5\"/> <path d=\"M8 17v-3\"/>", "building-2": "<path d=\"M10 12h4\"/> <path d=\"M10 8h4\"/> <path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/> <path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/> <path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/> <path d=\"M20 2v4\"/> <path d=\"M22 4h-4\"/> <circle cx=\"4\" cy=\"20\" r=\"2\"/>", "sun-moon": "<path d=\"M12 2v2\"/> <path d=\"M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715\"/> <path d=\"M16 12a4 4 0 0 0-4-4\"/> <path d=\"m19 5-1.256 1.256\"/> <path d=\"M20 12h2\"/>", "router": "<rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\"/> <path d=\"M6.01 18H6\"/> <path d=\"M10.01 18H10\"/> <path d=\"M15 10v4\"/> <path d=\"M17.84 7.17a4 4 0 0 0-5.66 0\"/> <path d=\"M20.66 4.34a8 8 0 0 0-11.31 0\"/>"};
   const osFam = (c) => { const o = String(c.os || "").trim(); return o ? (o.match(/^(iPadOS|iOS|macOS|Mac OS X|Android|Windows|Linux|ChromeOS|Chrome OS)/i) || [o.split(" ")[0]])[0] : ""; };
   // Ursache eines fehlgeschlagenen Onboardings (aus Typ, Text und 802.11-Reason-Code)
   const FAIL_CAUSE = [["psk", "Falsches Passwort (PSK)"], ["radius", "RADIUS / 802.1X"], ["auth", "Anmeldung abgelehnt"], ["dhcp", "DHCP"], ["dns", "DNS"], ["gw", "Gateway / ARP"], ["steer", "Band Steering"], ["other", "Sonstige"]];
@@ -2994,6 +3109,16 @@ function UI() {
         return r;
   }
   const VIEWS = {
+    tenants(d, v) {
+      v.sub = d.list.length + (d.list.length === 1 ? " Tenant" : " Tenants"); $("dSub").textContent = v.sub;
+      if (d.demo) return '<div class="card"><div class="empty">Im Demo-Modus nicht verfügbar. Beende zuerst den Demo-Modus unter „Demo & Tour“.</div></div>';
+      let h = '<div class="chips"><button class="chip" onclick="sAct(\'tadd\')">+ Tenant hinzufügen</button>' + (d.list.length > 1 ? '<span class="muted" style="font-size:12.5px">Tenant antippen = Dashboard dieses Tenants</span>' : "") + "</div>";
+      h += '<div class="sgrid">' + d.list.map((t) => '<div class="scard tap' + (t.cur ? " cur" : "") + '" onclick="send(\'tenant\',{id:\'' + t.id + '\'})">'
+        + '<div class="hd"><b>' + esc(t.name) + "</b>" + (t.cur ? ' <span class="badge">aktuell</span>' : "") + '<button class="chip" style="margin-left:auto;flex:none" onclick="event.stopPropagation();sAct(\'tedit:' + t.id + '\')">Bearbeiten</button></div>'
+        + '<div class="nums" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div><i>Site</i><b style="font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (t.site ? esc(t.site) : "–") + '</b></div><div><i>Cluster</i><b style="font-size:15px">' + (t.host ? esc(t.host) : "–") + "</b></div></div>"
+        + (t.at && !t.cur ? '<div class="iss">zuletzt abgerufen ' + ago(t.at) + "</div>" : "") + "</div>").join("") + "</div>";
+      return h + '<div class="note">Zugangsdaten, Site, Favoriten, Verlauf und Benachrichtigungen sind je Tenant getrennt und liegen nur auf diesem Gerät.</div><div class="note">Widgets: Trage als Widget-Parameter den Namen eines Tenants ein, damit das Widget immer dieses Konto zeigt. Zusammen mit dem Sites-Widget geht „sites, Name“. Ohne Parameter zeigt ein Widget den gewählten Tenant.</div>';
+    },
     sites(d, v) {
       const u = v.ui, so = u.sort || "prob", l = d.sites.slice();
       l.sort(so === "name" ? (a, b) => a.name.localeCompare(b.name) : so === "cli" ? (a, b) => (b.clients || 0) - (a.clients || 0) : (a, b) => b.L - a.L || b.iss.length - a.iss.length || a.name.localeCompare(b.name));
@@ -3001,6 +3126,7 @@ function UI() {
       v.sub = l.length + " Sites"; $("dSub").textContent = v.sub;
       let h = '<div class="facts">' + fact("Sites", nf(l.length)) + fact("Access Points online", d.devErr ? "–" : nf(tot("apOn")) + " / " + nf(tot("ap"))) + fact("Clients", nf(tot("clients")))
         + fact("Sites mit Problemen", '<span class="dot ' + (l.some((x) => x.L === 2) ? "c" : l.some((x) => x.L) ? "w" : "g") + '"></span> ' + nf(l.filter((x) => x.L).length)) + "</div>";
+      if (d.tenants) h += '<div class="chips"><span class="muted" style="font-size:13px">Tenant:</span>' + d.tenants.map((t) => chip(esc(t.name), t.cur, "send('tenant',{id:'" + t.id + "'})")).join("") + '<button class="chip"' + G({ view: "tenants", title: "Tenants" }) + ">Verwalten ›</button></div>";
       h += '<div class="chips">' + chip("Probleme zuerst", so === "prob", "setUi('sort','prob')") + chip("Name", so === "name", "setUi('sort','name')") + chip("Clients", so === "cli", "setUi('sort','cli')") + '<span class="muted" style="font-size:12.5px">Site antippen = Dashboard dieser Site</span></div>';
       const dv = (on, all) => (all ? '<b class="num">' + on + '</b><small> / ' + all + "</small>" : '<b class="muted">–</b>');
       const meter = (lab, val, col, txt) => '<div class="row" style="padding:2px 0"><div class="n">' + lab + "</div>" + (val == null ? '<div></div><div class="p num muted">–</div>' : bar(val, col) + '<div class="p num">' + txt + "</div>") + "</div>";
@@ -3044,6 +3170,7 @@ function UI() {
       const dis = d.demo ? "dis" : "";
       h += grp("Verwaltung", [
         nav("file-down", "#5e5ce6", "PDF-Bericht erstellen", "zum Weitergeben", "send('report')"),
+        nav("layers", "#00a888", "Tenants", d.tenant, "go({view:'tenants',title:'Tenants'})", dis, "Central-Konten speichern und wechseln"),
         nav("building-2", "#338ced", "Site", d.site, "sAct('site')", dis),
         nav("key-round", "#8e8e93", "Zugangsdaten ändern", "", "sAct('cred')", dis),
         nav("cloud", "#5ac8fa", "Central-Cluster", d.host, "sAct('base')", dis),
@@ -3674,7 +3801,7 @@ function buildHtml() {
 // Einstellungen: eigene Seite im Dashboard (Ansicht „settings“); Aktionen kommen als Event „setact“
 function settingsState() {
   return { version: VERSION, apiCalls, theme: THEME, lang: LANG, cvd: CVD, anon: ANON, notify: NOTIFY.slice(), demo: DEMO,
-    host: CONFIG.API_BASE.replace("https://", "").replace(".api.central.arubanetworks.com", ""), site: siteInfo.name || "" };
+    host: CONFIG.API_BASE.replace("https://", "").replace(".api.central.arubanetworks.com", ""), site: siteInfo.name || "", tenant: DEMO || !tNamed() ? "" : tName(TID) };
 }
 async function settingsAct(a) {
   const R = (o) => Object.assign({ changed: false }, o || {});
@@ -3684,13 +3811,18 @@ async function settingsAct(a) {
   if (a === "anon") { ANON = !ANON; Keychain.set(KC_ANON, ANON ? "1" : "0"); return R({ changed: true, anon: true }); }
   if (a === "notify:fav") { NOTIFY = NOTIFY.includes("nofav") ? NOTIFY.filter((x) => x !== "nofav") : NOTIFY.concat("nofav"); Keychain.set(KC_NOTIFY, NOTIFY.join(",")); return R(); }
   if (a === "notify:dev" || a === "notify:cli") { const k = a.slice(7); NOTIFY = NOTIFY.includes(k) ? NOTIFY.filter((x) => x !== k) : NOTIFY.concat(k); Keychain.set(KC_NOTIFY, NOTIFY.join(",")); return R(); }
-  if (a === "notetest") { await sendNote(LANG === "en" ? "🔔 Central Dashboard" : "🔔 Central-Dashboard", LANG === "en" ? "Notifications are working." : "Benachrichtigungen funktionieren.", URLScheme.forRunningScript()); return R({ toast: "Testbenachrichtigung gesendet" }); }
+  if (a === "notetest") { await sendNote(LANG === "en" ? "🔔 Central Dashboard" : "🔔 Central-Dashboard", LANG === "en" ? "Notifications are working." : "Benachrichtigungen funktionieren.", runUrl()); return R({ toast: "Testbenachrichtigung gesendet" }); }
   if (a === "clearhist") {
     if (!(await ask("Client-Verlauf löschen?", "Der lokal aufgezeichnete Verlauf und die gemerkten Client-Namen dieser Site werden gelöscht. Daten in Central bleiben unberührt.", "Löschen"))) return R();
     [histPath(), namesPath()].forEach((p) => { if (fm.fileExists(p)) fm.remove(p); }); names = {}; nameTried.clear();
     return R({ changed: true, toast: "Verlauf gelöscht" });
   }
   if (["site", "cred", "base"].includes(a) && DEMO) { await info("Verwaltung", "Im Demo-Modus nicht verfügbar. Beende zuerst den Demo-Modus unter „Demo & Tour“."); return R(); }
+  if (a === "tadd" || a.startsWith("tedit:")) {
+    if (DEMO) { await info("Tenants", "Im Demo-Modus nicht verfügbar. Beende zuerst den Demo-Modus unter „Demo & Tour“."); return R(); }
+    if (a === "tadd") return R(await tAdd() ? { tenant: true } : { tenants: true });
+    const r = await tEdit(a.slice(6)); return R(r === "sw" ? { tenant: true } : { tenants: true, changed: r === "ren" });
+  }
   if (a === "site") { const old = CONFIG.SITE_ID; await pickSite(true); if (old === CONFIG.SITE_ID) return R(); resetCaches(); return R({ changed: true, site: true }); }
   if (a === "cred" || a === "base") {
     if (a === "base") { const old = CONFIG.API_BASE; await pickBase(true); if (old === CONFIG.API_BASE) return R(); } else await getCred(true);
@@ -3722,7 +3854,7 @@ function wC(hex, alpha) {
 const wNf = (v) => (v == null ? "–" : Number(v).toLocaleString(LANG === "en" ? "en-GB" : "de-DE"));
 const wTime = (t) => new Date(t).toLocaleTimeString(LANG === "en" ? "en-GB" : "de-DE", { hour: "2-digit", minute: "2-digit" });
 function wAgo(t) { if (!t) return ""; const s = (Date.now() - t) / 1000; return tr(s < 90 ? "gerade eben" : s < 3600 ? "vor " + Math.round(s / 60) + " min" : s < 86400 ? "vor " + Math.round(s / 3600) + " h" : "vor " + Math.round(s / 86400) + " d"); }
-function wLink(view, title, ui, id) { return URLScheme.forRunningScript() + "?view=" + encodeURIComponent(view) + (id ? "&id=" + encodeURIComponent(id) : "") + "&title=" + encodeURIComponent(title) + (ui ? "&ui=" + encodeURIComponent(JSON.stringify(ui)) : ""); }
+function wLink(view, title, ui, id) { return runUrl("view=" + encodeURIComponent(view) + (id ? "&id=" + encodeURIComponent(id) : "") + "&title=" + encodeURIComponent(title) + (ui ? "&ui=" + encodeURIComponent(JSON.stringify(ui)) : "")); }
 function wTx(st, text, size, color, weight, rounded) {
   const t = st.addText(String(text == null ? "–" : text));
   const f = { bold: rounded ? Font.boldRoundedSystemFont : Font.boldSystemFont, semibold: rounded ? Font.semiboldRoundedSystemFont : Font.semiboldSystemFont, medium: rounded ? Font.mediumRoundedSystemFont : Font.mediumSystemFont }[weight];
@@ -3829,7 +3961,7 @@ function wChart(d, W, H) {   // Clients im Verlauf als Bild
 }
 
 // ------------------------- Widget „Sites-Ampel“ (Widget-Parameter: sites) -------------------------
-const lastSitesPath = () => fm.joinPath(fm.documentsDirectory(), `${KCP}_last_sites.json`);
+const lastSitesPath = () => fm.joinPath(fm.documentsDirectory(), `${tPrefix(TID)}_last_sites.json`);
 async function buildSitesWidget(fam) {
   const w = new ListWidget(), lock = /^accessory/.test(fam);
   w.url = wLink("sites", tr("Alle Sites"));
@@ -3856,7 +3988,7 @@ async function buildSitesWidget(fam) {
   }
   const head = w.addStack(); head.centerAlignContent();
   wDot(head, col(bad ? 2 : warn ? 1 : 0), 8); head.addSpacer(6);
-  wTx(head, tr("Sites"), 13, WC.t1, "bold");
+  wTx(head, tMulti() && !DEMO ? tLabel(TID) : tr("Sites"), 13, WC.t1, "bold");
   // Anzahl je Ampelfarbe direkt hinter „Sites“ (keine eigene Zeile)
   const cnt = (L, n) => { if (!n && L) return; head.addSpacer(fam === "small" ? 6 : 8); const c = head.addStack(); c.centerAlignContent(); wDot(c, col(L), 7); c.addSpacer(3); wTx(c, String(n), 12, WC.t1, "semibold", true); };
   cnt(2, bad); cnt(1, warn); cnt(0, list.length - bad - warn);
@@ -3867,7 +3999,7 @@ async function buildSitesWidget(fam) {
   const max = fam === "small" ? 4 : fam === "medium" ? 4 : fam === "large" ? 11 : 12;
   list.slice(0, max).forEach((x, i) => {
     if (i) w.addSpacer(fam === "small" ? 4 : 5);
-    const r = w.addStack(); r.centerAlignContent(); r.url = URLScheme.forRunningScript() + "?site=" + encodeURIComponent(x.id);
+    const r = w.addStack(); r.centerAlignContent(); r.url = runUrl("site=" + encodeURIComponent(x.id));
     wDot(r, col(x.L), 7); r.addSpacer(6);
     wTx(r, x.name, fam === "small" ? 12 : 13, WC.t1, x.L ? "semibold" : null);
     if (fam !== "small") { r.addSpacer(); wTx(r, x.iss.length ? tr(x.iss[0]) + (x.iss.length > 1 ? " +" + (x.iss.length - 1) : "") : tr("Keine Auffälligkeiten"), 11, x.L === 2 ? WC.crit : WC.t2); }
@@ -3879,10 +4011,17 @@ async function buildSitesWidget(fam) {
 
 async function buildWidget() {
   const fam = config.widgetFamily || CONFIG.WIDGET_PREVIEW || "large";
-  const wpar = String((typeof args !== "undefined" && args.widgetParameter) || CONFIG.WIDGET_PREVIEW_PARAM || "").trim().toLowerCase();
-  if (/^(sites|ampel)$/.test(wpar) && (DEMO || (hasCred() && CONFIG.API_BASE))) return buildSitesWidget(fam);
+  const wp = wParam((typeof args !== "undefined" && args.widgetParameter) || CONFIG.WIDGET_PREVIEW_PARAM);
+  if (wp.miss && !DEMO) {   // lieber ein Hinweis als Daten aus dem falschen Konto
+    const w = new ListWidget(), m = `Tenant „${ANON ? "…" : wp.miss}“ nicht gefunden`; w.url = runUrl("view=tenants&title=Tenants");
+    if (/^accessory/.test(fam)) { w.addText(tr(m)).font = Font.systemFont(11); return w; }
+    w.backgroundColor = wC(WC.bg); w.setPadding(14, 14, 14, 14); wTx(w, CONFIG.TITLE, 14, WC.t1, "bold"); w.addSpacer(4); wTx(w, tr(m), 12, WC.t1).lineLimit = 3; w.addSpacer(4);
+    wTx(w, tr("Bitte den Widget-Parameter prüfen."), 11, WC.t2).lineLimit = 3; return w;
+  }
+  if (wp.id && !DEMO && wp.id !== TID) tSwitch(wp.id, false);
+  if (wp.sites && (DEMO || (hasCred() && CONFIG.API_BASE))) return buildSitesWidget(fam);
   const w = new ListWidget();
-  w.url = URLScheme.forRunningScript();
+  w.url = runUrl();
   w.refreshAfterDate = new Date(Date.now() + 10 * 60 * 1000);
   const lock = /^accessory/.test(fam);
   if (!lock) { w.backgroundColor = wC(WC.bg); }
@@ -3896,7 +4035,7 @@ async function buildWidget() {
   let d = null, err = null;
   let off = 0;
   try { const raw = await loadOverview(); lastSave(raw); d = toUI(raw); } catch (e) { err = ANON ? aText(e.message) : e.message; }
-  if (!d) { const l = lastLoad(); if (l) { d = toUI(l.d); off = l.t; } }
+  if (!d) { const l = lastLoad(); if (l) { d = toUI(Object.assign({}, l.d, { org: orgName() })); off = l.t; } }
 
   if (fam === "accessoryInline") { w.addText(d ? `${wNf(d.kpi.wifi)} Clients · ${d.kpi.ap.on}/${d.kpi.ap.total} APs` : "Central: –"); return w; }
   if (fam === "accessoryCircular") {
@@ -3927,6 +4066,7 @@ async function buildWidget() {
   if (fam !== "small") wTx(head, off ? tr("Offline") + " · " + tr("Stand") + " " + wTime(off) : (d && d.org ? d.org + " · " : "") + wTime(Date.now()), 10, off ? WC.warn : WC.t3);
   else if (off) { head.addSpacer(4); wTx(head, wTime(off), 9, WC.warn); }
 
+  if (fam === "small" && tMulti() && !DEMO) wTx(w, tLabel(TID), 10, WC.t2);
   if (!d) {
     w.addSpacer();
     wTx(w, tr("Keine Verbindung zu Central"), 13, WC.t1, "semibold");
@@ -4034,6 +4174,10 @@ async function main() {
   // Aus dem Widget angetippt: Ansicht direkt öffnen
   const qp = (typeof args !== "undefined" && args.queryParameters) || {};
   let deep = null;
+  tCleanup();
+  if (qp.tenant && !DEMO && qp.tenant !== TID) {   // Link eines Widgets oder einer Benachrichtigung aus einem anderen Tenant
+    if (TENANTS.some((t) => t.id === qp.tenant)) tSwitch(qp.tenant, true); else { qp.site = null; qp.view = null; }
+  }
   if (qp.site && qp.site !== CONFIG.SITE_ID) { CONFIG.SITE_ID = qp.site; if (!DEMO) Keychain.set(KC.site, qp.site); siteInfo.id = null; }
   if (qp.view) { try { deep = { view: qp.view, id: qp.id || null, title: qp.title || "", ui: qp.ui ? JSON.parse(qp.ui) : {} }; } catch (e) { deep = { view: qp.view, title: qp.title || "", ui: {} }; } }
   step(`Gerät: ${Device.isPad() ? "iPad" : "iPhone"} · ${Device.model()} · iOS ${Device.systemVersion()} · Bildschirm ${Device.screenSize().width}×${Device.screenSize().height}`);
@@ -4068,11 +4212,18 @@ async function main() {
   try {
     const last = lastLoad();
     if (last) {
-      const r = await Promise.race([wv.evaluateJavaScript(`try{render(${JSON.stringify(toUI(Object.assign({}, last.d, { stale: { t: last.t } })))});"ok"}catch(e){"Fehler: "+e.message}`, false), sleep(3000).then(() => "Zeitüberschreitung")]);
+      const r = await Promise.race([wv.evaluateJavaScript(`try{render(${JSON.stringify(toUI(Object.assign({}, last.d, { org: orgName(), stale: { t: last.t } })))});"ok"}catch(e){"Fehler: "+e.message}`, false), sleep(3000).then(() => "Zeitüberschreitung")]);
       step("Letzter Stand: " + r);
     }
   } catch (e) { step("Letzter Stand nicht angezeigt: " + e.message); }
 
+  // Nach einem Tenant-Wechsel: letzter Stand dieses Tenants, sonst Ladeanzeige
+  const showTenant = async () => {
+    const last = lastLoad(); step("Tenant gewechselt");
+    await js(`home();hideErr();document.getElementById("oMain").style.display="none";document.getElementById("oLoading").style.display="flex"`);
+    if (last) await js(`render(${JSON.stringify(toUI(Object.assign({}, last.d, { org: orgName(), stale: { t: last.t } })))})`);
+    await js(`toast(${JSON.stringify("Tenant: " + tLabel(TID))}, "ok")`);
+  };
   let due = 0;
   while (open) {
     let ev = null;
@@ -4084,6 +4235,10 @@ async function main() {
           catch (e) { await js(`viewErr(${ev.rid}, ${JSON.stringify(ANON ? aText(e.message) : e.message)})`); }
         } else if (ev.type === "toproot") { setRoot(fromUI(String(ev.id || "")));
         } else if (ev.type === "url") { const u = String(fromUI1(String(ev.u || ""))); if (/^https?:/i.test(u)) Safari.open(u);
+        } else if (ev.type === "tenant") {
+          const id = String(ev.id || "");
+          if (DEMO || id === TID || !TENANTS.some((t) => t.id === id)) await js("home()");
+          else if (await tOpen(id)) { await showTenant(); due = 0; }
         } else if (ev.type === "setsite") {
           const id = fromUI(ev.id);
           if (id && id !== CONFIG.SITE_ID) { CONFIG.SITE_ID = id; if (!DEMO) Keychain.set(KC.site, id); resetCaches(); await js(`home();document.getElementById("oMain").style.display="none";document.getElementById("oLoading").style.display="flex"`); }
@@ -4096,6 +4251,8 @@ async function main() {
         } else if (ev.type === "setact") {
           const r = await settingsAct(String(ev.a || "")); if (r.changed) due = 0;
           let reopen = true;
+          if (r.tenant) { await showTenant(); due = 0; reopen = false; }
+          if (r.tenants) { await js("reloadTop()"); reopen = false; }
           if (r.demo) { await wv.loadHTML(buildHtml()); tourPending = !!r.tour; pendingGo = r.tour ? null : SETV; reopen = false; step("Demo-Modus: " + (DEMO ? "an" : "aus")); }
           else if (r.lang) { await wv.loadHTML(buildHtml()); pendingGo = SETV; reopen = false; step("Sprache: " + LANG); }
           else if (r.cvd) { await js(`document.documentElement.dataset.cvd=${CVD ? 1 : 0}`); step("Rot-Grün-Schwäche: " + (CVD ? "an" : "aus")); }
@@ -4141,7 +4298,7 @@ async function main() {
       catch (e) {
         console.log("Laden: " + e.message);
         const last = lastLoad(), msg = ANON ? aText(e.message) : e.message;
-        if (last) { await js(`hideErr();render(${JSON.stringify(toUI(Object.assign({}, last.d, { cacheOff: { t: last.t, err: msg } })))})`); step("Offline – zeige Stand " + new Date(last.t).toLocaleTimeString()); }
+        if (last) { await js(`hideErr();render(${JSON.stringify(toUI(Object.assign({}, last.d, { org: orgName(), cacheOff: { t: last.t, err: msg } })))})`); step("Offline – zeige Stand " + new Date(last.t).toLocaleTimeString()); }
         else await js(`showErr(${JSON.stringify(msg)})`);
       }
       due = Date.now() + Math.max(15, CONFIG.REFRESH_SEC) * 1000;
@@ -5148,9 +5305,38 @@ const I18N = {
     "switches/…/interface-trends (Site, Port, Zeitraum)": "switches/…/interface-trends (site, port, period)",
     "switches/…/interface-trends (Port, Zeitraum)": "switches/…/interface-trends (port, period)",
     "switches/…/interface-trends (Site, Port)": "switches/…/interface-trends (site, port)",
-    "switches/…/interface-trends (andere Schreibweise, 24 h)": "switches/…/interface-trends (other notation, 24 h)"
+    "switches/…/interface-trends (andere Schreibweise, 24 h)": "switches/…/interface-trends (other notation, 24 h)",
+    "Tenants": "Tenants",
+    "Tenant:": "Tenant:",
+    "Verwalten ›": "Manage ›",
+    "+ Tenant hinzufügen": "+ Add tenant",
+    "Tenant hinzufügen": "Add tenant",
+    "Bearbeiten": "Edit",
+    "Umbenennen": "Rename",
+    "Entfernen": "Remove",
+    "Cluster": "Cluster",
+    "Tenant antippen = Dashboard dieses Tenants": "Tap a tenant = dashboard of this tenant",
+    "Central-Konten speichern und wechseln": "Save and switch Central accounts",
+    "Zugangsdaten, Site, Favoriten, Verlauf und Benachrichtigungen sind je Tenant getrennt und liegen nur auf diesem Gerät.": "Credentials, site, favorites, history and notifications are kept separately per tenant and stay on this device.",
+    "Widgets: Trage als Widget-Parameter den Namen eines Tenants ein, damit das Widget immer dieses Konto zeigt. Zusammen mit dem Sites-Widget geht „sites, Name“. Ohne Parameter zeigt ein Widget den gewählten Tenant.": "Widgets: enter a tenant name as the widget parameter so the widget always shows this account. For the sites widget use “sites, name”. Without a parameter a widget shows the selected tenant.",
+    "Gib dem neuen Tenant einen Namen. Danach fragt das Dashboard Cluster, Zugangsdaten und Site ab.": "Give the new tenant a name. The dashboard then asks for cluster, credentials and site.",
+    "Name des neuen Tenants": "Name of the new tenant",
+    "Name des bisherigen Tenants": "Name of the current tenant",
+    "Bitte einen Namen eingeben.": "Please enter a name.",
+    "Dieser Name ist für das Sites-Widget reserviert.": "This name is reserved for the sites widget.",
+    "Diesen Namen gibt es schon.": "This name already exists.",
+    "Tenant nicht hinzugefügt": "Tenant not added",
+    "Tenant nicht gewechselt": "Tenant not switched",
+    "Tenant entfernen?": "Remove tenant?",
+    "Zugangsdaten, Verlauf und Favoriten dieses Tenants werden von diesem Gerät gelöscht. In Central ändert sich nichts.": "Credentials, history and favorites of this tenant are deleted from this device. Nothing changes in Central.",
+    "Widgets, die diesen Tenant über seinen Namen zeigen, brauchen danach den neuen Namen als Parameter.": "Widgets that show this tenant by name then need the new name as their parameter.",
+    "Bitte den Widget-Parameter prüfen.": "Please check the widget parameter.",
+    "Keine Zugangsdaten eingegeben": "No credentials entered",
+    "Kein Cluster gewählt": "No cluster selected"
   },
   rx: [
+    ["^Tenant „(.+)“ nicht gefunden$","","Tenant “$1” not found"],
+    ["^zuletzt abgerufen (.+)$","","last fetched §$1§"],
     ["^K (\\d+)$","","Ch $1"],
     ["^führt VLAN (\\d+)$","","carries VLAN $1"],
     ["^(.+) sendet (.+) · (.+)$","","$1 broadcasts $2 · $3"],
