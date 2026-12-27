@@ -4,6 +4,10 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.19.7 – 2026-12-27
+
+- Übersicht, Karte „Devices“: Die Ports sind bei allen Switches gleich große Quadrate, unabhängig von der Portzahl
+
 ## 1.19.6 – 2026-12-27
 
 - PDF-Bericht, Topologie: eingerückter Baum mit einer Zeile je Switch, vollem Namen, Modell, Ports und Geschwindigkeit. Zusammengefasst werden nur noch Access Points und fremde Geräte

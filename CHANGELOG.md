@@ -4,6 +4,10 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.19.7 – 2026-12-27
+
+- Overview, “Devices” card: ports are squares of the same size for all switches, regardless of the port count
+
 ## 1.19.6 – 2026-12-27
 
 - PDF report, topology: indented tree with one line per switch, full name, model, ports and speed. Only access points and third-party devices are still grouped

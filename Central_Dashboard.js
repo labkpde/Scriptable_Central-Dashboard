@@ -25,9 +25,12 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.19.6";
+const VERSION = "1.19.7";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.19.7", date: "2026-12-27",
+    de: ["Übersicht, Karte „Devices“: Die Ports sind bei allen Switches gleich große Quadrate, unabhängig von der Portzahl"],
+    en: ["Overview, “Devices” card: ports are squares of the same size for all switches, regardless of the port count"] },
   { v: "1.19.6", date: "2026-12-27",
     de: ["PDF-Bericht, Topologie: eingerückter Baum mit einer Zeile je Switch, vollem Namen, Modell, Ports und Geschwindigkeit. Zusammengefasst werden nur noch Access Points und fremde Geräte", "PDF-Bericht: Lange Namen in Tabellen brechen um und werden nicht mehr abgeschnitten"],
     en: ["PDF report, topology: indented tree with one line per switch, full name, model, ports and speed. Only access points and third-party devices are still grouped", "PDF report: long names in tables wrap and are no longer cut off"] },
@@ -2680,6 +2683,7 @@ header .sp{flex:1}
 .mface i.ap,.asw.ap,.rj>b.ap{background:#1b1b1e;border:2px solid var(--warn);color:var(--warn);font-weight:800}
 @media (min-width:601px) and (max-width:899px){.face .fpc{width:100%;gap:7px}.face .fblk{flex:var(--n) 1 0;min-width:0;gap:2px;max-width:calc(var(--n)*40px)}.face .fblk.fup{padding-left:7px}.face .fcol{flex:1 1 0;min-width:0}.face .rj,.face .rj.sfp{width:100%}.face .rj::before{width:10px;margin-left:-5px}.face .rj>b{left:1.5px;right:1.5px}.face .rj i{left:2px;width:6px}.face .rj em{right:1px;font-size:9px}.face{padding-left:8px;padding-right:8px}}
 .mface i.as,.asw.as,.rj>b.as{background:#55555c;color:#e6e6ea}
+.dvr{container-type:inline-size}.dvr .mface{--p:min(17px,calc((100cqw - var(--g))/var(--c)));width:max-content;max-width:100%;box-sizing:border-box}.dvr .mstk .mface{flex:0 0 auto}.dvr .mface>div>div{flex:none!important}.dvr .mface span{flex:none;width:var(--p)}.dvr .mface i,.dvr .mface.big i{height:var(--p);border-radius:2.5px}.dvr .mface svg,.dvr .mface.big svg{width:78%;height:78%}
 .favs{display:none;gap:7px;overflow-x:auto;flex:none;scrollbar-width:none;-webkit-overflow-scrolling:touch}.favs::-webkit-scrollbar{display:none}
 .favs .fv{flex:none;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:7px 12px 7px 10px;max-width:280px;min-width:0}
 .favs .fv .st{color:#d4a017;font-size:13px;line-height:1}.favs .fv b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.favs .fv small{display:block;font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3049,7 +3053,7 @@ function UI() {
     const sc = el.firstElementChild; if (F[0] && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = X(F[0]) * z - sc.clientWidth / 2;   // passt es trotzdem nicht: Mitte zeigen
   }
   window.setTopo = (t, ports) => { if (!D) return; D.topo = t; drawTopo(t, D.cur); if (ports) { D.ports = ports; drawDevs(D); } };
-  // Kleine Frontansicht ohne Beschriftung: gleiche Anordnung wie faceplate(), füllt immer die ganze Breite. Pfeil = Uplink, Blitz = PoE
+  // Kleine Frontansicht ohne Beschriftung: gleiche Anordnung wie faceplate(). In der Karte „Devices“ sind alle Ports gleich große Quadrate, bemessen am Switch mit 48 + 4 Ports. Pfeil = Uplink, Blitz = PoE
   // Kennzeichen „Stack · 2“ beim Modell; 1 = Anzahl nicht bekannt
   const stkB = (x) => (x.stk ? '<span class="sbd"><svg viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="4" rx="1"/><rect x="1" y="7" width="10" height="4" rx="1"/></svg>Stack' + (x.stk > 1 ? " · " + x.stk : "") + "</span>" : "");
   const PICO = { up: '<svg viewBox="0 0 10 10"><path d="M5 1L9 5.4H6.3V9H3.7V5.4H1z"/></svg>', poe: '<svg viewBox="0 0 10 10"><path d="M6 0L1.8 5.8H4.6L4 10L8.2 4.2H5.4z"/></svg>' };
@@ -3060,10 +3064,13 @@ function UI() {
     const cols = (l) => { const o = []; for (let i = 0; i < l.length; i += 2) o.push("<span>" + cell(l[i]) + cell(l[i + 1]) + "</span>"); return o; };
     const blk = (c, x) => '<div style="flex:' + c.length + ' 1 0"' + (x ? ' class="fup"' : "") + ">" + c.join("") + "</div>";
     const MAX = cf ? 99 : 4, multi = order.length > 1; order.sort((a, b) => a - b);
+    // Spalten und feste Abstände (px) für die Portgröße: Lücken in und zwischen den Blöcken, Trennlinie, Rahmen, beim Stack die Nummer
+    const size = (n, s) => { const k = Math.ceil(n / 6) + (s ? 1 : 0); return [n + s, 2 * (n + s - k) + 5 * (k - 1) + (n && s ? 6 : 0) + 12 + (multi ? 15 : 0)]; };
+    const sz = order.map((f) => { const s = mem[f].filter((p) => p.sfp).length; return size(Math.ceil((mem[f].length - s) / 2), Math.ceil(s / 2)); }).concat([size(24, 2)]).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0];
     const box = (f) => {
       const rj = cols(mem[f].filter((p) => !p.sfp)), up = cols(mem[f].filter((p) => p.sfp)), b = [];
       for (let i = 0; i < rj.length; i += 6) b.push(blk(rj.slice(i, i + 6)));
-      return '<div class="mface' + (mem[f].length > 32 ? "" : " big") + '"><div>' + b.join("") + (up.length ? blk(up, rj.length > 0) : "") + "</div></div>";
+      return '<div class="mface' + (mem[f].length > 32 ? "" : " big") + '" style="--c:' + sz[0] + ";--g:" + sz[1] + 'px"><div>' + b.join("") + (up.length ? blk(up, rj.length > 0) : "") + "</div></div>";
     };
     if (!multi) return order.map(box).join("");
     return '<div class="mstk">' + order.slice(0, MAX).map((f) => "<div><em>" + esc(f) + "</em>" + box(f) + "</div>").join("") + (order.length > MAX ? "<small>+ " + (order.length - MAX) + " weitere Chassis</small>" : "") + "</div>";
