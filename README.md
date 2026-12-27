@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.21.2 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.24.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -15,11 +15,12 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 - **Overview:** access points, switches, gateways, clients, connection errors, open alarms and channel utilization. Every tile can be tapped to open the details.
 - **Search everything:** finds clients, access points, switches, gateways and sites across the whole account by name, MAC, IP, serial number, model or SSID.
 - **What has changed:** a bar shows what is different since your last visit to the site, such as new, missing or offline devices, firmware, restarts and uplinks.
-- **Topology:** network map of the site with both ports and the speed of every connection, uplink detection, zoom, search (from 13 devices) and a VLAN view.
+- **Topology:** network map of the site with both ports and the speed of every connection, uplink detection, zoom, search (from 13 devices) and a VLAN view. Third-party devices such as phones or printers are hidden and can be shown with a tap.
 - **Clients:** Wi-Fi, wired and failed clients with search and filters. The detail view shows the connection path from the device to the internet, history and applications.
-- **Devices:** access points (radios, SSIDs, clients, events), switches (front view of the ports, stacks with every member as its own chassis, PoE, LLDP neighbors, VLANs, events) and gateways.
+- **Devices:** access points (radios, SSIDs, clients, events), switches (front view of the ports, stacks with every member as its own chassis, PoE, LLDP neighbors, VLANs, events), gateways and 5G bridges.
 - **Port authentication:** shows for every switch port whether 802.1X, MAC-Auth, both or none is turned on, as a front view and with uplinks marked.
 - **Firmware:** installed version and the version recommended by Central with the reason, for one or all sites. For CX switches there is a link to HPE's AOS-CX Feature Navigator.
+- **Subscriptions:** licenses per type with usage and all subscriptions with their expiry date. A notice appears on the overview if licenses expire within 90 days.
 - **RF:** channel plan per band, channel utilization over time and AirMatch changes.
 - **Alarms, insights and events:** with details and an event timeline.
 - **Applications:** the most used applications of the site or of a client.
@@ -38,6 +39,8 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 ![Port authentication per switch port](images/port-auth-en.png)
 
 ![Firmware overview](images/firmware-en.png)
+
+![Subscriptions](images/subscriptions-en.png)
 
 <img src="images/overview-iphone-en.png" alt="Overview on the iPhone" width="280">
 
@@ -102,7 +105,7 @@ Replace the contents of the script in Scriptable with the new version of `Centra
 
 ## Privacy
 
-- The dashboard only reads from the Central API (GET). The only POST request is the OAuth sign-in at HPE.
+- The dashboard only reads from the Central API and, for the subscriptions, the HPE GreenLake API (GET). The only POST request is the OAuth sign-in at HPE.
 - The script sends data only to HPE. There is no server of its own. What you pass on yourself, such as a PDF report, is up to you.
 
 ## API calls
@@ -115,6 +118,8 @@ Central allows 10 API calls per second for the whole account. The dashboard spre
 - The dashboard can only show what Central delivers. Some switches, for example, have no port history there.
 - Port authentication is read from the configuration in Central. It is only guaranteed for switches that are configured in the new Central. For others the dashboard shows "not known for certain".
 - Firmware recommendations come from Central. It names the reason, but no individual vulnerabilities (CVE).
+- The subscriptions come from HPE GreenLake. The API client needs read permission for "Devices and Subscription Service" there. Without it, the dashboard only shows the expiry summary from Central.
+- For 5G bridges the dashboard shows status, IP address, events and firmware. HPE does not document an interface for signal strength or mobile carrier.
 - Links to other switches only count if Central recognizes the neighbor. Please check the uplink ports in the PDF report by hand as well.
 
 ## License

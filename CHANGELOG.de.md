@@ -4,6 +4,30 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.24.0 – 2026-12-27
+
+- Subscriptions: Unter Einstellungen → Verwaltung siehst du Lizenzen je Typ mit Auslastung und alle Abonnements mit Ablaufdatum
+- Läuft eine Lizenz in den nächsten 90 Tagen ab oder ist sie gerade abgelaufen, steht das als Hinweis auf der Übersicht
+- Die Daten kommen aus HPE GreenLake. Fehlt dem API-Client dort das Leserecht, zeigt das Dashboard die Ablaufübersicht aus Central
+
+## 1.23.1 – 2026-12-27
+
+- 5G Bridges werden zuverlässiger erkannt: auch wenn Central sie nicht zur Gerätezahl der Site rechnet, keinen Status nennt oder sie nur in der Topologie führt
+- Ohne Meldung von Central steht „Status unbekannt“ statt „offline“
+- Geräte, die sich keiner Art zuordnen lassen, stehen in der Kachel „Devices“ unter „Weitere Geräte“ mit der Bezeichnung aus Central
+
+## 1.23.0 – 2026-12-27
+
+- 5G Bridges sind jetzt als eigene Geräteart dabei: in der Kachel „Devices“, in der Geräteliste mit eigener Detailseite, in der Suche, in der Topologie, in Mitteilungen und im Bericht. Ohne Gateway zeigt die Gateway-Kachel oben die 5G Bridges
+- Topologie: Nennt Central keinen Nachbarn einer 5G Bridge, steht sie unter „Ohne erkannte Verbindung“
+
+## 1.22.0 – 2026-12-27
+
+- Topologie: zeigt jetzt nur noch die von Central verwalteten Geräte und den Weg ins Internet. Fremde Geräte wie Telefone oder Drucker blendest du mit „Auch fremde“ ein
+- Fremde Geräte bleiben sichtbar, wenn der Weg ins Internet oder die Verbindung zwischen verwalteten Geräten über sie läuft
+- Kachel „Devices“: Die Kopfzeile ragt nicht mehr heraus, und bei wenig Platz bleiben die Access Points sichtbar
+- Firmware: Ein fehlgeschlagenes Update zählt nur noch, solange die empfohlene Version aussteht. Central meldet alte Fehlschläge 14 Tage lang
+
 ## 1.21.2 – 2026-12-27
 
 - Suche: Antippen der Lupe fährt das Suchfeld direkt auf der Übersicht aus, ohne neue Seite. Die Treffer erscheinen darunter, Tippen daneben schließt die Suche

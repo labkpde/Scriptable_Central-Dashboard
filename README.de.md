@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.21.2 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.24.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -15,11 +15,12 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 - **Übersicht:** Access Points, Switches, Gateways, Clients, Verbindungsfehler, offene Alarme und Kanalauslastung. Jede Kachel lässt sich antippen und führt zu den Details.
 - **Suche über alles:** findet Clients, Access Points, Switches, Gateways und Sites des ganzen Kontos nach Name, MAC, IP, Seriennummer, Modell oder SSID.
 - **Was hat sich geändert:** Eine Leiste zeigt, was seit deinem letzten Besuch der Site anders ist, zum Beispiel neue, fehlende oder ausgefallene Geräte, Firmware, Neustarts und Uplinks.
-- **Topologie:** Netzkarte der Site mit beiden Ports und der Geschwindigkeit jeder Verbindung, Uplink-Erkennung, Zoom, Suche (ab 13 Geräten) und VLAN-Ansicht.
+- **Topologie:** Netzkarte der Site mit beiden Ports und der Geschwindigkeit jeder Verbindung, Uplink-Erkennung, Zoom, Suche (ab 13 Geräten) und VLAN-Ansicht. Fremde Geräte wie Telefone oder Drucker sind ausgeblendet und lassen sich per Antippen einblenden.
 - **Clients:** WLAN-, LAN- und fehlgeschlagene Clients mit Suche und Filtern. Die Detailansicht zeigt den Verbindungspfad vom Gerät bis ins Internet, Verlauf und Applikationen.
-- **Geräte:** Access Points (Funkmodule, SSIDs, Clients, Events), Switches (Frontansicht der Ports, Stacks mit jedem Mitglied als eigenem Gehäuse, PoE, LLDP-Nachbarn, VLANs, Events) und Gateways.
+- **Geräte:** Access Points (Funkmodule, SSIDs, Clients, Events), Switches (Frontansicht der Ports, Stacks mit jedem Mitglied als eigenem Gehäuse, PoE, LLDP-Nachbarn, VLANs, Events), Gateways und 5G Bridges.
 - **Port-Authentifizierung:** zeigt für jeden Switch-Port, ob 802.1X, MAC-Auth, beides oder nichts davon eingeschaltet ist, als Frontansicht und mit markierten Uplinks.
 - **Firmware:** installierte und von Central empfohlene Version mit Grund, für eine oder alle Sites. Bei CX-Switches gibt es einen Link zum AOS-CX Feature Navigator von HPE.
+- **Subscriptions:** Lizenzen je Typ mit Auslastung und alle Abonnements mit Ablaufdatum. Laufen Lizenzen in den nächsten 90 Tagen ab, erscheint ein Hinweis auf der Übersicht.
 - **Funk:** Kanalplan je Band, Kanalauslastung im Verlauf und Änderungen durch AirMatch.
 - **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste.
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
@@ -38,6 +39,8 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 ![Port-Authentifizierung je Switch-Port](images/port-auth-de.png)
 
 ![Firmware-Überblick](images/firmware-de.png)
+
+![Subscriptions](images/subscriptions-de.png)
 
 <img src="images/overview-iphone-de.png" alt="Übersicht auf dem iPhone" width="280">
 
@@ -102,7 +105,7 @@ Den Inhalt des Skripts in Scriptable durch die neue Fassung von `Central_Dashboa
 
 ## Datenschutz
 
-- Das Dashboard fragt die Central-API nur lesend (GET) ab. Die einzige POST-Anfrage ist die OAuth-Anmeldung bei HPE.
+- Das Dashboard fragt die Central-API und für die Subscriptions die API von HPE GreenLake nur lesend (GET) ab. Die einzige POST-Anfrage ist die OAuth-Anmeldung bei HPE.
 - Das Skript sendet Daten nur an HPE. Es gibt keinen eigenen Server. Was du selbst weitergibst, zum Beispiel einen PDF-Bericht, liegt bei dir.
 
 ## API-Aufrufe
@@ -115,6 +118,8 @@ Central erlaubt 10 API-Aufrufe pro Sekunde für das ganze Konto. Das Dashboard v
 - Das Dashboard kann nur zeigen, was Central liefert. Manche Switches haben dort zum Beispiel keinen Port-Verlauf.
 - Die Port-Authentifizierung stammt aus der Konfiguration in Central. Garantiert ist sie nur bei Switches, die im neuen Central konfiguriert sind. Bei anderen zeigt das Dashboard „nicht sicher bekannt“.
 - Die Firmware-Empfehlungen kommen von Central. Es nennt den Grund, aber keine einzelnen Schwachstellen (CVE).
+- Die Subscriptions kommen aus HPE GreenLake. Der API-Client braucht dort das Leserecht für „Devices and Subscription Service“. Ohne dieses Recht zeigt das Dashboard nur die Ablaufübersicht aus Central.
+- Bei 5G Bridges zeigt das Dashboard Status, IP-Adresse, Events und Firmware. Eine Schnittstelle für Signalstärke oder Mobilfunkbetreiber beschreibt HPE nicht.
 - Verbindungen zu anderen Switches zählen nur, wenn Central die Gegenstelle erkennt. Bitte prüfe die Uplink-Ports im PDF-Bericht zusätzlich von Hand.
 
 ## Lizenz

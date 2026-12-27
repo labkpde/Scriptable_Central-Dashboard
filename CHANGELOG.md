@@ -4,6 +4,30 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.24.0 – 2026-12-27
+
+- Subscriptions: Settings → Administration shows licenses per type with usage and all subscriptions with their expiry date
+- If a license expires within the next 90 days or has just expired, a notice appears on the overview
+- The data comes from HPE GreenLake. If the API client lacks read permission there, the dashboard shows the expiry summary from Central
+
+## 1.23.1 – 2026-12-27
+
+- 5G bridges are detected more reliably: even if Central does not include them in the site's device count, reports no status or lists them only in the topology
+- If Central reports nothing, the status reads “Status unknown” instead of “offline”
+- Devices that cannot be assigned to a type appear on the “Devices” card under “Other devices” with the name of the type from Central
+
+## 1.23.0 – 2026-12-27
+
+- 5G bridges are now included as a device type of their own: on the “Devices” card, in the device list with their own detail page, in search, in the topology, in notifications and in the report. Without a gateway, the gateway tile at the top shows the 5G bridges
+- Topology: if Central reports no neighbor for a 5G bridge, it is listed under “No detected connection”
+
+## 1.22.0 – 2026-12-27
+
+- Topology: now shows only the devices managed by Central and the path to the internet. Tap “Third-party too” to show other devices such as phones or printers
+- Third-party devices stay visible if the path to the internet or the connection between managed devices runs through them
+- “Devices” card: the header no longer runs over the edge, and access points stay visible when space is tight
+- Firmware: a failed update now only counts while the recommended version is still outstanding. Central keeps reporting old failures for 14 days
+
 ## 1.21.2 – 2026-12-27
 
 - Search: tapping the magnifying glass slides out the search field right on the overview, without a new page. The results appear below it, tapping outside closes the search
