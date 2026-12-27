@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.19.7 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.21.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -19,10 +19,11 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 - **Clients:** Wi-Fi, wired and failed clients with search and filters. The detail view shows the connection path from the device to the internet, history and applications.
 - **Devices:** access points (radios, SSIDs, clients, events), switches (front view of the ports, stacks with every member as its own chassis, PoE, LLDP neighbors, VLANs, events) and gateways.
 - **Port authentication:** shows for every switch port whether 802.1X, MAC-Auth, both or none is turned on, as a front view and with uplinks marked.
+- **Firmware:** installed version and the version recommended by Central with the reason, for one or all sites. For CX switches there is a link to HPE's AOS-CX Feature Navigator.
 - **RF:** channel plan per band, channel utilization over time and AirMatch changes.
 - **Alarms, insights and events:** with details and an event timeline.
 - **Applications:** the most used applications of the site or of a client.
-- **PDF report:** key figures, topology as an indented tree, devices and clients to pass on. A chapter on port authentication is optional.
+- **PDF report:** the status report contains key figures, topology as an indented tree, devices, firmware and clients to pass on. The security report adds the devices with security updates and the port authentication.
 - **Multiple tenants:** save several Central accounts with a name and switch with a tap.
 - **Widget:** shows the site overview. With the widget parameter `sites` (or `ampel`) it shows a traffic-light status of all sites instead.
 - **Demo mode with a guided tour:** runs on made-up test data, with no Central access needed.
@@ -35,6 +36,8 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 ![Switch stack with three members](images/stack-en.png)
 
 ![Port authentication per switch port](images/port-auth-en.png)
+
+![Firmware overview](images/firmware-en.png)
 
 <img src="images/overview-iphone-en.png" alt="Overview on the iPhone" width="280">
 
@@ -111,6 +114,7 @@ Central allows 10 API calls per second for the whole account. The dashboard spre
 - So far the script has been tested against a few Central environments and with demo data. Some views may look different or stay empty in other environments.
 - The dashboard can only show what Central delivers. Some switches, for example, have no port history there.
 - Port authentication is read from the configuration in Central. It is only guaranteed for switches that are configured in the new Central. For others the dashboard shows "not known for certain".
+- Firmware recommendations come from Central. It names the reason, but no individual vulnerabilities (CVE).
 - Links to other switches only count if Central recognizes the neighbor. Please check the uplink ports in the PDF report by hand as well.
 
 ## License

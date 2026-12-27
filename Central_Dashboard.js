@@ -25,9 +25,15 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.19.7";
+const VERSION = "1.21.0";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.21.0", date: "2026-12-27",
+    de: ["PDF-Bericht: Beim Erstellen wählst du zwischen Zustandsbericht und Security-Bericht. Der Security-Bericht enthält alles aus dem Zustandsbericht, dazu die Geräte mit Sicherheits-Updates und die Port-Authentifizierung", "PDF-Bericht: neues Kapitel „Firmware“ mit installierter und empfohlener Version samt Grund, in beiden Berichten", "Knopf „Topologie“ oben neben „Suchen“"],
+    en: ["PDF report: when creating it you choose between a status report and a security report. The security report contains everything from the status report plus the devices with security updates and the port authentication", "PDF report: new chapter “Firmware” with installed and recommended version and the reason, in both reports", "“Topology” button at the top next to “Search”"] },
+  { v: "1.20.0", date: "2026-12-27",
+    de: ["Firmware-Überblick: installierte und von Central empfohlene Version für Access Points, Switches und Gateways, mit Grund (Sicherheit, Fehlerbehebung, Verbesserung), für diese Site oder alle Sites", "Die Karte „Devices“ nennt die Zahl der empfohlenen Firmware-Updates, Antippen öffnet den Überblick. Die Geräteansicht zeigt die empfohlene Version neben der installierten", "Bei CX-Switches führt ein Link zum AOS-CX Feature Navigator von HPE"],
+    en: ["Firmware overview: installed version and the version recommended by Central for access points, switches and gateways, with the reason (security, bug fix, enhancement), for this site or all sites", "The “Devices” card shows the number of recommended firmware updates, tap it to open the overview. The device view shows the recommended version next to the installed one", "For CX switches a link leads to HPE's AOS-CX Feature Navigator"] },
   { v: "1.19.7", date: "2026-12-27",
     de: ["Übersicht, Karte „Devices“: Die Ports sind bei allen Switches gleich große Quadrate, unabhängig von der Portzahl"],
     en: ["Overview, “Devices” card: ports are squares of the same size for all switches, regardless of the port count"] },
@@ -302,6 +308,7 @@ function demoFactory() {
       }) };
       return {};
     }
+    if (p.endsWith("/firmware-details")) return items([].concat(aps.map((a, i) => [a, "ACCESS_POINT", "10.7.2.1_92876", i % 3 ? "Bug Fix" : "Security Vulnerability"]), switches.map((s, i) => [s, "SWITCH", i ? "10.16.1010" : "10.13.1050", "Enhancement"]), gateways.map((g) => [g, "GATEWAY", "", ""])).map(([x, t, rec, cls], i) => ({ serialNumber: x.serialNumber, id: x.serialNumber, deviceType: t, deviceName: x.deviceName, siteId: x.siteId, siteName: x.siteName, firmwareVersion: x.firmwareVersion, recommendedVersion: rec, upgradeStatus: rec && rec !== x.firmwareVersion ? "New Firmware Recommended" : "", firmwareClassification: rec === x.firmwareVersion ? "" : cls, lastUpgradedTimeAt: iso(now - (40 + i) * D) })));
     if (p.endsWith("/insights")) {
       const I = [["swmem", "Switch Health", "Memory leak detected on switches. Upgrade the firmware to the recommended version.", "Wired", 1, 0, { analyzer_id: "a1b2c3_1001_703", analyzer_type_id: 703, schema_version: "v4", is_active: true, no_of_devices_w_recommendation: 1, no_of_total_devices: 4, firmware_recommendation_summary: [{ model: "6200F 24G", current_firmware: "10.13.1050", recommended_firmware: "10.13.1090", recommendation_reason: "Memory leak fixed", recommended_firmware_release_note_link: "https://www.arubanetworks.com/techdocs/AOS-CX/help_portal/Content/home.htm" }], affectedSwitches: [{ deviceName: "SW-Halle", model: "6200F 24G", currentFirmware: "10.13.1050", memoryUsedPercent: 81 }] }],
         ["onb", "Wireless Client Onboarding Experience", "Some clients take longer than 5 seconds to connect. DHCP is the main contributor.", "Wireless", 3, 9, { summary: { highLatencyClients: 9, averageOnboardingSeconds: 6.4 }, ssids: [{ ssid: "Corp", authLatencyMs: 420, dhcpLatencyMs: 4300, status: "Impacted" }, { ssid: "Guest", authLatencyMs: 60, dhcpLatencyMs: 380, status: "Healthy" }] }],
@@ -543,7 +550,7 @@ function limHit(ra) {   // Sperre: Pause aus der Antwort, sonst ansteigend 2, 5,
 // Kurzzeit-Cache: mehrere Ansichten, die dieselbe Liste brauchen, lösen nur einen Aufruf aus
 const getCache = new Map(), getPending = new Map(), dbgSeen = {};
 // Gültigkeit: was sich selten ändert, gilt länger. „Aktualisieren“ fragt neu, außer bei Angaben mit 10 Minuten und mehr
-const ttlOf = (p) => (/\/airmatch-(radios|history|rf|priority)|\/(device-inventory|insights|vlans)(\?|$)/.test(p) ? 900e3 : /-trends\?|\/(clients-usage|sites-health)\?|\/(topology|aps|switches|stack)\/[^?]+$|\/(interface-poe|wlans)(\?|$)/.test(p) ? 300e3 : /\/interfaces\?/.test(p) ? 120e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 110e3);
+const ttlOf = (p) => (/\/airmatch-(radios|history|rf|priority)|\/(device-inventory|insights|vlans|firmware-details)(\?|$)/.test(p) ? 900e3 : /-trends\?|\/(clients-usage|sites-health)\?|\/(topology|aps|switches|stack)\/[^?]+$|\/(interface-poe|wlans)(\?|$)/.test(p) ? 300e3 : /\/interfaces\?/.test(p) ? 120e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 110e3);
 let freshAt = 0;   // Zeitpunkt des letzten „Aktualisieren“
 // Zeitraum bis jetzt: gleiche Länge zählt als gleiche Abfrage. Andere Zeiträume minutengenau
 function cKey(path) {
@@ -1122,7 +1129,7 @@ async function loadOverview() {
   return {
     site: siteInfo.name, org: siteInfo.org, t: Date.now(), refresh: refSec(), calls: apiCalls, favs, favKeys: favList().map((f) => f.k + ":" + f.id),
     kpi: { ap: cnt("ap"), sw: cnt("switch"), gw: cnt("gateway"), wifi: clients ? cl.length : null, wired: wiredN, alarms: alarms ? nOpen : null, crit: open.filter((a) => a.sev === "critical").length, fails: onboarding.fails, rf: rfSummary(cache.devs), sites: sl ? { ok: sl.filter((x) => !x.L).length, total: sl.length, crit: sl.filter((x) => x.L === 2).length } : null },
-    cur: S, bands, ssids: count((c) => c.ssid), sig, oses: count((c) => c.os), aps, sws, offline, alarms: alarms ? alarms.slice(0, 20) : [], onboarding, hist, warn, sites: sl ? sl.slice(0, 12) : null, topo: topoLast(), tl, apps: appsLast(), ports: portLast(), gws: dl.filter((d) => d.type === "gateway").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), ins: ins.slice(0, 6), insN: ins.length,
+    cur: S, bands, ssids: count((c) => c.ssid), sig, oses: count((c) => c.os), aps, sws, offline, alarms: alarms ? alarms.slice(0, 20) : [], onboarding, hist, warn, sites: sl ? sl.slice(0, 12) : null, topo: topoLast(), tl, apps: appsLast(), fw: fwLast(), ports: portLast(), gws: dl.filter((d) => d.type === "gateway").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), ins: ins.slice(0, 6), insN: ins.length,
   };
 }
 function rfSummary(devs) {
@@ -1442,13 +1449,14 @@ async function openView(v) {
     case "client": return viewClient(v.id, span);
     case "devices": return viewDevices();
     case "switches": return viewSwitches();
-    case "device": return viewDevice(v.id, span);
+    case "device": return viewDevice(v.id, span).then((r) => Object.assign(r, { fw: fwOf(r.d.id) }));
     case "port": return viewPort(v.id, span);
     case "topology": return LEAN() && v.id !== "vl" ? topoLoad(!!v.fresh) : topoLoad(true, true);
     case "rf": return viewRf(v.id, span);
     case "apps": return viewApps(span);
     case "sites": return viewSites();
     case "alarms": return viewAlarms();
+    case "firmware": return viewFirmware();
     case "insights": return viewInsights();
     case "insight": return viewInsight(v.id);
     case "events": return viewEvents();
@@ -2089,6 +2097,90 @@ function chgDemo(cur) {   // Demo-Modus: erfundener Stand von gestern
 function chgSeen() { if (chgC.F) { chgC.F.base = chgC.F.cur; chgC.sum = null; chgC.list = []; chgSave(); } }
 function viewChanges() { return { t: chgC.F ? chgC.F.base.t : 0, now: Date.now(), list: chgC.list }; }
 const gHits = () => Object.assign(toUI(gFind(gQ)), { q: gQ });   // der Suchtext selbst bleibt, wie er getippt wurde
+// ------------------------- Firmware ----------------------------------
+// Eine Liste für alle Geräte des Kontos (Access Points, Switches, Gateways): installierte und empfohlene Version, Grund, Stand eines Updates.
+// Die Werte von upgradeStatus und firmwareClassification beschreibt HPE nicht vollständig, deshalb wird nach Stichworten zugeordnet.
+let fwC = { key: "", t: 0, l: null, err: "", busy: "", push: false };
+const fwNums = (v) => (String(v || "").replace(/^[a-z]+[._-]/i, "").match(/\d+/g) || []).map(Number);
+function fwCmp(a, b) {   // < 0: a ist älter; null: nicht vergleichbar
+  const x = fwNums(a), y = fwNums(b); if (!x.length || !y.length) return null;
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+}
+function fwKind(ver, rec, st, cls) {
+  const s = String(st || "").replace(/_/g, " "), c = String(cls || "").replace(/_/g, " "), k = /secur|vulnerab/i.test(c) ? "sec" : /bug/i.test(c) ? "bug" : /enhanc|feature|improve/i.test(c) ? "feat" : "upd", d = rec ? fwCmp(ver, rec) : null;
+  if (/fail|abort|cancel|no.?response|invalid/i.test(s)) return "fail";
+  if (!/recommend|up.?to.?date|success/i.test(s) && /download|install|reboot|schedul|initiat|accept|progress|waiting|seeding/i.test(s)) return "run";
+  if (rec && d != null && d >= 0) return "ok";                    // gleich oder neuer als empfohlen
+  if (/up.?to.?date/i.test(s) && !c) return "ok";
+  return rec || /recommend/i.test(s) ? k : "ok";                  // ohne Empfehlung sieht Central keinen Bedarf
+}
+const fwKey = () => (DEMO ? "demo" : TID + CONFIG.API_BASE);
+async function fwLoad() {
+  const k = fwKey(); fwC.busy = k;
+  try {
+    const l = (await cList("/network-services/v1/firmware-details?limit=1000")).filter((x) => x.serialNumber || x.id).map((x) => {
+      const ver = String(x.firmwareVersion || ""), rec = String(x.recommendedVersion || ""), type = /switch/i.test(x.deviceType) ? "switch" : /gateway/i.test(x.deviceType) ? "gateway" : "ap";
+      return { id: String(x.serialNumber || x.id), name: x.deviceName || String(x.serialNumber || x.id), type, sid: String(x.siteId || ""), site: x.siteName || "", ver, rec, st: String(x.upgradeStatus || ""), kind: fwKind(ver, rec, x.upgradeStatus, x.firmwareClassification), at: ms(x.lastUpgradedTimeAt) || 0 };
+    });
+    if (fwKey() === k) fwC = { key: k, t: Date.now(), l, err: "", busy: "", push: true };
+  } catch (e) { if (fwKey() === k) fwC = { key: k, t: Date.now(), l: fwC.key === k ? fwC.l : null, err: e.message, busy: "", push: true }; }
+}
+const fwDue = () => fwC.busy !== fwKey() && (fwC.key !== fwKey() || Date.now() - fwC.t > 1800e3);
+const FW_RANK = { fail: 0, sec: 1, bug: 2, upd: 3, feat: 4, run: 5, na: 6, ok: 7 };
+// Stack = ein Gerät: Mitglieder zusammenfassen, das auffälligste zählt
+function fwList() {
+  if (fwC.key !== fwKey() || !fwC.l) return null;
+  const m = new Map();
+  fwC.l.forEach((x) => {
+    const d = devById(x.id), k = d ? d.id : x.type === "switch" ? x.sid + "|" + x.name : x.id, y = Object.assign({}, x, d ? { id: d.id, name: d.name, model: d.model, on: d.on, sid: CONFIG.SITE_ID } : { model: "" }, { n: 1 }), o = m.get(k);
+    if (!o) m.set(k, y); else { y.n = o.n + 1; if (FW_RANK[y.kind] < FW_RANK[o.kind]) m.set(k, y); else o.n = y.n; }
+  });
+  cache.devs.forEach((d) => { if (!m.has(d.id)) m.set(d.id, { id: d.id, name: d.name, type: d.type, sid: CONFIG.SITE_ID, site: siteInfo.name, ver: d.ver || "", rec: "", st: "", kind: "na", at: 0, model: d.model, on: d.on, n: 1 }); });
+  return [...m.values()];
+}
+function fwLast() {   // Kurzfassung für die Übersicht: nur diese Site
+  const l = fwList(); if (!l) return null; const h = l.filter((x) => x.sid === CONFIG.SITE_ID), c = (k) => h.filter((x) => k.includes(x.kind)).length;
+  return { upd: c(["sec", "bug", "upd", "feat"]), sec: c(["sec"]), run: c(["run"]), fail: c(["fail"]), ok: c(["ok"]) };
+}
+function fwOf(id) { const l = fwList(), x = l && l.find((y) => y.id === id); return x && x.kind !== "na" ? { kind: x.kind, rec: x.rec, at: x.at, newer: !!x.rec && fwCmp(x.ver, x.rec) > 0 } : null; }
+async function viewFirmware() {
+  await devsReady(); if (fwC.busy === fwKey()) { while (fwC.busy === fwKey()) await sleep(100); } else if (fwC.key !== fwKey() || fwC.err || Date.now() - fwC.t > 900e3) await fwLoad();
+  fwC.push = false;
+  const l = fwList() || cache.devs.map((d) => ({ id: d.id, name: d.name, type: d.type, sid: CONFIG.SITE_ID, site: siteInfo.name, ver: d.ver || "", rec: "", st: "", kind: "na", at: 0, model: d.model, on: d.on, n: 1 }));
+  if (ANON) l.forEach((x) => { if (x.site) aPseudo("site", x.site); if (x.name && x.name !== x.id) aPseudo("infra:" + x.type, x.name); aPseudo("sn", x.id); });
+  return { list: l.map((x) => ({ id: x.id, name: x.name, type: x.type, here: x.sid === CONFIG.SITE_ID, site: x.site, ver: x.ver, rec: x.rec, st: x.st, kind: x.kind, at: x.at, model: x.model, on: x.on, n: x.n, newer: !!x.rec && fwCmp(x.ver, x.rec) > 0 })), err: fwC.err, part: fwC.l ? "" : "x", t: fwC.t };
+}
+
+// Firmware im PDF-Bericht: Zeilen dieser Site, null = keine Geräte
+async function fwReport() { const r = await viewFirmware(), l = r.list.filter((x) => x.here); return l.length ? { list: l, part: !!r.part } : null; }
+const FW_WHY = { fail: "Update fehlgeschlagen", sec: "Sicherheit", bug: "Fehlerbehebung", upd: "Update empfohlen", feat: "Verbesserung", run: "Update läuft", na: "keine Angabe", ok: "aktuell" };
+const fwSec = (Fw) => (Fw ? Fw.list.filter((x) => x.kind === "sec") : []);
+function fwGroups(l) {   // gleiches Modell, gleiche Versionen, gleicher Befund = eine Gruppe, das Dringendste zuerst
+  const g = new Map(); l.forEach((x) => { const k = [x.type, x.model, x.ver, x.rec, x.kind].join("|"); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
+  return [...g.values()].sort((a, b) => FW_RANK[a[0].kind] - FW_RANK[b[0].kind] || b.length - a.length || String(a[0].model).localeCompare(String(b[0].model), undefined, { numeric: true }));
+}
+function pdfFw(Fw, h, secu) {
+  const { T, MUT, LOC, head, table, para, d } = h, nf = (n) => Number(n).toLocaleString(LOC), TY = { ap: ["Access Point", "Access Points"], switch: ["Switch", "Switches"], gateway: ["Gateway", "Gateways"] };
+  const upd = Fw.list.filter((x) => /^(sec|bug|upd|feat)$/.test(x.kind)).length, tone = { fail: "c", sec: "c", bug: "w", upd: "w", feat: "w", ok: "g" };
+  head("Firmware", Fw.part ? "" : upd ? nf(upd) + " " + T(upd === 1 ? "Update empfohlen" : "Updates empfohlen") : T("keine Updates empfohlen"));
+  const cols = [{ t: "Geräte", w: 2.8 }, { t: "Modell", w: 1.7 }, { t: "Installiert", w: 2 }];
+  table(Fw.part ? cols : cols.concat([{ t: "Empfohlen", w: 2 }, { t: "Grund", w: 1.8 }]), fwGroups(Fw.list).map((g) => {
+    const x = g[0], r = [{ t: g.length === 1 ? x.name : nf(g.length) + " " + T(TY[x.type][1]), tone: Fw.part ? undefined : tone[x.kind] || "n" }, x.model || "–", x.ver || "–"];
+    return Fw.part ? r : r.concat([x.rec && x.kind !== "ok" ? { t: x.rec, bold: true } : "–", T(FW_WHY[x.kind])]);
+  }));
+  para(T(Fw.part ? "Empfehlungen waren bei Central nicht abrufbar, angezeigt sind nur die installierten Versionen." : "Empfehlung und Grund kommen von Central. „Aktuell“ heißt, dass Central keine neuere Version empfiehlt. Stacks zählen als ein Gerät."), 8, MUT);
+  if (!secu || Fw.part) return;
+  const s = fwSec(Fw); head("Sicherheits-Updates", nf(s.length) + " " + T(s.length === 1 ? "Gerät" : "Geräte"));
+  if (!s.length) { para(T("Central empfiehlt für kein Gerät ein Update aus Sicherheitsgründen."), 9, h.INK); return; }
+  para(T("Für diese Geräte empfiehlt Central ein Update aus Sicherheitsgründen. Einzelne Schwachstellen (CVE) nennt die Schnittstelle nicht, sie stehen in den Release Notes und Sicherheitshinweisen von HPE."), 8.5, MUT); d.y -= 6;
+  fwGroups(s).forEach((g) => {
+    const x = g[0]; d.need(40); h.mark(d.M + 3.5, d.y + 3, "c");
+    d.text(d.M + 11, d.y, [nf(g.length) + " " + T(TY[x.type][g.length === 1 ? 0 : 1]), x.model].filter(Boolean).join(" · "), { size: 9.5, bold: true, max: 220 });
+    d.text(d.M + d.CW, d.y, (x.ver || "–") + (x.rec ? "  >  " + x.rec : ""), { size: 9.5, align: "r", max: d.CW - 240 }); d.y -= 13;
+    para(g.map((y) => y.name).sort((p, q) => p.localeCompare(q, undefined, { numeric: true })).join(", "), 8.5, h.INK); d.y -= 6;
+  });
+}
 // ------------------------- Port-Authentifizierung --------------------
 // 802.1X und MAC-Auth je Switch-Port aus der Konfiguration in Central (network-config, nur GET). Die Angaben stehen am Port selbst oder
 // im Port-Profil → AAA-Profil → 802.1X- bzw. MAC-Auth-Profil. Diese Kette wird nur so weit gelesen, wie Ports darauf verweisen.
@@ -2250,12 +2342,12 @@ function authState() {
 }
 async function viewAuth() { await loadDevs(CONFIG.SITE_ID); authFile(); if (authC.busy !== TID + "|" + CONFIG.SITE_ID) { authC.t0 = Date.now(); authRun(); } return authState(); }
 function authMore() { authC.max += AUTH_MAX; if (!authC.busy) { authC.t0 = Date.now(); authRun(); } }
-// Kapitel „Port-Authentifizierung“ im Bericht: gefragt wird beim Erstellen, der Haken zeigt die letzte Wahl an dieser Site. null = abgebrochen
+// Zwei Vorlagen: "z" = Zustandsbericht, "s" = Security-Bericht (Zustandsbericht plus Sicherheitskapitel). Der Haken zeigt die letzte Wahl an dieser Site. null = abgebrochen
 async function reportAsk() {
-  if (!cache.devs.some((d) => d.type === "switch")) return false;
-  const K = "centraldash_report", id = (DEMO ? "demo" : TID) + "|" + CONFIG.SITE_ID; let m = {}; try { m = JSON.parse(kcGet(K)) || {}; } catch (e) {}
-  const i = await pickSheet("PDF-Bericht erstellen", "Das Kapitel „Port-Authentifizierung“ lohnt sich nur, wenn der Kunde 802.1X oder MAC-Auth (NAC) nutzt.", [{ label: "Mit Port-Authentifizierung" }, { label: "Ohne Port-Authentifizierung" }], m[id] == null ? -1 : m[id]);
-  if (i < 0) return null; delete m[id]; m[id] = i; Keychain.set(K, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-50)))); return i === 0;
+  const K = "centraldash_report", id = (DEMO ? "demo" : TID) + "|" + CONFIG.SITE_ID, V = ["z", "s"]; let m = {}; try { m = JSON.parse(kcGet(K)) || {}; } catch (e) {}
+  const last = m[id] === 0 ? "s" : m[id] === 1 ? "z" : m[id];   // bis 1.20: 0 = mit, 1 = ohne Port-Authentifizierung
+  const i = await pickSheet("PDF-Bericht erstellen", "Zustandsbericht: Geräte, Firmware, Topologie, Switches, Alarme und Clients.\n\nSecurity-Bericht: zusätzlich die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.", [{ label: "Zustandsbericht" }, { label: "Security-Bericht" }], V.indexOf(last));
+  if (i < 0) return null; delete m[id]; m[id] = V[i]; Keychain.set(K, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-50)))); return V[i];
 }
 // Nirgends eingerichtet und alle Switches gelesen: Das Kapitel würde nur jeden Port als offen aufzählen
 const authNone = (A) => !!A && A.list.length > 0 && !A.late.length && !A.more && !A.err && A.list.every((x) => !x.up.auth && !(x.n.b + x.n.x + x.n.m + x.n.w + x.n.p));
@@ -2292,6 +2384,7 @@ function portSpans(ids) {
 function pdfAuth(A, h) {
   const { d, T, MUT, LOC, head, empty, table, para } = h, MAX = 60, nf = (n) => Number(n).toLocaleString(LOC), names = (l) => l.slice(0, 12).map((x) => x.name).join(", ") + (l.length > 12 ? " + " + (l.length - 12) : ""), cut = (t) => (t ? String(t) : "–");
   if (!A) return; head("Port-Authentifizierung", T("laut Konfiguration in Central"));
+  if (A.none) { para(T("An keinem Switch-Port ist 802.1X oder MAC-Auth eingerichtet. Angeschlossene Geräte müssen sich nicht anmelden."), 9, h.INK); return; }
   if (!A.list.length) { empty(A.err || A.late.length ? "Port-Konfiguration nicht abrufbar." : "Keine Port-Konfiguration vorhanden."); return; }
   const sum = { n: { b: 0, x: 0, m: 0, w: 0, p: 0, n: 0, u: 0 }, act: 0, up: { all: 0, sw: 0, auth: 0 } }; A.list.forEach((x) => { Object.keys(sum.n).forEach((k) => (sum.n[k] += x.n[k])); sum.act += x.act; sum.up.all += x.up.all; sum.up.sw += x.up.sw; sum.up.auth += x.up.auth; });
   const nac = (x) => x.n.b, one = (x) => x.n.x + x.n.m + x.n.w, cols = [["NAC aktiv", nac, 1.4]].concat(one(sum) ? [["nur eine Methode", one, 2.1]] : [], [["NAC nicht aktiv", (x) => x.n.p + x.n.n, 1.7]]).concat(sum.n.u ? [["unklar", (x) => x.n.u, 1.1]] : [], [["davon aktive Ports zu anderen Switches", (x) => x.up.sw, 4]]);
@@ -2440,7 +2533,7 @@ function reportPdf(R) {
   // --- Kopf ---
   d.page();
   d.rect(0, d.PH - 6, d.PW, 6, ACC);
-  d.text(M, d.y - 8, T("Netzwerkbericht"), { size: 21, bold: true });
+  d.text(M, d.y - 8, T(R.secu ? "Security-Bericht" : "Zustandsbericht"), { size: 21, bold: true });
   d.text(M + CW, d.y - 8, "HPE Aruba Networking Central", { size: 10, bold: true, color: ACC, align: "r" });
   d.y -= 26; d.text(M, d.y, [o.org, o.site].filter(Boolean).join(" · "), { size: 11.5, color: INK, max: CW });
   d.y -= 15; d.text(M, d.y, T("Erstellt am") + " " + when(o.t) + " · " + T("Zeitraum: aktueller Stand, Ereignisse der letzten 24 h") + (ANON ? " · " + T("anonymisiert") : "") + (DEMO ? " · " + T("Demo-Daten") : ""), { size: 8.5, color: MUT, max: CW });
@@ -2480,6 +2573,7 @@ function reportPdf(R) {
     if (er) att.push(["w", er + " " + T("Switch-Ports mit Hinweis des Switches")]);
     if (hd) att.push(["w", hd + " " + T("Switch-Ports im Halbduplex")]);
   }
+  if (R.fw) { const s = fwSec(R.fw).length, f = R.fw.list.filter((x) => x.kind === "fail").length; if (s) att.push(["c", nfx(s) + " " + T(s === 1 ? "Gerät mit empfohlenem Sicherheits-Update" : "Geräte mit empfohlenem Sicherheits-Update")]); if (f) att.push(["c", nfx(f) + " " + T(f === 1 ? "Gerät mit fehlgeschlagenem Firmware-Update" : "Geräte mit fehlgeschlagenem Firmware-Update")]); }
   if (R.auth) { const A = R.auth, pa = A.pre.filter((p) => p.up).length; if (pa) att.push(["w", pa + " " + T("aktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet")]); if (A.open.length) att.push(["w", A.open.length + " " + T("aktive Ports ohne Authentifizierung (ohne Uplinks)")]); }
   if (k.rf && k.rf.max >= 70) att.push(["w", T("Hohe Kanalauslastung: max.") + " " + k.rf.max + " %"]);
   head("Was Aufmerksamkeit braucht", att.length ? att.length + " " + T("Punkte") : "");
@@ -2491,6 +2585,11 @@ function reportPdf(R) {
   if (!(o.offline || []).length) empty("Alle Geräte sind online.");
   else table([{ t: "Name", w: 3 }, { t: "Typ", w: 1.6 }, { t: "Modell", w: 1.6 }, { t: "IP", w: 1.6 }, { t: "Zuletzt gesehen", w: 2, r: 1 }],
     o.offline.map((x) => [{ t: x.name, tone: "c" }, x.type === "ap" ? "Access Point" : x.type === "switch" ? "Switch" : "Gateway", x.model, x.ip, when(x.seen)]));
+
+  // --- Firmware und Sicherheit ---
+  const H = { d, T, INK, MUT, LOC, mark, head, empty, table, para };
+  if (R.fw) pdfFw(R.fw, H, R.secu);
+  if (R.auth) pdfAuth(R.auth, H);
 
   head("Access Points mit der höchsten Auslastung", T("max. Kanalauslastung je AP"));
   const aps = (o.aps || []).filter((a) => a.on && a.umax >= 0).slice().sort((a, b) => b.umax - a.umax).slice(0, 8);
@@ -2516,9 +2615,6 @@ function reportPdf(R) {
     if (top.length) { head("Größte PoE-Verbraucher", ""); table([{ t: "Gerät am Port", w: 3 }, { t: "Switch", w: 2 }, { t: "Port", w: 1.6 }, { t: "PoE-Standard", w: 1.6 }, { t: "PoE", w: 1.2, r: 1 }], top.map((p) => [p.nb || p.desc || "–", p.sw, p.id, p.poeStd || "–", p.poe ? W(p.poe) : "ca. " + W(p.poeAp)])); }
   }
 
-  // --- Port-Authentifizierung ---
-  if (R.auth) pdfAuth(R.auth, { d, T, INK, MUT, LOC, mark, head, empty, table, para });
-
   // --- Alarme ---
   const opA = (o.alarms || []).filter((a) => !a.acked);
   head("Offene Alarme", k.alarms == null ? "" : opA.length + "");
@@ -2542,22 +2638,21 @@ function reportPdf(R) {
   d.need(40); d.y -= 8;
   para(T("Hinweis: Daten aus HPE Aruba Networking Central zum Zeitpunkt der Erstellung. Verbindungsfehler und Link-Abbrüche beziehen sich auf die letzten 24 Stunden."), 8, MUT);
 
-  return d.build(T("Netzwerkbericht") + " " + (o.site || ""), (dd, i, n) => {
+  return d.build(T(R.secu ? "Security-Bericht" : "Zustandsbericht") + " " + (o.site || ""), (dd, i, n) => {
     dd.line(M, M - 6, M + CW, M - 6, LINE, 0.5);
     dd.text(M, M - 18, "Central Dashboard " + VERSION + " · " + [o.org, o.site].filter(Boolean).join(" · ") + " · " + when(o.t), { size: 7.5, color: MUT, max: CW - 80 });
     dd.text(M + CW, M - 18, T("Seite") + " " + i + " / " + n, { size: 7.5, color: MUT, align: "r" });
   });
 }
-async function makeReport(withAuth) {
-  makeReport.note = "";
+async function makeReport(kind) {
+  const secu = kind === "s";
   const ov = await loadOverview();
   const sw = ov.kpi.sw && ov.kpi.sw.total ? await viewSwitches().catch(() => null) : null;
-  const topo = await topoLoad().catch(() => null), a0 = withAuth && ov.kpi.sw && ov.kpi.sw.total ? await authReport(45e3).catch(() => null) : null, auth = authNone(a0) ? null : a0;
-  if (a0 && !auth) makeReport.note = "Keine Port-Authentifizierung gefunden, das Kapitel entfällt.";
-  const R = toUI({ ov, sw, topo, auth });
+  const topo = await topoLoad().catch(() => null), a0 = secu && ov.kpi.sw && ov.kpi.sw.total ? await authReport(45e3).catch(() => null) : null, auth = authNone(a0) ? { none: 1, list: [], pre: [], open: [], late: [], classic: [] } : a0;
+  const fw = await fwReport().catch(() => null), R = toUI({ ov, sw, topo, auth, fw, secu });
   const pdf = reportPdf(R);
   const dt = new Date(), p2 = (n) => String(n).padStart(2, "0");
-  const name = (LANG === "en" ? "Network-report_" : "Netzwerkbericht_") + String(R.ov.site || "Site").replace(/[^\wÄÖÜäöüß-]+/g, "-").slice(0, 40) + "_" + dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()) + "_" + p2(dt.getHours()) + p2(dt.getMinutes()) + ".pdf";
+  const name = (LANG === "en" ? (secu ? "Security-report_" : "Status-report_") : secu ? "Security-Bericht_" : "Zustandsbericht_") + String(R.ov.site || "Site").replace(/[^\wÄÖÜäöüß-]+/g, "-").slice(0, 40) + "_" + dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()) + "_" + p2(dt.getHours()) + p2(dt.getMinutes()) + ".pdf";
   const path = fm.joinPath(fm.temporaryDirectory(), name);
   fm.write(path, Data.fromBase64String(b64Bytes(pdf)));
   return path;
@@ -2684,6 +2779,10 @@ header .sp{flex:1}
 @media (min-width:601px) and (max-width:899px){.face .fpc{width:100%;gap:7px}.face .fblk{flex:var(--n) 1 0;min-width:0;gap:2px;max-width:calc(var(--n)*40px)}.face .fblk.fup{padding-left:7px}.face .fcol{flex:1 1 0;min-width:0}.face .rj,.face .rj.sfp{width:100%}.face .rj::before{width:10px;margin-left:-5px}.face .rj>b{left:1.5px;right:1.5px}.face .rj i{left:2px;width:6px}.face .rj em{right:1px;font-size:9px}.face{padding-left:8px;padding-right:8px}}
 .mface i.as,.asw.as,.rj>b.as{background:#55555c;color:#e6e6ea}
 .dvr{container-type:inline-size}.dvr .mface{--p:min(17px,calc((100cqw - var(--g))/var(--c)));width:max-content;max-width:100%;box-sizing:border-box}.dvr .mstk .mface{flex:0 0 auto}.dvr .mface>div>div{flex:none!important}.dvr .mface span{flex:none;width:var(--p)}.dvr .mface i,.dvr .mface.big i{height:var(--p);border-radius:2.5px}.dvr .mface svg,.dvr .mface.big svg{width:78%;height:78%}
+.fwo{color:var(--acc);display:inline-block}.fwo.bad{color:var(--warn)}.fwl .item{gap:10px}.fwn .item .dd{white-space:normal;overflow:visible}.fwn{margin-top:12px}.fsub.tap{color:var(--acc);cursor:pointer}.fwa{color:var(--t2);flex:none;align-self:center;font-size:13px;width:12px;text-align:center}.fwr{color:var(--t1);font-weight:600}.fwd{margin:0 0 6px 20px;padding-left:10px;border-left:2px solid var(--line)}.fsub.bad{color:var(--warn)}.fwl .item .dd{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+@media (max-width:1240px){#overview header .btn:not(.gsb) .txt,#overview header .org{display:none}}
+@media (min-width:601px) and (max-width:1000px){#overview header{gap:8px}#overview header .stamp{font-size:12px;max-width:140px;white-space:normal}}
+@media (max-width:600px){#overview header .stamp{flex:1 1 0;min-width:0;white-space:normal}}
 .favs{display:none;gap:7px;overflow-x:auto;flex:none;scrollbar-width:none;-webkit-overflow-scrolling:touch}.favs::-webkit-scrollbar{display:none}
 .favs .fv{flex:none;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:7px 12px 7px 10px;max-width:280px;min-width:0}
 .favs .fv .st{color:#d4a017;font-size:13px;line-height:1}.favs .fv b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.favs .fv small{display:block;font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3087,7 +3186,7 @@ function UI() {
   function drawDevs(d) {
     const P = {}, MAX = 3, HOT = 70, off = [d.kpi.ap, d.kpi.sw, d.kpi.gw].reduce((s, x) => s + x.total - x.on, 0), any = d.kpi.ap.total + d.kpi.sw.total + d.kpi.gw.total;
     const Q = {}; (d.ports || []).forEach((x) => { if (x.ssids) Q[x.id] = x.ssids; else P[x.id] = x.ports; });
-    $("oApSub").textContent = !any ? "" : off ? off + " offline" : "alle online";
+    $("oApSub").innerHTML = !any ? "" : "<span>" + (off ? off + " offline" : "alle online") + "</span>" + (fwSub(d.fw) ? ' · <span class="fwo tap' + (d.fw.sec || d.fw.fail ? " bad" : "") + '"' + G({ view: "firmware", title: "Firmware" }) + ">" + fwSub(d.fw) + "</span>" : "");
     const tight = !phone() && $("oAps").clientHeight < 260 && d.sws.length > 1 && d.aps.length > 0;   // wenig Höhe: Frontansicht nur beim ersten Switch, damit die Access Points sichtbar bleiben
     const strip = !tight && d.aps.length <= 6;   // bei vielen Access Points nur eine Zeile je Gerät
     const lvl = (x) => (!x.on ? 0 : x.w ? 1 : 2);
@@ -3407,6 +3506,14 @@ function UI() {
   };
   window.cSeen = () => { setChg(null); send("chgseen"); if (topV() && topV().view === "changes") home(); };
   window.cMore = (k) => { topV().ui["m" + k] = 1; renderTop(); };
+  // ---------- Firmware ----------
+  const FK = { fail: ["Update fehlgeschlagen", "c"], sec: ["Sicherheit", "c"], bug: ["Fehlerbehebung", "w"], upd: ["Update empfohlen", "w"], feat: ["Verbesserung", "w"], run: ["Update läuft", "n"], na: ["keine Angabe", "n"], ok: ["aktuell", "g"] }, FT = { ap: "Access Points", switch: "Switches", gateway: "Gateways" };
+  const fwSub = (f) => (!f ? "" : f.upd || f.fail ? (f.upd ? '<span>' + vCnt(f.upd, "Firmware-Update", "Firmware-Updates") + "</span>" : "") + (f.upd && f.fail ? ", " : "") + (f.fail ? "<span>" + f.fail + " fehlgeschlagen</span>" : "") : f.run ? "<span>" + vCnt(f.run, "Update läuft", "Updates laufen") + "</span>" : f.ok ? "<span>Firmware aktuell</span>" : "");
+  // AOS-CX-Versionen beginnen mit 10, AOS-S mit 15 oder 16. Der Feature Navigator nimmt im Link weder Modell noch Version an.
+  const fwCx = (m, v) => !/^[a-z]*[._-]?1[56]\./i.test(v || "") && (/cx/i.test(m || "") || /^[a-z]*[._-]?10\./i.test(v || ""));
+  window.fwNav = () => Q.push({ type: "url", u: "https://feature-navigator.arubanetworking.hpe.com/wired" });
+  window.setFw = (f) => { if (!D) return; D.fw = f; drawDevs(D); };
+  window.fwOpen = (k) => { const u = topV().ui; u.open = u.open === k ? "" : k; renderTop(); };
   // ---------- Port-Authentifizierung ----------
   const AK = { b: ["802.1X + MAC-Auth", "802.1X und MAC-Auth"], x: ["802.1X", "Nur 802.1X"], m: ["MAC-Auth", "Nur MAC-Auth"], w: ["Web-Auth", "Nur Web-Auth"], p: ["nicht eingeschaltet", "Vorbereitet, nicht eingeschaltet"], n: ["ohne", "Ohne Authentifizierung"], u: ["unbekannt", "Nicht sicher bekannt"], k: ["Uplinks und Switch-Links", "Uplinks und Switch-Links"], s: ["Stack-Verbindung", "Verbindungen im Stack (VSF)"] };
   const aCls = (p) => (p.v ? "s" : p.k && /[npu]/.test(p.a) ? "k" : p.a);   // ein Uplink ohne Authentifizierung ist kein Befund
@@ -4204,7 +4311,7 @@ function UI() {
         + (t === "ap" ? chip("Auslastung ≥ " + HOT + " % (" + all.filter((x) => x.on && x.umax >= HOT).length + ")", !!u.hot, "setUi('hot'," + (u.hot ? 0 : 1) + ")") + chip("≥ " + MANY + " Clients (" + all.filter((x) => (x.clients || 0) >= MANY).length + ")", !!u.many, "setUi('many'," + (u.many ? 0 : 1) + ")") + '<span style="margin-left:auto;color:var(--t2);font-size:13px">Sortieren:</span>' + [["", "Name"], ["util", "Auslastung"], ["cli", "Clients"]].map((s) => chip(s[1], (u.sort || "") === s[0], "setUi('sort','" + s[0] + "')")).join("") : "") + "</div>";
       v.title = typeT[t] ? (t === "ap" ? "Access Points" : t === "switch" ? "Switches" : "Gateways") : t; $("dTitle").textContent = v.title;
       v.sub = l.length === all.length ? all.filter((x) => x.on).length + " von " + all.length + " online" : l.length + " von " + all.length + " " + (t === "ap" ? "Access Points" : t === "switch" ? "Switches" : "Gateways"); $("dSub").textContent = v.sub;
-      return '<div class="chips">' + [["ap", "Access Points"], ["switch", "Switches"], ["gateway", "Gateways"]].map((x) => chip(x[1] + " (" + d.list.filter((y) => y.type === x[0]).length + ")", t === x[0], "setUi('type','" + x[0] + "')")).join("") + (t === "switch" && all.length ? '<button class="chip"' + G({ view: "switches", title: "PoE & auffällige Ports" }) + ">PoE & auffällige Ports ›</button>" + '<button class="chip"' + G({ view: "auth", title: "Port-Authentifizierung" }) + ">Port-Authentifizierung ›</button>" : "") + '<button class="chip"' + G({ view: "topology", title: "Topologie" }) + ">Topologie ›</button></div>" + fH
+      return '<div class="chips">' + [["ap", "Access Points"], ["switch", "Switches"], ["gateway", "Gateways"]].map((x) => chip(x[1] + " (" + d.list.filter((y) => y.type === x[0]).length + ")", t === x[0], "setUi('type','" + x[0] + "')")).join("") + (t === "switch" && all.length ? '<button class="chip"' + G({ view: "switches", title: "PoE & auffällige Ports" }) + ">PoE & auffällige Ports ›</button>" + '<button class="chip"' + G({ view: "auth", title: "Port-Authentifizierung" }) + ">Port-Authentifizierung ›</button>" : "") + '<button class="chip"' + G({ view: "topology", title: "Topologie" }) + ">Topologie ›</button>" + '<button class="chip"' + G({ view: "firmware", title: "Firmware" }) + ">Firmware ›</button></div>" + fH
         + (phone() ? "" : '<div class="card" style="padding-top:8px">' + (l.length ? "<div class='tw'><table><thead><tr><th>Name</th><th>Modell</th><th>IP</th><th>Firmware</th>" + (t === "ap" ? "<th class='r'>Clients</th><th class='r'>max. Auslastung</th>" : "") + "<th class='r'>Laufzeit / zuletzt</th></tr></thead><tbody>"
         + l.map((x) => '<tr class="tap' + (x.on ? "" : " muted") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><td class="nm"><span class="dot ' + (x.on ? "g" : "c") + '"></span> ' + esc(x.name) + "</td><td>" + esc(x.model) + stkB(x) + '</td><td class="num">' + esc(x.ip || "–") + "</td><td>" + esc(x.ver || "–") + "</td>" + (t === "ap" ? '<td class="r num">' + (x.on ? nf(x.clients) : "–") + "</td>" + '<td class="r num">' + (x.on && x.umax >= 0 ? '<span style="color:' + (x.umax >= 50 ? "var(--warn)" : "var(--t2)") + '">' + x.umax + " %</span>" : "–") + "</td>" : "") + '<td class="r">' + (x.on ? dur(x.up) : x.seen ? ago(x.seen) : esc(x.status)) + "</td></tr>").join("") + "</tbody></table></div>" : '<div class="empty">Keine Geräte dieses Typs an der Site.</div>') + "</div>")
         + (phone() ? '<div class="card">' + (l.length ? l.map((x) => '<div class="item tap' + (x.on ? "" : " dim") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><span class="dot ' + (x.on ? "g" : "c") + '"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + stkB(x) + esc([x.model, x.ip, x.ver, x.type === "ap" && x.on && x.umax >= 0 ? "Auslastung " + x.umax + " %" : ""].filter(Boolean).join(" · ")) + '</div></div><div class="tm num">' + (t === "ap" && x.on ? nf(x.clients) + " Clients<br>" : "") + (x.on ? dur(x.up) : x.seen ? ago(x.seen) : esc(x.status)) + "</div></div>").join("") : '<div class="empty">Keine Geräte dieses Typs an der Site.</div>') + "</div>" : "")
@@ -4331,7 +4438,7 @@ function UI() {
       let h = '<div class="facts">'
         + fact("Status", '<span class="dot ' + (n.on ? "g" : "c") + '"></span> ' + (n.on ? "Online" : "Offline" + (n.seen ? " · " + ago(n.seen) : "")))
         + fact("Modell", esc(n.model || "–")) + fact("IP-Adresse", esc(n.ip || "–")) + fact("MAC", '<span class="num">' + esc(fmac(n.mac)) + "</span>")
-        + fact("Seriennummer", esc(n.serial || "–")) + fact("Firmware", esc(n.ver || "–")) + fact("Laufzeit", n.on ? dur(n.up) : "–")
+        + fact("Seriennummer", esc(n.serial || "–")) + fact("Firmware", esc(n.ver || "–") + (d.fw ? '<div class="fsub' + (d.fw.kind === "sec" || d.fw.kind === "fail" ? " bad" : "") + '">' + (d.fw.kind === "ok" ? (d.fw.newer ? "<span>empfohlen:</span> " + esc(d.fw.rec) : "aktuell") : (d.fw.rec ? "<span>empfohlen:</span> " + esc(d.fw.rec) + " · " : "") + "<span>" + FK[d.fw.kind][0] + "</span>") + "</div>" : "") + (n.type === "switch" && fwCx(n.model, n.ver) ? '<div class="fsub tap" onclick="fwNav()">Feature Navigator ↗</div>' : "")) + fact("Laufzeit", n.on ? dur(n.up) : "–")
         + (n.type === "ap" ? fact("Clients", nf(n.clients), { view: "clients", title: "Clients an " + n.name, ui: { ap: n.mac } }) : "")
         + (d.cpu != null ? fact("CPU / Speicher", d.cpu + " % / " + (d.mem != null ? d.mem + " %" : "–")) : d.mem != null ? fact("Speicher", d.mem + " %") : "")
         + (d.watt != null ? fact("Leistungsaufnahme", d.watt.toLocaleString(LOC) + " W") : "") + (d.pwr && d.pwr.std ? fact("PoE-Standard", esc(d.pwr.std)) : d.pwr && d.pwr.raw ? fact("Stromversorgung", d.pwr.dc ? "Netzteil" : esc(d.pwr.raw)) : "") + (d.reboot ? fact("Letzter Neustart", esc(d.reboot)) : "") + (d.group ? fact("Gruppe", esc(d.group)) : "") + (d.role ? fact("Rolle", esc(d.role)) : "") + (d.extIp ? fact("Öffentliche IP", esc(d.extIp)) : "")
@@ -4349,6 +4456,26 @@ function UI() {
       return '<div class="chips">' + [["open", "Offen"], ["critical", "Kritisch"], ["warn", "Warnung"], ["info", "Info"], ["all", "Alle"]].map((x) => chip(x[1] + " (" + d.list.filter((a) => x[0] === "all" || (x[0] === "open" ? !a.acked : a.sev === x[0])).length + ")", f === x[0], "setUi('f','" + x[0] + "')")).join("") + "</div>"
         + '<div class="card">' + (l.length ? l.map((a) => '<div class="item tap' + (a.acked ? " dim" : "") + '" data-exp="al_' + esc(a.id) + '"><span class="dot ' + sevC[a.sev] + '"></span><div class="tx"><div class="tt">' + esc(a.title) + (a.def ? ' <span class="badge">zurückgestellt</span>' : a.acked ? ' <span class="badge">erledigt</span>' : "") + '</div><div class="dd">' + esc(a.reasons || a.group) + '</div></div><div class="tm">' + dt(a.t) + "<br>" + ago(a.t) + '</div></div><div class="exp" id="al_' + esc(a.id) + '">' + alDet(a) + "</div>").join("") : '<div class="empty">Keine Alarme für diesen Filter.</div>') + "</div>"
         + '<div class="note">Offene Alarme bleiben hier stehen, auch wenn sie älter als 7 Tage sind. Bestätigen geht nur in Central, das Dashboard liest nur.</div>';
+    },
+    firmware(d, v) {
+      const u = v.ui, site = d.list.filter((x) => u.all || x.here), T = site.filter((x) => !u.type || x.type === u.type), l = T.filter((x) => !u.kind || (u.kind === "old" ? /^(sec|bug|upd|feat)$/.test(x.kind) : x.kind === u.kind)), cnt = (k) => T.filter((x) => x.kind === k).length, old = T.filter((x) => /^(sec|bug|upd|feat)$/.test(x.kind)).length, far = d.list.some((x) => !x.here);
+      v.sub = d.part ? "keine Empfehlungen abrufbar" : old ? vCnt(old, "Update empfohlen", "Updates empfohlen") : "keine Updates empfohlen"; $("dSub").textContent = v.sub;
+      const set = (k, x) => "setUi('" + k + "','" + (u[k] === x ? "" : x) + "')";
+      let h = '<div class="chips">' + (far ? chip("Diese Site (" + d.list.filter((x) => x.here).length + ")", !u.all, "setUi('all',0)") + chip("Alle Sites (" + d.list.length + ")", !!u.all, "setUi('all',1)") + '<span style="width:10px"></span>' : "")
+        + Object.keys(FT).filter((t) => site.some((x) => x.type === t)).map((t) => chip(FT[t] + " (" + site.filter((x) => x.type === t).length + ")", u.type === t, set("type", t))).join("") + "</div>";
+      if (d.err) h += '<div class="card"><div class="empty">' + (/\b403\b/.test(d.err) ? "Das API-Konto darf die Firmware-Angaben nicht lesen (403)." : "Firmware-Empfehlungen nicht abrufbar: " + esc(d.err)) + "</div></div>";
+      if (!d.part) h += '<div class="facts">' + Object.keys(FK).filter((k) => cnt(k)).map((k) => '<div class="fact tap' + (u.kind === k ? " asel" : "") + '" onclick="' + set("kind", k) + '"><div class="l"><span class="dot ' + FK[k][1] + '"></span> <span>' + FK[k][0] + '</span></div><div class="v">' + nf(cnt(k)) + "</div></div>").join("") + "</div>";
+      // Gleiches Modell, gleiche Versionen und gleicher Befund = eine Zeile
+      const g = new Map(), R = Object.keys(FK); l.forEach((x) => { const k = [x.type, x.model, x.ver, x.rec, x.kind].join("|"); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
+      const gs = [...g.values()].sort((a, b) => R.indexOf(a[0].kind) - R.indexOf(b[0].kind) || b.length - a.length || String(a[0].model).localeCompare(b[0].model, undefined, { numeric: true }));
+      const one = (x) => (x.type === "ap" ? "Access Point" : x.type === "switch" ? "Switch" : "Gateway"), MAX = 100;
+      h += '<div class="card fwl">' + (gs.length ? gs.map((a, i) => {
+        const x = a[0], k = [x.type, x.model, x.ver, x.rec, x.kind].join("|"), solo = a.length === 1, op = !solo && u.open === k, K = FK[x.kind];
+        return '<div class="item' + (solo && !x.here ? '"' : solo ? ' tap"' + G({ view: "device", id: x.id, title: x.name }) : ' tap" onclick="fwOpen(' + esc(JSON.stringify(k)) + ')"') + '><span class="dot ' + K[1] + '"></span><div class="tx"><div class="tt">' + (solo ? esc(x.name) : (x.model ? esc(x.model) + " · " : "") + "<span>" + vCnt(a.length, one(x), FT[x.type]) + "</span>") + '</div><div class="dd">' + (solo ? [esc(x.model), u.all && x.site ? esc(x.site) : ""].filter(Boolean).map((z) => z + " · ").join("") : "") + '<span class="num">' + esc(x.ver || "–") + "</span>" + (x.rec && x.rec !== x.ver && x.kind !== "ok" ? ' <b>→</b> <span class="num fwr">' + esc(x.rec) + "</span>" : x.newer ? " · <span>empfohlen:</span> " + esc(x.rec) : "") + '</div></div><div class="tm">' + K[0] + '</div><span class="fwa">' + (solo ? (x.here ? "›" : "") : op ? "▾" : "▸") + "</span></div>"
+          + (op ? '<div class="fwd">' + a.slice().sort((p, q) => p.name.localeCompare(q.name, undefined, { numeric: true })).slice(0, MAX).map((y) => '<div class="item' + (y.here ? " tap" : "") + '"' + (y.here ? G({ view: "device", id: y.id, title: y.name }) : "") + '><div class="tx"><div class="tt">' + esc(y.name) + (y.n > 1 ? ' <span class="sbd">Stack · ' + y.n + "</span>" : "") + '</div><div class="dd">' + [u.all && y.site ? esc(y.site) : "", y.at ? "<span>zuletzt aktualisiert am</span> " + new Date(y.at).toLocaleDateString(LOC) : "", y.st && /^(run|fail)$/.test(y.kind) ? esc(y.st.replace(/_/g, " ")) : ""].filter(Boolean).join(" · ") + "</div></div>" + (y.here ? '<span class="fwa">›</span>' : "") + "</div>").join("") + (a.length > MAX ? '<div class="note">+ ' + (a.length - MAX) + " weitere</div>" : "") + "</div>" : "");
+      }).join("") : '<div class="empty">Keine Geräte für diesen Filter.</div>') + "</div>";
+      if (T.some((x) => x.type === "switch" && fwCx(x.model, x.ver))) h += '<div class="card fwn"><div class="item tap" onclick="fwNav()"><div class="tx"><div class="tt">AOS-CX Feature Navigator</div><div class="dd">Welche Funktionen ein CX-Modell mit welcher Version unterstützt. Modell und Version dort auswählen.</div></div><span class="fwa">↗</span></div></div>';
+      return h + '<div class="note">' + (d.part ? "Angezeigt sind die installierten Versionen dieser Site." : "Empfehlung und Grund kommen von Central. „Aktuell“ heißt, dass Central keine neuere Version empfiehlt. Stacks zählen als ein Gerät.") + "</div>";
     },
     insights(d, v) {
       const u = v.ui, all = u.all && d.all ? d.all : d.list, cats = [...new Set(all.map((x) => x.cat).filter(Boolean))].sort(), l = all.filter((x) => !u.cat || x.cat === u.cat);
@@ -4603,6 +4730,7 @@ function buildHtml() {
     <div class="org" id="org"></div><div class="sp"></div>
     <div class="stamp num" id="stamp"></div>
     <button class="btn gsb" onclick="openSearch()" aria-label="Suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="txt">Suchen …</span></button>
+    <button class="btn" onclick="go({view:'topology',title:'Topologie'})" aria-label="Topologie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/></svg><span class="txt">Topologie</span></button>
     <button class="btn" onclick="go({view:'sites',title:'Alle Sites'})">${pin}<span class="txt">Site</span></button>
     <button class="btn" onclick="send('report')" aria-label="PDF-Bericht">${rep}<span class="txt">Bericht</span></button>
     <button class="btn rf" onclick="send('refresh')">${rf}<span class="txt">Aktualisieren</span></button>
@@ -5127,7 +5255,7 @@ async function main() {
         } else if (ev.type === "report") {
           const wA = await reportAsk(); if (wA === null) continue;
           await js(`toast(${JSON.stringify(tr("PDF-Bericht wird erstellt …"))}, "")`);
-          try { const p = await makeReport(wA); if (makeReport.note) await js(`toast(${JSON.stringify(tr(makeReport.note))}, "")`); step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); }
+          try { const p = await makeReport(wA); step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); }
           catch (e) { await js(`toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
         } else if (ev.type === "refresh") { due = 0; freshAt = Date.now() - 5000; }
       } catch (e) { await js(`showErr(${JSON.stringify(e.message)})`); }
@@ -5140,6 +5268,8 @@ async function main() {
     if (appsC.push) { appsC.push = false; await js(`window.setApps&&setApps(${JSON.stringify(toUI(appsLast()))})`); }
     else if (calm && cache.t && topoC.key === topoKey() && !topoC.push && appsDue()) appsLoad();
     else if (calm && cache.t && !appsC.busy && appsC.key === topoKey() && airDue()) airBg();
+    if (fwC.push) { fwC.push = false; await js(`window.setFw&&setFw(${JSON.stringify(fwLast())})`); }
+    else if (calm && cache.t && topoC.key === topoKey() && !topoC.push && fwDue()) fwLoad();
     if (airOv.push) { airOv.push = false; const t0 = Date.now() - 864e5; await js(`window.setAir&&setAir(${JSON.stringify(airTl(t0, 48))})`); }   // nach der Topologie, ebenfalls im Hintergrund
     if (topoC.push) { topoC.push = false; const t = topoLast(); if (t) await js(`window.setChg&&setChg(${JSON.stringify(chgRun())})`); if (t) await js(`window.setTopo&&setTopo(${JSON.stringify(toUI(t))},${JSON.stringify(toUI(portLast()))})`); }
     else if (calm && cache.t && topoDue()) topoLoad().catch((e) => console.log("Topologie: " + e.message));   // läuft im Hintergrund, die Übersicht wartet nicht darauf
@@ -5543,7 +5673,7 @@ const I18N = {
     "Fehler im Zeitraum": "Errors in range",
     "Onboarding-Fehler": "Onboarding errors",
     "Was ist neu": "What's new",
-    "aktuell": "current",
+    "aktuell": "up to date",
     "WLAN-Clients jetzt": "Wi-Fi clients now",
     "Spitze": "Peak",
     "Durchschnitt": "Average",
@@ -6020,7 +6150,7 @@ const I18N = {
     "Status der Ports": "Port status",
     "Leistung je Port": "Power per port",
     "Verbrauch Switch": "Switch draw",
-    "keine Angabe": "not reported",
+    "keine Angabe": "no information",
     "keine Einträge": "no entries",
     "PoE-Standard": "PoE standard",
     "Netzteil": "Power supply",
@@ -6342,9 +6472,6 @@ const I18N = {
     "Wohin die gezählten Ports führen. Eine Verbindung steht hier, wenn Central den Port als Uplink führt oder die Gegenstelle bekannt ist. Ungenutzte Uplink-Ports fehlen deshalb.": "Where the counted ports lead. A link is listed if Central marks the port as uplink or the neighbor is known. Unused uplink ports are therefore missing.",
     "Gegenstelle": "Neighbor",
     "Das Kapitel „Port-Authentifizierung“ lohnt sich nur, wenn der Kunde 802.1X oder MAC-Auth (NAC) nutzt.": "The “Port authentication” chapter is only useful if the customer uses 802.1X or MAC-Auth (NAC).",
-    "Mit Port-Authentifizierung": "With port authentication",
-    "Ohne Port-Authentifizierung": "Without port authentication",
-    "Keine Port-Authentifizierung gefunden, das Kapitel entfällt.": "No port authentication found, the chapter is left out.",
     "Verbindung zu einem anderen Switch": "Link to another switch",
     "Uplink oder Switch-Link": "uplink or switch link",
     "NAC aktiv": "NAC active",
@@ -6364,9 +6491,48 @@ const I18N = {
     "Port oben": "Upper port",
     "Eingerückte Geräte hängen am Gerät darüber. „Port oben“ ist der Port an diesem oberen Gerät.": "Indented devices are connected to the device above. “Upper port” is the port on that device.",
     "nicht verwaltetes Gerät": "unmanaged device",
-    "nicht verwaltete Geräte": "unmanaged devices"
+    "nicht verwaltete Geräte": "unmanaged devices",
+    "Update fehlgeschlagen": "Update failed",
+    "Fehlerbehebung": "Bug fix",
+    "Update empfohlen": "Update recommended",
+    "Verbesserung": "Enhancement",
+    "Update läuft": "Update in progress",
+    "Firmware aktuell": "Firmware up to date",
+    "keine Empfehlungen abrufbar": "no recommendations available",
+    "keine Updates empfohlen": "no updates recommended",
+    "Das API-Konto darf die Firmware-Angaben nicht lesen (403).": "The API account is not allowed to read the firmware details (403).",
+    "empfohlen:": "recommended:",
+    "Welche Funktionen ein CX-Modell mit welcher Version unterstützt. Modell und Version dort auswählen.": "Which features a CX model supports with which version. Select model and version there.",
+    "zuletzt aktualisiert am": "last updated on",
+    "Keine Geräte für diesen Filter.": "No devices for this filter.",
+    "Angezeigt sind die installierten Versionen dieser Site.": "Showing the installed versions of this site.",
+    "Empfehlung und Grund kommen von Central. „Aktuell“ heißt, dass Central keine neuere Version empfiehlt. Stacks zählen als ein Gerät.": "Recommendation and reason come from Central. “Up to date” means that Central doesn't recommend a newer version. Stacks count as one device.",
+    "Firmware-Updates": "Firmware updates",
+    "Zustandsbericht": "Status report",
+    "Security-Bericht": "Security report",
+    "Zustandsbericht: Geräte, Firmware, Topologie, Switches, Alarme und Clients.\n\nSecurity-Bericht: zusätzlich die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.": "Status report: devices, firmware, topology, switches, alarms and clients.\n\nSecurity report: also the devices with security updates and the port authentication.",
+    "An keinem Switch-Port ist 802.1X oder MAC-Auth eingerichtet. Angeschlossene Geräte müssen sich nicht anmelden.": "No switch port has 802.1X or MAC auth set up. Connected devices don't have to authenticate.",
+    "Installiert": "Installed",
+    "Empfohlen": "Recommended",
+    "Updates empfohlen": "updates recommended",
+    "Sicherheits-Updates": "Security updates",
+    "Empfehlungen waren bei Central nicht abrufbar, angezeigt sind nur die installierten Versionen.": "Recommendations could not be fetched from Central, only the installed versions are shown.",
+    "Central empfiehlt für kein Gerät ein Update aus Sicherheitsgründen.": "Central doesn't recommend an update for security reasons for any device.",
+    "Für diese Geräte empfiehlt Central ein Update aus Sicherheitsgründen. Einzelne Schwachstellen (CVE) nennt die Schnittstelle nicht, sie stehen in den Release Notes und Sicherheitshinweisen von HPE.": "Central recommends an update for these devices for security reasons. The API doesn't name individual vulnerabilities (CVE), they are listed in HPE's release notes and security advisories.",
+    "Gerät mit empfohlenem Sicherheits-Update": "device with a recommended security update",
+    "Geräte mit empfohlenem Sicherheits-Update": "devices with a recommended security update",
+    "Gerät mit fehlgeschlagenem Firmware-Update": "device with a failed firmware update",
+    "Geräte mit fehlgeschlagenem Firmware-Update": "devices with a failed firmware update"
   },
   rx: [
+    ["^1 Firmware-Update$","","1 firmware update"],
+    ["^(\\d+) Firmware-Updates$","","$1 firmware updates"],
+    ["^(\\d+) fehlgeschlagen$","","$1 failed"],
+    ["^1 Update läuft$","","1 update in progress"],
+    ["^(\\d+) Updates laufen$","","$1 updates in progress"],
+    ["^1 Update empfohlen$","","1 update recommended"],
+    ["^(\\d+) Updates empfohlen$","","$1 updates recommended"],
+    ["^Firmware-Empfehlungen nicht abrufbar: (.*)$","","Firmware recommendations not available: $1"],
     ["^(\\d+) von (\\d+) Switches geladen$","","$1 of $2 switches loaded"],
     ["^Konfiguration vom (.*)$","","Configuration as of $1"],
     ["^Weitere Switches laden \\((\\d+)\\)$","","Load more switches ($1)"],

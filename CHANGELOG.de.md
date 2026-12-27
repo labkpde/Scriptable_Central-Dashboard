@@ -4,6 +4,18 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.21.0 – 2026-12-27
+
+- PDF-Bericht: Beim Erstellen wählst du zwischen Zustandsbericht und Security-Bericht. Der Security-Bericht enthält alles aus dem Zustandsbericht, dazu die Geräte mit Sicherheits-Updates und die Port-Authentifizierung
+- PDF-Bericht: neues Kapitel „Firmware“ mit installierter und empfohlener Version samt Grund, in beiden Berichten
+- Knopf „Topologie“ oben neben „Suchen“
+
+## 1.20.0 – 2026-12-27
+
+- Firmware-Überblick: installierte und von Central empfohlene Version für Access Points, Switches und Gateways, mit Grund (Sicherheit, Fehlerbehebung, Verbesserung), für diese Site oder alle Sites
+- Die Karte „Devices“ nennt die Zahl der empfohlenen Firmware-Updates, Antippen öffnet den Überblick. Die Geräteansicht zeigt die empfohlene Version neben der installierten
+- Bei CX-Switches führt ein Link zum AOS-CX Feature Navigator von HPE
+
 ## 1.19.7 – 2026-12-27
 
 - Übersicht, Karte „Devices“: Die Ports sind bei allen Switches gleich große Quadrate, unabhängig von der Portzahl

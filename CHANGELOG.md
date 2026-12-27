@@ -4,6 +4,18 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.21.0 – 2026-12-27
+
+- PDF report: when creating it you choose between a status report and a security report. The security report contains everything from the status report plus the devices with security updates and the port authentication
+- PDF report: new chapter “Firmware” with installed and recommended version and the reason, in both reports
+- “Topology” button at the top next to “Search”
+
+## 1.20.0 – 2026-12-27
+
+- Firmware overview: installed version and the version recommended by Central for access points, switches and gateways, with the reason (security, bug fix, enhancement), for this site or all sites
+- The “Devices” card shows the number of recommended firmware updates, tap it to open the overview. The device view shows the recommended version next to the installed one
+- For CX switches a link leads to HPE's AOS-CX Feature Navigator
+
 ## 1.19.7 – 2026-12-27
 
 - Overview, “Devices” card: ports are squares of the same size for all switches, regardless of the port count
