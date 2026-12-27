@@ -4,6 +4,17 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.25.1 – 2026-12-27
+
+- Zeitleiste in großen Netzen: Client-Events erscheinen als Balken über den ganzen Zeitraum, je Stunde bzw. bei 7 Tagen je 6 Stunden, Fehler in Rot. Bisher reichten 1.000 Events oft nur für wenige Minuten und fielen auf einen Punkt zusammen
+- Ziehst du im Diagramm über einen Zeitraum, lädt das Dashboard dessen Events nach
+- Geräte-Events werden getrennt abgefragt und gehen nicht mehr zwischen den Client-Events verloren
+
+## 1.25.0 – 2026-12-27
+
+- Neue Kachel „Events“ oben auf der Übersicht: Antippen öffnet direkt die Ereignis-Zeitleiste. Sie zeigt die Events der letzten 24 Stunden und die Zahl der Verbindungsfehler
+- Die Auswertung der Verbindungsfehler erreichst du in der Zeitleiste über „Fehler nach Art“
+
 ## 1.24.0 – 2026-12-27
 
 - Subscriptions: Unter Einstellungen → Verwaltung siehst du Lizenzen je Typ mit Auslastung und alle Abonnements mit Ablaufdatum

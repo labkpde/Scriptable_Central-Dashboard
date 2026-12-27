@@ -25,9 +25,15 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.24.0";
+const VERSION = "1.25.1";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.25.1", date: "2026-12-27",
+    de: ["Zeitleiste in großen Netzen: Client-Events erscheinen als Balken über den ganzen Zeitraum, je Stunde bzw. bei 7 Tagen je 6 Stunden, Fehler in Rot. Bisher reichten 1.000 Events oft nur für wenige Minuten und fielen auf einen Punkt zusammen", "Ziehst du im Diagramm über einen Zeitraum, lädt das Dashboard dessen Events nach", "Geräte-Events werden getrennt abgefragt und gehen nicht mehr zwischen den Client-Events verloren"],
+    en: ["Timeline in large networks: client events appear as bars across the whole period, per hour or per 6 hours for 7 days, errors in red. Previously, 1,000 events often covered only a few minutes and collapsed into a single dot", "Drag across a period in the chart and the dashboard loads its events", "Device events are queried separately and no longer get lost among client events"] },
+  { v: "1.25.0", date: "2026-12-27",
+    de: ["Neue Kachel „Events“ oben auf der Übersicht: Antippen öffnet direkt die Ereignis-Zeitleiste. Sie zeigt die Events der letzten 24 Stunden und die Zahl der Verbindungsfehler", "Die Auswertung der Verbindungsfehler erreichst du in der Zeitleiste über „Fehler nach Art“"],
+    en: ["New “Events” tile at the top of the overview: tap it to open the event timeline directly. It shows the events of the last 24 hours and the number of connection errors", "The connection error analysis is available in the timeline under “Errors by type”"] },
   { v: "1.24.0", date: "2026-12-27",
     de: ["Subscriptions: Unter Einstellungen → Verwaltung siehst du Lizenzen je Typ mit Auslastung und alle Abonnements mit Ablaufdatum", "Läuft eine Lizenz in den nächsten 90 Tagen ab oder ist sie gerade abgelaufen, steht das als Hinweis auf der Übersicht", "Die Daten kommen aus HPE GreenLake. Fehlt dem API-Client dort das Leserecht, zeigt das Dashboard die Ablaufübersicht aus Central"],
     en: ["Subscriptions: Settings → Administration shows licenses per type with usage and all subscriptions with their expiry date", "If a license expires within the next 90 days or has just expired, a notice appears on the overview", "The data comes from HPE GreenLake. If the API client lacks read permission there, the dashboard shows the expiry summary from Central"] },
@@ -829,9 +835,9 @@ async function failedClients(sid) {
 }
 
 // Events: Central liefert sie nur je Site und Kontext (Site, Gerät oder Client)
-async function loadEvents(hours, ctx, id, sid) {
-  const e = Math.floor((Date.now() - 5000) / 30000) * 30000, s = e - hours * 36e5;
-  const r = await cGet(`/network-troubleshooting/v1/events?context-type=${ctx}&context-identifier=${encodeURIComponent(id)}&site-id=${encodeURIComponent(sid)}&start-at=${encodeURIComponent(iso(s))}&end-at=${encodeURIComponent(iso(e))}&limit=1000`);
+async function loadEvents(hours, ctx, id, sid, x) {
+  const e = x && x.b ? Math.min(x.b, Math.floor((Date.now() - 5000) / 1000) * 1000) : Math.floor((Date.now() - 5000) / 30000) * 30000, s = x && x.a ? x.a : e - hours * 36e5;
+  const r = await cGet(`/network-troubleshooting/v1/events?context-type=${ctx}&context-identifier=${encodeURIComponent(id)}&site-id=${encodeURIComponent(sid)}&start-at=${encodeURIComponent(iso(s))}&end-at=${encodeURIComponent(iso(e))}&limit=1000${x && x.flt ? "&filter=" + cEnc(x.flt) : ""}`);
   const l = items(r), tot = Number(r && r.total) || 0;
   return { list: l.map(evN).sort((a, b) => b.t - a.t), total: Math.max(tot, l.length) };
 }
@@ -1173,6 +1179,7 @@ async function loadOverview() {
   const tN = 48, tT1 = Date.now(), tT0 = tT1 - 864e5, tBin = (l, t, lv) => { const m = {}; l.forEach((x) => { const i = Math.floor(((t(x) - tT0) / 864e5) * tN); if (i < 0 || i >= tN) return; const b = (m[i] = m[i] || [i, 0, 0]); b[1]++; lv(b, x); }); return Object.values(m); }, tMax = (f) => (b, x) => (b[2] = Math.max(b[2], f(x)));
   const tl = { t0: tT0, t1: tT1, n: tN, a: alarms ? tBin(alarms, (a) => a.t, tMax((a) => (a.sev === "critical" ? 3 : a.sev === "warn" ? 2 : 0))) : null, d: ev ? tBin(evs.filter((x) => !x.cli), (e) => e.t, tMax((e) => (e.tone === "bad" ? 3 : e.tone === "good" ? 1 : 2))) : null,
     c: ev ? tBin(cev, (e) => e.t, (b, e) => (b[2] += e.tone === "bad" ? 1 : 0)) : null, f: airTl(tT0, tN), since: evs.length >= 1000 && evs[evs.length - 1].t > tT0 + 18e5 ? evs[evs.length - 1].t : 0 };
+  const many = evs.length >= 1000 && !!tl.since; if (many) { evnC.want = 24; const o = evnTl(24, tT0, tT1, tN, evs); if (o) Object.assign(tl, o); }
   const favs = favStatus(cev), hist = historyAdd(clients ? cl.length : null, wiredN);
   try { if (clients) await notifyCheck(dl.filter((d) => d.on != null).concat(...cache.devs.map((d) => (d.mates || []).map((m) => ({ id: m.id, name: d.name + " (" + (LANG === "en" ? "stack member" : "Stack-Mitglied") + ")", type: "switch", on: m.on, seen: m.seen })))), clients.map((c) => ({ mac: c.mac, name: c.name, info: [c.mfr, c.wired ? "LAN" : c.ssid].filter(Boolean).join(" · ") })), favs); } catch (e) { console.log("Benachrichtigungen: " + e.message); }
   const sl = sites ? sites.map((x) => Object.assign(x, siteLevel(x))) : null;
@@ -1180,7 +1187,7 @@ async function loadOverview() {
   return {
     site: siteInfo.name, org: siteInfo.org, t: Date.now(), refresh: refSec(), calls: apiCalls, favs, favKeys: favList().map((f) => f.k + ":" + f.id),
     kpi: { ap: cnt("ap"), sw: cnt("switch"), gw: cnt("gateway"), br: cnt("bridge"), wifi: clients ? cl.length : null, wired: wiredN, alarms: alarms ? nOpen : null, crit: open.filter((a) => a.sev === "critical").length, fails: onboarding.fails, rf: rfSummary(cache.devs), sites: sl ? { ok: sl.filter((x) => !x.L).length, total: sl.length, crit: sl.filter((x) => x.L === 2).length } : null },
-    cur: S, bands, ssids: count((c) => c.ssid), sig, oses: count((c) => c.os), aps, sws, offline, alarms: alarms ? alarms.slice(0, 20) : [], onboarding, hist, warn, sites: sl ? sl.slice(0, 12) : null, topo: topoLast(), tl, apps: appsLast(), fw: fwLast(), lic: subLast(), ports: portLast(), gws: dl.filter((d) => d.type === "gateway").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), brs: dl.filter((d) => d.type === "bridge").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), oths: oth.list.slice(0, 20).map((x) => ({ id: x.id, nb: x.nb, kind: x.kind, model: x.model, on: x.on })), ins: ins.slice(0, 6), insN: ins.length,
+    cur: S, bands, ssids: count((c) => c.ssid), sig, oses: count((c) => c.os), aps, sws, offline, alarms: alarms ? alarms.slice(0, 20) : [], onboarding, hist, warn, sites: sl ? sl.slice(0, 12) : null, topo: topoLast(), tl, apps: appsLast(), fw: fwLast(), lic: subLast(), evn: many ? evnUi(24) : null, ports: portLast(), gws: dl.filter((d) => d.type === "gateway").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), brs: dl.filter((d) => d.type === "bridge").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), oths: oth.list.slice(0, 20).map((x) => ({ id: x.id, nb: x.nb, kind: x.kind, model: x.model, on: x.on })), ins: ins.slice(0, 6), insN: ins.length,
   };
 }
 function rfSummary(devs) {
@@ -1491,12 +1498,63 @@ async function viewEvents() {
   return { cli: r.list.filter((e) => e.cli), dev: r.list.filter((e) => !e.cli), more: r.list.length >= 1000 };
 }
 // Ereignis-Zeitleiste: alle Quellen im gewählten Zeitraum
+// Viele Events: Eine Abfrage liefert höchstens 1.000 Events, in großen Netzen nur Minuten. Die Anzahl je Zeitabschnitt kommt deshalb aus event-filters (Zähler je Event-Name),
+// Geräte-Events werden getrennt geholt, weil sie sonst zwischen den Client-Events verloren gehen
+const evnC = { m: new Map(), v: {}, busy: {}, want: 0, push: [], bad: 0 };
+const evKey = (h) => TGEN + "|" + (DEMO ? "demo" : "") + CONFIG.SITE_ID + "|" + h;
+const evCli = (n) => /client|802\.?1x|\b(dhcp|dns|roam\w*|psk|pmk|okc|captive|onboard\w*|eap|radius|mac auth\w*)\b/i.test(n);
+function evCuts(h) {   // abgeschlossene Abschnitte ändern sich nicht mehr und werden gemerkt
+  const st = h > 24 ? 216e5 : 36e5, off = new Date().getTimezoneOffset() * 6e4, now = Math.floor((Date.now() - 5000) / 30000) * 30000, l = [];
+  let a = Math.ceil((now - h * 36e5) / 3e5) * 3e5;
+  while (a < now) { const b = Math.min(now, Math.floor((a - off) / st) * st + off + st); l.push({ a, b, end: b === now, id: b === now ? "n" + a : a + "-" + b }); a = b; }
+  return l;
+}
+async function evCount(x, S, k) {
+  const id = k + x.id, o = evnC.m.get(id); if (o && (!x.end || Date.now() - o.t < 300e3)) return o.v;
+  const r = await cGet(`/network-troubleshooting/v1/event-filters?context-type=SITE&context-identifier=${encodeURIComponent(S)}&site-id=${encodeURIComponent(S)}&start-at=${encodeURIComponent(iso(x.a))}&end-at=${encodeURIComponent(iso(x.b))}`);
+  const l = r && (r.eventNames || (r.response || {}).eventNames); if (!Array.isArray(l)) throw new Error("event-filters ohne eventNames");
+  const v = { a: x.a, b: x.b, c: 0, cb: 0, d: 0 };
+  l.forEach((e) => { const n = Number(e.count) || 0, nm = String(e.eventName || ""), ty = nm.trim().replace(/([a-z])([A-Z])/g, "$1_$2").replace(/[^A-Za-z0-9]+/g, "_").toUpperCase(); if (evCli(nm)) { v.c += n; if (evTone(ty, nm) === "bad") v.cb += n; } else v.d += n; });
+  evnC.m.set(id, { t: Date.now(), v }); while (evnC.m.size > 400) evnC.m.delete(evnC.m.keys().next().value);
+  return v;
+}
+const EV_DEVSRC = "sourceType in ('Access Point', 'Switch', 'Gateway', 'Bridge')";
+// Zähler und Geräte-Events für den ganzen Zeitraum, im Hintergrund. Das Ergebnis holt sich die Oberfläche über evnC.push
+function evnLoad(h) {
+  const k = evKey(h), S = CONFIG.SITE_ID, o = evnC.v[k]; if (evnC.busy[k] || (o && Date.now() - o.t < (o.l ? 300e3 : 900e3))) return;
+  evnC.busy[k] = true;
+  (async () => {
+    const cuts = evCuts(h).reverse(), res = []; let i = 0, err = "";
+    const one = async () => { while (i < cuts.length && !err) { const x = cuts[i++]; try { res.push(await evCount(x, S, k + "|")); } catch (e) { err = e.message; } } };
+    const dev = loadEvents(h, "SITE", S, S, { flt: EV_DEVSRC }).then((r) => r.list.filter((e) => !e.cli)).catch(() => null);
+    await Promise.all([one(), one(), one()]); if (err) console.log("Event-Zähler: " + err);
+    const v = { t: Date.now(), h, l: res.length && !err ? res.sort((a, b) => a.a - b.a) : null, dev: await dev };
+    if (k === evKey(h)) { evnC.v[k] = v; evnC.push.push(h); }
+  })().catch((e) => console.log("Event-Zähler: " + e.message)).finally(() => { delete evnC.busy[k]; });
+}
+const evnLast = (h) => evnC.v[evKey(h)] || null;
+const evKeyOf = (e) => [e.t, e.type, e.mac || e.devId || e.dev, e.text].join("|");
+const evMerge = (a, b) => { const s = new Set((a || []).map(evKeyOf)); return (a || []).concat((b || []).filter((e) => !s.has(evKeyOf(e)))).sort((x, y) => y.t - x.t); };
+const evnUi = (h) => { const v = evnLast(h); return v ? { l: v.l, no: !v.l } : null; };
+// Spuren der Übersicht aus den Zählern: Balken je Abschnitt, Geräte-Events aus der eigenen Abfrage
+function evnTl(h, t0, t1, n, evs) {
+  const v = evnLast(h); if (!v) return null; const o = {}, w = (t1 - t0) / n;
+  if (v.l) { o.c = v.l.filter((x) => x.c && x.b > t0).map((x) => [((x.a + x.b) / 2 - t0) / w - 0.5, x.c, x.cb]); o.since = 0; o.wide = 1; }
+  if (v.dev) { const m = {}; evMerge((evs || []).filter((e) => !e.cli), v.dev).forEach((e) => { const i = Math.floor((e.t - t0) / w); if (i < 0 || i >= n) return; m[i] = m[i] || [i, 0, 0]; m[i][1]++; m[i][2] = Math.max(m[i][2], e.tone === "bad" ? 3 : e.tone === "good" ? 1 : 2); }); o.d = Object.values(m); }
+  return o;
+}
+// Ausschnitt nachladen, den die ersten 1.000 Events nicht abdecken
+async function evWin(a, b) {
+  const S = CONFIG.SITE_ID;
+  try { const r = await loadEvents(0, "SITE", S, S, { a, b }); await nameClients(r.list); return { a, b, list: r.list, since: r.list.length >= 1000 ? r.list[r.list.length - 1].t : a }; } catch (e) { return { a, b, list: [], since: b, err: e.message }; }
+}
 async function viewTimeline(span) {
   const S = CONFIG.SITE_ID, h = span === "7d" ? 168 : 24; await devsReady();
   const [r, al, air] = await Promise.all([loadEvents(h, "SITE", S, S).catch(() => null), loadAlarms(S, h).catch(() => null),
     Promise.race([loadAir(h).catch(() => ({ ev: null })), sleep(7000).then(() => ({ ev: null, late: true }))])]);
   if (r) await nameClients(r.list);
-  return { span, cli: r ? r.list.filter((e) => e.cli) : null, dev: r ? r.list.filter((e) => !e.cli) : null, alarms: al, air: air.ev, airLate: !!air.late, airNone: !!air.none, more: !!r && r.list.length >= 1000, since: r && r.list.length ? r.list[r.list.length - 1].t : 0,
+  const full = !!r && r.list.length >= 1000, ex = full ? evnLast(h) : null; if (full) evnLoad(h);
+  return { span, evn: full ? evnUi(h) : null, cli: r ? r.list.filter((e) => e.cli) : null, dev: r ? evMerge(r.list.filter((e) => !e.cli), ex && ex.dev) : null, alarms: al, air: air.ev, airLate: !!air.late, airNone: !!air.none, more: !!r && r.list.length >= 1000, since: r && r.list.length ? r.list[r.list.length - 1].t : 0,
     devs: cache.devs.filter((x) => x.type !== "gateway").map((x) => ({ id: x.id, name: x.name })).sort((a, b) => a.name.localeCompare(b.name)) };
 }
 async function openView(v) {
@@ -3326,6 +3384,43 @@ function UI() {
     return l ? (l.a === id ? l.ap : l.bp) || [] : [];
   }
   // Karte „Devices“: je Geräteart ein Abschnitt, jede Zeile nach demselben Muster. Offline und Auffälliges zuerst
+  // Client-Events als Balken. Ganz geladene Zeiträume werden aus den Events gezählt, der Rest kommt aus den Zählern von Central
+  const evCov = (d, a, b) => !d.more || a >= d.since - 1000 || (d.wins || []).some((w) => !w.err && a >= w.since - 1000 && b <= w.b + 6e4);
+  function evBars(d, r, l, u) {
+    if (evCov(d, r.t0, r.t1)) {
+      const N = Math.min(48, Math.max(12, Math.floor(($("dBody").clientWidth - 60) / 14))), w = (r.t1 - r.t0) / N, B = [];
+      l.forEach((e) => { if (e.t < r.t0 || e.t > r.t1) return; const i = Math.min(N - 1, Math.floor((e.t - r.t0) / w)), b = (B[i] = B[i] || { a: r.t0 + i * w, b: r.t0 + (i + 1) * w, n: 0, bad: 0 }); b.n++; if (e.bad) b.bad++; });
+      return B.filter(Boolean);
+    }
+    const s = d.evn && d.evn.l; if (!s || u.ap) return null;
+    return s.filter((x) => x.b > r.t0 && x.a < r.t1).map((x) => ({ a: Math.max(x.a, r.t0), b: Math.min(x.b, r.t1), n: u.cbad ? x.cb : x.c, bad: x.cb })).filter((x) => x.n);
+  }
+  // Anzahl im Ausschnitt aus den Zählern: angeschnittene Abschnitte zählen anteilig, das Ergebnis ist dann ungefähr
+  function evSum(d, r) {
+    const s = d.evn && d.evn.l; if (!s || evCov(d, r.t0, r.t1)) return null; let c = 0, cb = 0, ca = false;
+    s.forEach((x) => { const o = Math.min(x.b, r.t1) - Math.max(x.a, r.t0), f = o / (x.b - x.a); if (f <= 0) return; if (r.z && f < 0.999) ca = true; const g = r.z ? f : 1; c += x.c * g; cb += x.cb * g; });
+    return { c: Math.round(c), cb: Math.round(cb), ca };
+  }
+  const tlTop = () => { const v = stack[stack.length - 1]; return v && v.view === "timeline" && v.data ? v : null; };
+  window.setEvn = (h, e, dev, tl) => {
+    if (h === 24 && D && tl) { D.evn = e; Object.assign(D.tl, tl); drawTl(D.tl); if ($("kEv")) $("kEv").textContent = evTxt(D); }
+    const v = tlTop(); if (!v || !v.data.more || (v.data.span === "7d" ? 168 : 24) !== h) return;
+    v.data.evn = e; if (dev) v.data.dev = dev; renderTop();
+  };
+  window.addEvw = (w) => { const v = tlTop(); if (!v) return; const d = v.data; d.ask = ""; (d.wins = d.wins || []).push(w); const K = (e) => [e.t, e.type, e.mac || e.devId || e.dev, e.text].join("|"); ["cli", "dev"].forEach((k) => { const s = new Set((d[k] || []).map(K)); d[k] = (d[k] || []).concat(w.list.filter((e) => !!e.cli === (k === "cli") && !s.has(K(e)))).sort((a, b) => b.t - a.t); }); renderTop(); };
+  // Fehlende Events eines Ausschnitts anfordern, jeden Ausschnitt nur einmal
+  function evAsk(d, r) {
+    if (!r.z || evCov(d, r.t0, r.t1) || (d.wins || []).some((w) => Math.abs(w.a - r.t0) < 6e4 && Math.abs(w.b - r.t1) < 6e4)) return;
+    const k = Math.round(r.t0 / 6e4) + "-" + Math.round(r.t1 / 6e4); if (d.ask === k) return; d.ask = k; send("evwin", { a: Math.round(r.t0), b: Math.round(r.t1) });
+  }
+  function evNote(d, r) {
+    if (!d.more || !(d.since > r.T0) || evCov(d, r.t0, r.t1)) return ""; const w = (d.wins || []).filter((x) => Math.abs(x.a - r.t0) < 6e4 && Math.abs(x.b - r.t1) < 6e4)[0], n = d.evn && d.evn.l;
+    const t = d.ask ? "Events dieses Ausschnitts werden geladen …" : w && w.err ? "Events dieses Ausschnitts nicht verfügbar." : w ? "In diesem Ausschnitt gibt es mehr als 1.000 Events. Die Liste zeigt die neuesten. Wähle einen kürzeren Zeitraum, um alle zu sehen."
+      : n ? "Die Balken zählen alle Client-Events. Die Liste zeigt die neuesten 1.000. Ziehe im Diagramm über einen Zeitraum, um dessen Events zu laden." : d.evn ? "" : "Client-Events des ganzen Zeitraums werden gezählt …";
+    return t ? '<div class="muted" style="font-size:12.5px;margin:-2px 0 8px">' + t + "</div>" : null;
+  }
+  // Kachel „Events“: Fehler über den ganzen Tag, sonst mindestens die der geladenen Events
+  const evTxt = (d) => { const s = d.evn && d.evn.l, o = d.onboarding, part = !s && o.sample < o.all, n = s ? s.reduce((q, x) => q + x.cb, 0) : d.kpi.fails; return n ? (part ? "mind. " : "") + nf(n) + " Fehler · 24 h" : part ? "letzte 24 h" : "keine Fehler · 24 h"; };
   window.setLic = (l) => {
     if (D) D.lic = l; const b = $("licbar"), i = l && l.issues[0]; b.style.display = i ? "flex" : "none"; if (!i) return;
     b.classList.toggle("crit", i.tone === "c"); b.innerHTML = '<span class="dot ' + i.tone + '"></span><span class="lt"><span>' + esc(i.text) + "</span>" + (l.iss > 1 ? "<span> · +" + (l.iss - 1) + " weitere</span>" : "") + "</span>";
@@ -3373,7 +3468,7 @@ function UI() {
     const N = t.n, X = (i) => ((i + 0.5) / N) * 100, cls = ["n", "g", "w", "c"], mx = Math.max(1, ...(t.c || []).map((b) => b[1]));
     const lane = (nm, l, f) => '<div class="tll"><span>' + nm + '</span><div class="tlt" onclick="tlGo(event)">' + (l == null ? "<em>nicht verfügbar</em>" : l.length ? l.map(f).join("") : "<em>keine</em>") + "</div></div>";
     const pt = (b) => '<i class="dot ' + cls[b[2]] + '" style="left:' + X(b[0]) + '%"></i>';
-    const bar = (b) => { const H = 4 + 20 * Math.sqrt(b[1] / mx), e = b[2] ? Math.max(3, (H * b[2]) / b[1]) : 0; return '<u style="left:' + X(b[0]) + "%;height:" + H + 'px"><s style="height:' + e + 'px"></s></u>'; };
+    const bar = (b) => { const H = 4 + 20 * Math.sqrt(b[1] / mx), e = b[2] ? Math.max(3, (H * b[2]) / b[1]) : 0; return '<u style="left:' + X(b[0]) + "%;" + (t.wide ? "width:3.2%;" : "") + "height:" + H + 'px"><s style="height:' + e + 'px"></s></u>'; };
     const ax = []; for (let h = Math.ceil(t.t0 / 216e5) * 216e5 + new Date(t.t0).getTimezoneOffset() * 6e4 % 216e5; h < t.t1; h += 216e5) if (h > t.t0) ax.push(h);
     el.innerHTML = lane("Alarme", t.a, pt) + lane("Geräte", t.d, pt) + (t.f && t.f.length ? lane("Funk", t.f, pt) : "") + lane("Clients", t.c, bar)
       + '<div class="tll tlx"><span></span><div>' + ax.map((h) => { const x = ((h - t.t0) / (t.t1 - t.t0)) * 100; return x > 4 && x < 82 ? '<b style="left:' + x + '%">' + hm(h) + "</b>" : ""; }).join("") + '<b class="now">jetzt</b></div></div>'
@@ -3823,7 +3918,7 @@ function UI() {
     const k = d.kpi, badS = k.sites && k.sites.total - k.sites.ok;
     $("kpis").innerHTML = devKpi("Access Points", k.ap, "ap") + devKpi("Switches", k.sw, "switch") + (!k.gw.total && k.br && k.br.total ? devKpi("5G Bridges", k.br, "bridge") : devKpi("Gateways", k.gw, "gateway"))
       + kpi("Clients", nf(k.wifi), "WLAN" + (k.wired != null ? " · " + nf(k.wired) + " LAN" : ""), "", { view: "clients", title: "Clients" })
-      + kpi("Verbindungsfehler", d.onboarding.total == null ? "–" : nf(k.fails), d.onboarding.total == null ? "nicht verfügbar" : k.fails ? "bei " + d.onboarding.clients + " Clients" : "keine · 24 h", d.onboarding.total == null ? "n" : k.fails ? "w" : "g", { view: "events", title: "Events", ui: { tab: "fail" } })
+      + kpi("Events", d.onboarding.total == null ? "–" : nf(d.onboarding.all), d.onboarding.total == null ? "nicht verfügbar" : '<span id="kEv">' + evTxt(d) + "</span>", d.onboarding.total == null ? "n" : k.fails ? "w" : "g", { view: "timeline", title: "Ereignis-Zeitleiste" })
       + kpi("Offene Alarme", nf(k.alarms), k.alarms == null ? "nicht verfügbar" : k.crit ? k.crit + " kritisch" : k.alarms ? "keine kritischen" : "alles ruhig", k.alarms == null ? "n" : k.crit ? "c" : k.alarms ? "w" : "g", { view: "alarms", title: "Alarme" })
       + kpi("Kanalauslastung", k.rf ? "<small>Ø </small>" + k.rf.avg + "<small> %</small>" : "–", k.rf ? "max " + k.rf.max + " %" : "keine Daten", k.rf ? (k.rf.max >= 70 ? "c" : k.rf.max >= 50 ? "w" : "g") : "n", { view: "rf", title: "Funk" })
       + kpi("Alle Sites", k.sites ? k.sites.ok + "<small> / " + k.sites.total + "</small>" : "–", !k.sites ? "nicht verfügbar" : badS ? badS + " mit Problemen" : "alle in Ordnung", !k.sites ? "n" : k.sites.crit ? "c" : badS ? "w" : "g", { view: "sites", title: "Alle Sites" });
@@ -3953,8 +4048,9 @@ function UI() {
       let Y = null;
       if (c.tl) {
         (c.segs || []).forEach((sg) => { const x0 = X(Math.max(t0, sg.t0)), x1 = X(Math.min(t1, sg.t1)), w = Math.max(2, x1 - x0 - 2); g += '<rect x="' + x0.toFixed(1) + '" y="' + pt + '" width="' + w.toFixed(1) + '" height="18" rx="4" fill="' + sg.col + '"' + (sg.op ? ' fill-opacity="' + sg.op + '"' : "") + '/>' + (w > 60 ? '<text x="' + (x0 + 6).toFixed(1) + '" y="' + (pt + 13) + '" fill="#0e0e10" font-size="11" font-weight="600">' + esc(sg.label.length > w / 7 ? sg.label.slice(0, Math.floor(w / 7) - 1) + "…" : sg.label) + "</text>" : ""); });
-        const my = c.segs && c.segs.length ? pt + 36 : pt + 10;
+        const my = c.bars ? H - pb - 2 : c.segs && c.segs.length ? pt + 36 : pt + 10;
         g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + my + '" y2="' + my + '" stroke="var(--line)"/>';
+        if (c.bars) { const mx = Math.max(1, ...c.bars.map((b) => b.n)); c.bars.forEach((b) => { const x0 = X(b.a), w = Math.max(2, X(b.b) - x0 - 1.5), bh = 4 + (my - pt - 6) * Math.sqrt(b.n / mx), e = b.bad ? Math.max(2, (bh * b.bad) / b.n) : 0; g += '<rect x="' + x0.toFixed(1) + '" y="' + (my - bh).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" fill="var(--good)" class="evb"/>' + (e ? '<rect x="' + x0.toFixed(1) + '" y="' + (my - e).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + e.toFixed(1) + '" rx="1" fill="var(--crit)"/>' : ""); }); }
         const many = (c.marks || []).length > W / 9;   // viele Punkte: kleiner, sonst verdecken sie sich
         (c.marks || []).forEach((m) => { g += '<circle cx="' + X(m.t).toFixed(1) + '" cy="' + my + '" r="' + (many ? 3 : 4.5) + '" fill="' + m.col + '" stroke="var(--card)" stroke-width="' + (many ? 0.5 : 2) + '"/>'; });
       } else {
@@ -3987,6 +4083,7 @@ function UI() {
           const m = (c.marks || []).reduce((a, x) => (Math.abs(X(x.t) - cx) < 14 && (!a || Math.abs(x.t - t) < Math.abs(a.t - t)) ? x : a), null);
           const sg = (c.segs || []).find((x) => t >= x.t0 && t <= x.t1);
           if (m) { tx = m.t; html = tsFull(m.t, span) + '<br><b>' + esc(m.label) + "</b>" + (m.sub ? "<br>" + esc(m.sub) : ""); }
+          else if (c.bars) { const b = c.bars.find((q) => t >= q.a && t < q.b); if (!b) return out(); tx = (b.a + b.b) / 2; html = tsFull(b.a, span) + " – " + hm(b.b) + "<br><b>" + nf(b.n) + "</b> <span>Client-Events</span><br><b>" + nf(b.bad) + "</b> <span>Fehler</span>"; }
           else if (sg) html = esc(sg.label) + "<br>" + tsFull(sg.t0, span) + " – " + tsFull(sg.t1, span);
           else return out();
         } else {
@@ -4710,22 +4807,23 @@ function UI() {
       (d.cli || []).forEach((e) => { if (ap && e.apId !== ap) return; if (u.cbad && e.tone !== "bad") return; all.push({ src: e, k: "c", t: e.t, label: e.label, sub: [e.cname, e.ap, e.ssid, e.tone === "bad" ? e.text : ""].filter(Boolean).join(" · "), col: e.tone === "bad" ? "var(--crit)" : /ROAM/i.test(e.type) ? "var(--acc)" : e.tone === "good" ? "var(--good)" : "#9c9c9c", bad: e.tone === "bad", go: e.mac ? { view: "client", id: e.mac, title: e.cname } : null }); });
       (d.air || []).forEach((e) => { if (ap && e.apId !== ap) return; all.push({ src: e, k: "f", t: e.t, label: airLab(e), sub: [e.ap, bandTxt(e.band), airWhat(e)].filter(Boolean).join(" · "), col: AIRK[e.kind][1] }); });
       const inT = all.filter((e) => e.t >= r.T0), inZ = inT.filter((e) => e.t >= r.t0 && e.t <= r.t1), cnt = (k) => inZ.filter((e) => e.k === k).length;
-      v.sub = (r.z ? "Ausschnitt" : spanTxt()) + " · " + nf(inZ.length) + " Ereignisse" + (apN ? " · " + apN : ""); $("dSub").textContent = v.sub;
+      const sm = ap ? null : evSum(d, r), ca = sm && sm.ca ? "≈ " : ""; evAsk(d, r);
+      v.sub = (r.z ? "Ausschnitt" : spanTxt()) + " · " + ca + nf(inZ.length + (sm ? sm.c - cnt("c") : 0)) + " Ereignisse" + (apN ? " · " + apN : ""); $("dSub").textContent = v.sub;
       let h = rangeBar(lastHourPresets());
-      h += '<div class="facts">' + fact("Alarme", nf(cnt("a"))) + fact("Geräte-Events", nf(cnt("d"))) + (d.airNone ? "" : fact("Funkänderungen", d.air == null ? "–" : nf(cnt("f")))) + fact("Client-Events", nf(cnt("c"))) + fact("davon Client-Fehler", '<span style="color:' + (inZ.some((e) => e.bad) ? "#ff8a8b" : "inherit") + '">' + nf(inZ.filter((e) => e.bad).length) + "</span>") + "</div>";
+      h += '<div class="facts">' + fact("Alarme", nf(cnt("a"))) + fact("Geräte-Events", nf(cnt("d"))) + (d.airNone ? "" : fact("Funkänderungen", d.air == null ? "–" : nf(cnt("f")))) + fact("Client-Events", sm ? ca + nf(sm.c) : nf(cnt("c"))) + fact("davon Client-Fehler", '<span style="color:' + ((sm ? sm.cb : inZ.some((e) => e.bad)) ? "#ff8a8b" : "inherit") + '">' + (sm ? ca + nf(sm.cb) : nf(inZ.filter((e) => e.bad).length)) + "</span>") + "</div>";
       // Filter
       const tog = (k) => "setUi('k','" + (K.includes(k) ? K.replace(k, "") : K + k) + "')";
       h += '<div class="chips" style="margin:2px 0 8px;align-items:center">' + KINDS.map((x) => chip('<span class="sq" style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + x[2] + '"></span> ' + x[1], K.includes(x[0]), tog(x[0]))).join("")
-        + chip("Nur Client-Fehler", !!u.cbad, "setUi('cbad'," + (u.cbad ? 0 : 1) + ")")
+        + chip("Nur Client-Fehler", !!u.cbad, "setUi('cbad'," + (u.cbad ? 0 : 1) + ")") + chip("Fehler nach Art ›", false, "go({view:'events',title:'Events',ui:{tab:'fail'}})")
         + '<select class="sel" onchange="setUi(\'ap\',this.value)"><option value="">Alle Geräte</option>' + d.devs.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ap ? " selected" : "") + ">" + esc(x.name) + "</option>").join("") + "</select></div>";
       if (d.cli == null && d.dev == null && d.alarms == null) return h + '<div class="card"><div class="empty">Ereignisse nicht verfügbar.</div></div>';
       // Spuren je Art
-      if (d.more && d.since > r.T0) h += '<div class="muted" style="font-size:12.5px;margin:-2px 0 8px">Central liefert höchstens 1.000 Events je Abfrage. Sie reichen hier zurück bis ' + dt(d.since) + ".</div>";
+      const en = evNote(d, r); if (en) h += en; else if (en == null) h += '<div class="muted" style="font-size:12.5px;margin:-2px 0 8px">Central liefert höchstens 1.000 Events je Abfrage. Sie reichen hier zurück bis ' + dt(d.since) + ".</div>";
       h += '<div class="card"><h2>Zeitleiste <span class="sub">jede Spur eine Art · Punkt antippen/halten zeigt Details · waagerecht ziehen = zoomen</span></h2>';
       KINDS.filter((x) => K.includes(x[0])).forEach((x) => {
-        const l = inT.filter((e) => e.k === x[0]);
-        h += '<div class="sec" style="margin-top:6px">' + x[1] + ' <span style="font-weight:500;text-transform:none;letter-spacing:0">· ' + nf(l.filter((e) => e.t >= r.t0 && e.t <= r.t1).length) + "</span></div>"
-          + (x[0] === "a" && d.alarms == null || x[0] === "d" && d.dev == null || x[0] === "c" && d.cli == null || x[0] === "f" && d.air == null ? '<div class="empty">' + (x[0] === "f" && d.airLate ? "Wird noch geladen. Aktualisieren zeigt die Spur." : "Nicht verfügbar.") + "</div>" : tsChart({ h: 44, t0: r.t0, t1: r.t1, zoom: 1, tl: true, segs: [], marks: l.map((e) => ({ t: e.t, col: e.col, label: e.label, sub: e.sub })) }));
+        const l = inT.filter((e) => e.k === x[0]), B = x[0] === "c" && (d.more || l.length > 60) ? evBars(d, r, l, u) : null;
+        h += '<div class="sec" style="margin-top:6px">' + x[1] + ' <span style="font-weight:500;text-transform:none;letter-spacing:0">· ' + (sm && x[0] === "c" ? ca + nf(u.cbad ? sm.cb : sm.c) : nf(l.filter((e) => e.t >= r.t0 && e.t <= r.t1).length)) + "</span></div>"
+          + (x[0] === "a" && d.alarms == null || x[0] === "d" && d.dev == null || x[0] === "c" && d.cli == null || x[0] === "f" && d.air == null ? '<div class="empty">' + (x[0] === "f" && d.airLate ? "Wird noch geladen. Aktualisieren zeigt die Spur." : "Nicht verfügbar.") + "</div>" : B ? tsChart({ h: 84, t0: r.t0, t1: r.t1, zoom: 1, tl: true, bars: B }) : tsChart({ h: 44, t0: r.t0, t1: r.t1, zoom: 1, tl: true, segs: [], marks: l.map((e) => ({ t: e.t, col: e.col, label: e.label, sub: e.sub })) }));
       });
       h += "</div>";
       // Liste
@@ -4830,7 +4928,7 @@ function UI() {
     [{ view: "clients", title: "Clients" }, "Clients", "Alle verbundenen Clients mit Signal, Band, SSID und Access Point, daneben die LAN-Clients. Suchen, filtern und sortieren geht direkt in der Liste."],
     [{ view: "client", id: "02005e100005", title: "Client", ui: { tab: "hist" } }, "Ein einzelner Client", "Der Verlauf eines Clients: an welchen Access Points er wann verbunden war und was dabei schiefging. Im Diagramm waagerecht ziehen zoomt in den Zeitraum."],
     [{ view: "clients", title: "Clients", ui: { tab: "off" } }, "Nicht verbunden", "Geräte, deren Verbindung fehlgeschlagen ist und die jetzt nicht verbunden sind, mit der vermuteten Ursache."],
-    [{ view: "timeline", title: "Ereignis-Zeitleiste" }, "Ereignis-Zeitleiste", "Alarme, Geräte- und Client-Events auf einer Zeitachse, in klein schon auf der Übersicht. So siehst du, was gleichzeitig passiert ist."],
+    [{ view: "timeline", title: "Ereignis-Zeitleiste" }, "Ereignis-Zeitleiste", "Alarme, Geräte- und Client-Events auf einer Zeitachse, erreichbar über die Kachel „Events“. So siehst du, was gleichzeitig passiert ist."],
     [{ view: "device", id: "DEMOAP0001", title: "Access Point", ui: { tab: "rf" } }, "Access Point", "Jeder Access Point zeigt seine Funkmodule mit der Kanalauslastung nach Ursache, seine SSIDs und Clients und seinen Zustand im Zeitverlauf."],
     [{ view: "rf", title: "Funk" }, "Funk", "Der Kanalplan der Site: welcher Access Point auf welchen Kanälen sendet und wie voll sie sind. Daneben die Auslastung im Verlauf und die automatischen Änderungen durch AirMatch."],
     [{ view: "device", id: "DEMOSW0001", title: "Switch", ui: { tab: "ports" } }, "Switch und Ports", "Switches zeigen jeden Port mit Status, VLAN, PoE und LLDP-Nachbar. Ein Port lässt sich für Details antippen."],
@@ -5433,6 +5531,7 @@ async function main() {
         } else if (ev.type === "find") {
           gQ = String(ev.q || ""); front = true; if (gQ.trim() || DEMO || !LEAN()) gLoad(); if (gQ.trim()) gMac(gQ); front = false;
           await js(`showHits(${JSON.stringify(gHits())})`);
+        } else if (ev.type === "evwin") { await js(`window.addEvw&&addEvw(${JSON.stringify(toUI(await evWin(Number(ev.a), Number(ev.b))))})`);
         } else if (ev.type === "authmore") { authMore(); authC.push = true;
         } else if (ev.type === "chgseen") { chgSeen();
         } else if (ev.type === "hit") {   // Treffer an einer anderen Site: erst wechseln, dann öffnen
@@ -5483,6 +5582,7 @@ async function main() {
     if (subC.push) { subC.push = false; await js(`window.setLic&&setLic(${JSON.stringify(toUI(subLast()))})`); } else if (calm && cache.t && fwC.key === fwKey() && !fwC.busy && !fwC.push && subDue()) subLoad().catch(() => null); if (fwC.push) { fwC.push = false; await js(`window.setFw&&setFw(${JSON.stringify(fwLast())})`); }
     else if (calm && cache.t && topoC.key === topoKey() && !topoC.push && fwDue()) fwLoad();
     if (airOv.push) { airOv.push = false; const t0 = Date.now() - 864e5; await js(`window.setAir&&setAir(${JSON.stringify(airTl(t0, 48))})`); }   // nach der Topologie, ebenfalls im Hintergrund
+    if (evnC.push.length) { const h = evnC.push.shift(), v = evnLast(h), t1 = Date.now(); if (v) await js(`window.setEvn&&setEvn(${h},${JSON.stringify(evnUi(h))},${JSON.stringify(toUI(v.dev))},${h === 24 ? JSON.stringify(evnTl(24, t1 - 864e5, t1, 48)) : null})`); } else if (calm && cache.t && evnC.want && topoC.key === topoKey()) { const h = evnC.want; evnC.want = 0; evnLoad(h); }
     if (topoC.again) { topoC.again = false; due = 0; } if (topoC.push) { topoC.push = false; const t = topoLast(); if (t) await js(`window.setChg&&setChg(${JSON.stringify(chgRun())})`); if (t) await js(`window.setTopo&&setTopo(${JSON.stringify(toUI(t))},${JSON.stringify(toUI(portLast()))})`); }
     else if (calm && cache.t && topoDue()) topoLoad().catch((e) => console.log("Topologie: " + e.message));   // läuft im Hintergrund, die Übersicht wartet nicht darauf
     if (open && Date.now() >= due && (!due || !cache.t || Date.now() - cache.t > 600e3 || !(await viewOpen()))) {
@@ -6376,7 +6476,6 @@ const I18N = {
     "Ports nicht verfügbar": "Ports not available",
     "Keine Geräte an dieser Site.": "No devices at this site.",
     "Willkommen im Central-Dashboard! Die Übersicht zeigt den Zustand einer Site auf einen Blick: Alarme, Topologie, Geräte, Insights, Zeitleiste und Clients. Jede Kachel und jede Karte lässt sich antippen.": "Welcome to the Central Dashboard! The overview shows the state of a site at a glance: alarms, topology, devices, insights, timeline and clients. Every tile and card can be tapped.",
-    "Alarme, Geräte- und Client-Events auf einer Zeitachse, in klein schon auf der Übersicht. So siehst du, was gleichzeitig passiert ist.": "Alarms, device and client events on one timeline, with a small version right on the overview, so you can see what happened at the same time.",
     "VLAN wählen …": "Choose VLAN …",
     "alle": "all",
     "VLAN unbekannt": "VLAN unknown",
@@ -6774,9 +6873,20 @@ const I18N = {
     "Testlizenz": "Trial",
     "Aktuelle": "Current",
     "Neue Abfrage fehlgeschlagen, gezeigt wird der letzte Stand.": "The latest query failed; showing the last known state.",
-    "Daten aus HPE GreenLake für den ganzen Arbeitsbereich, nicht nur für diese Site. Hinweise erscheinen auf der Übersicht, wenn Lizenzen in 90 Tagen ablaufen oder in den letzten 90 Tagen abgelaufen sind. Geprüft wird höchstens alle 6 Stunden.": "Data from HPE GreenLake for the entire workspace, not just this site. Notices appear on the overview when licenses expire within 90 days or expired in the last 90 days. Checked at most every 6 hours."
+    "Daten aus HPE GreenLake für den ganzen Arbeitsbereich, nicht nur für diese Site. Hinweise erscheinen auf der Übersicht, wenn Lizenzen in 90 Tagen ablaufen oder in den letzten 90 Tagen abgelaufen sind. Geprüft wird höchstens alle 6 Stunden.": "Data from HPE GreenLake for the entire workspace, not just this site. Notices appear on the overview when licenses expire within 90 days or expired in the last 90 days. Checked at most every 6 hours.",
+    "Fehler nach Art ›": "Errors by type ›",
+    "keine Fehler · 24 h": "no errors · 24 h",
+    "Alarme, Geräte- und Client-Events auf einer Zeitachse, erreichbar über die Kachel „Events“. So siehst du, was gleichzeitig passiert ist.": "Alarms, device and client events on one timeline, available from the “Events” tile, so you can see what happened at the same time.",
+    "Events dieses Ausschnitts werden geladen …": "Loading the events of this period …",
+    "Events dieses Ausschnitts nicht verfügbar.": "Events of this period not available.",
+    "In diesem Ausschnitt gibt es mehr als 1.000 Events. Die Liste zeigt die neuesten. Wähle einen kürzeren Zeitraum, um alle zu sehen.": "This period has more than 1,000 events. The list shows the newest. Select a shorter period to see all of them.",
+    "Die Balken zählen alle Client-Events. Die Liste zeigt die neuesten 1.000. Ziehe im Diagramm über einen Zeitraum, um dessen Events zu laden.": "The bars count all client events. The list shows the newest 1,000. Drag across a period in the chart to load its events.",
+    "Client-Events des ganzen Zeitraums werden gezählt …": "Counting client events for the whole period …"
   },
   rx: [
+    ["^mind\\. ([\\d.,]+) Fehler · 24 h$","","at least $1 errors · 24 h"],
+    ["^1 Fehler · 24 h$","","1 error · 24 h"],
+    ["^([\\d.,]+) Fehler · 24 h$","","$1 errors · 24 h"],
     ["^(.+): 1 Lizenz läuft in (\\d+) Tagen ab$","","$1: 1 license expires in $2 days"],
     ["^(.+): 1 Lizenz läuft in 1 Tag ab$","","$1: 1 license expires in 1 day"],
     ["^(.+): 1 Lizenz ist abgelaufen, zuletzt vor (\\d+) Tag(?:en)?$","","$1: 1 license expired $2 days ago"],

@@ -4,6 +4,17 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.25.1 – 2026-12-27
+
+- Timeline in large networks: client events appear as bars across the whole period, per hour or per 6 hours for 7 days, errors in red. Previously, 1,000 events often covered only a few minutes and collapsed into a single dot
+- Drag across a period in the chart and the dashboard loads its events
+- Device events are queried separately and no longer get lost among client events
+
+## 1.25.0 – 2026-12-27
+
+- New “Events” tile at the top of the overview: tap it to open the event timeline directly. It shows the events of the last 24 hours and the number of connection errors
+- The connection error analysis is available in the timeline under “Errors by type”
+
 ## 1.24.0 – 2026-12-27
 
 - Subscriptions: Settings → Administration shows licenses per type with usage and all subscriptions with their expiry date

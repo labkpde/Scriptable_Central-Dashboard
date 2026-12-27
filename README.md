@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.24.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.25.1 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -12,7 +12,7 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 
 ## Features
 
-- **Overview:** access points, switches, gateways, clients, connection errors, open alarms and channel utilization. Every tile can be tapped to open the details.
+- **Overview:** access points, switches, gateways, clients, events, open alarms and channel utilization. Every tile can be tapped to open the details.
 - **Search everything:** finds clients, access points, switches, gateways and sites across the whole account by name, MAC, IP, serial number, model or SSID.
 - **What has changed:** a bar shows what is different since your last visit to the site, such as new, missing or offline devices, firmware, restarts and uplinks.
 - **Topology:** network map of the site with both ports and the speed of every connection, uplink detection, zoom, search (from 13 devices) and a VLAN view. Third-party devices such as phones or printers are hidden and can be shown with a tap.
@@ -22,7 +22,7 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 - **Firmware:** installed version and the version recommended by Central with the reason, for one or all sites. For CX switches there is a link to HPE's AOS-CX Feature Navigator.
 - **Subscriptions:** licenses per type with usage and all subscriptions with their expiry date. A notice appears on the overview if licenses expire within 90 days.
 - **RF:** channel plan per band, channel utilization over time and AirMatch changes.
-- **Alarms, insights and events:** with details and an event timeline.
+- **Alarms, insights and events:** with details and an event timeline, one tap away via the "Events" tile. In large networks client events appear as bars, and dragging across a period loads its events.
 - **Applications:** the most used applications of the site or of a client.
 - **PDF report:** the status report contains key figures, topology as an indented tree, devices, firmware and clients to pass on. The security report adds the devices with security updates and the port authentication.
 - **Multiple tenants:** save several Central accounts with a name and switch with a tap.
@@ -35,6 +35,8 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 | ![Topology](images/topology-en.png) | ![Client](images/client-en.png) |
 
 ![Switch stack with three members](images/stack-en.png)
+
+![Event timeline](images/timeline-en.png)
 
 ![Port authentication per switch port](images/port-auth-en.png)
 
@@ -120,6 +122,7 @@ Central allows 10 API calls per second for the whole account. The dashboard spre
 - Firmware recommendations come from Central. It names the reason, but no individual vulnerabilities (CVE).
 - The subscriptions come from HPE GreenLake. The API client needs read permission for "Devices and Subscription Service" there. Without it, the dashboard only shows the expiry summary from Central.
 - For 5G bridges the dashboard shows status, IP address, events and firmware. HPE does not document an interface for signal strength or mobile carrier.
+- Central returns at most 1,000 events per query. If a selected period contains more, the timeline does not list all of them. The bars still count the whole period.
 - Links to other switches only count if Central recognizes the neighbor. Please check the uplink ports in the PDF report by hand as well.
 
 ## License

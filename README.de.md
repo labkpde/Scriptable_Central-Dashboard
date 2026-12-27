@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.24.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.25.1 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -12,7 +12,7 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 
 ## Funktionen
 
-- **Übersicht:** Access Points, Switches, Gateways, Clients, Verbindungsfehler, offene Alarme und Kanalauslastung. Jede Kachel lässt sich antippen und führt zu den Details.
+- **Übersicht:** Access Points, Switches, Gateways, Clients, Events, offene Alarme und Kanalauslastung. Jede Kachel lässt sich antippen und führt zu den Details.
 - **Suche über alles:** findet Clients, Access Points, Switches, Gateways und Sites des ganzen Kontos nach Name, MAC, IP, Seriennummer, Modell oder SSID.
 - **Was hat sich geändert:** Eine Leiste zeigt, was seit deinem letzten Besuch der Site anders ist, zum Beispiel neue, fehlende oder ausgefallene Geräte, Firmware, Neustarts und Uplinks.
 - **Topologie:** Netzkarte der Site mit beiden Ports und der Geschwindigkeit jeder Verbindung, Uplink-Erkennung, Zoom, Suche (ab 13 Geräten) und VLAN-Ansicht. Fremde Geräte wie Telefone oder Drucker sind ausgeblendet und lassen sich per Antippen einblenden.
@@ -22,7 +22,7 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 - **Firmware:** installierte und von Central empfohlene Version mit Grund, für eine oder alle Sites. Bei CX-Switches gibt es einen Link zum AOS-CX Feature Navigator von HPE.
 - **Subscriptions:** Lizenzen je Typ mit Auslastung und alle Abonnements mit Ablaufdatum. Laufen Lizenzen in den nächsten 90 Tagen ab, erscheint ein Hinweis auf der Übersicht.
 - **Funk:** Kanalplan je Band, Kanalauslastung im Verlauf und Änderungen durch AirMatch.
-- **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste.
+- **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste, direkt erreichbar über die Kachel „Events“. In großen Netzen erscheinen Client-Events als Balken, und Ziehen über einen Zeitraum lädt dessen Events nach.
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
 - **PDF-Bericht:** Der Zustandsbericht enthält Kennzahlen, Topologie als eingerückten Baum, Geräte, Firmware und Clients zum Weitergeben. Der Security-Bericht ergänzt die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.
 - **Mehrere Tenants:** mehrere Central-Konten mit Namen speichern und per Antippen wechseln.
@@ -35,6 +35,8 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 | ![Topologie](images/topology-de.png) | ![Client](images/client-de.png) |
 
 ![Switch-Stack mit drei Mitgliedern](images/stack-de.png)
+
+![Ereignis-Zeitleiste](images/timeline-de.png)
 
 ![Port-Authentifizierung je Switch-Port](images/port-auth-de.png)
 
@@ -120,6 +122,7 @@ Central erlaubt 10 API-Aufrufe pro Sekunde für das ganze Konto. Das Dashboard v
 - Die Firmware-Empfehlungen kommen von Central. Es nennt den Grund, aber keine einzelnen Schwachstellen (CVE).
 - Die Subscriptions kommen aus HPE GreenLake. Der API-Client braucht dort das Leserecht für „Devices and Subscription Service“. Ohne dieses Recht zeigt das Dashboard nur die Ablaufübersicht aus Central.
 - Bei 5G Bridges zeigt das Dashboard Status, IP-Adresse, Events und Firmware. Eine Schnittstelle für Signalstärke oder Mobilfunkbetreiber beschreibt HPE nicht.
+- Central liefert höchstens 1.000 Events je Abfrage. Enthält ein gewählter Zeitraum mehr, listet die Zeitleiste nicht alle auf. Die Balken zählen trotzdem den ganzen Zeitraum.
 - Verbindungen zu anderen Switches zählen nur, wenn Central die Gegenstelle erkennt. Bitte prüfe die Uplink-Ports im PDF-Bericht zusätzlich von Hand.
 
 ## Lizenz
