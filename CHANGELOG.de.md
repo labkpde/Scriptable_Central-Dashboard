@@ -4,6 +4,15 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.21.2 – 2026-12-27
+
+- Suche: Antippen der Lupe fährt das Suchfeld direkt auf der Übersicht aus, ohne neue Seite. Die Treffer erscheinen darunter, Tippen daneben schließt die Suche
+
+## 1.21.1 – 2026-12-27
+
+- Der Tenant-Name steht jetzt immer oben unter dem Site-Namen, auf iPhone und iPad in jeder Ausrichtung
+- Die Suche sitzt oben hinter einer Lupe
+
 ## 1.21.0 – 2026-12-27
 
 - PDF-Bericht: Beim Erstellen wählst du zwischen Zustandsbericht und Security-Bericht. Der Security-Bericht enthält alles aus dem Zustandsbericht, dazu die Geräte mit Sicherheits-Updates und die Port-Authentifizierung

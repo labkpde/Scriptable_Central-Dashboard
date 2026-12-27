@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.21.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.21.2 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 

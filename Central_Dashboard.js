@@ -25,9 +25,15 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.21.0";
+const VERSION = "1.21.2";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.21.2", date: "2026-12-27",
+    de: ["Suche: Antippen der Lupe fährt das Suchfeld direkt auf der Übersicht aus, ohne neue Seite. Die Treffer erscheinen darunter, Tippen daneben schließt die Suche"],
+    en: ["Search: tapping the magnifying glass slides out the search field right on the overview, without a new page. The results appear below it, tapping outside closes the search"] },
+  { v: "1.21.1", date: "2026-12-27",
+    de: ["Der Tenant-Name steht jetzt immer oben unter dem Site-Namen, auf iPhone und iPad in jeder Ausrichtung", "Die Suche sitzt oben hinter einer Lupe"],
+    en: ["The tenant name is now always shown at the top below the site name, on iPhone and iPad in every orientation", "The search is now behind a magnifying glass at the top"] },
   { v: "1.21.0", date: "2026-12-27",
     de: ["PDF-Bericht: Beim Erstellen wählst du zwischen Zustandsbericht und Security-Bericht. Der Security-Bericht enthält alles aus dem Zustandsbericht, dazu die Geräte mit Sicherheits-Updates und die Port-Authentifizierung", "PDF-Bericht: neues Kapitel „Firmware“ mit installierter und empfohlener Version samt Grund, in beiden Berichten", "Knopf „Topologie“ oben neben „Suchen“"],
     en: ["PDF report: when creating it you choose between a status report and a security report. The security report contains everything from the status report plus the devices with security updates and the port authentication", "PDF report: new chapter “Firmware” with installed and recommended version and the reason, in both reports", "“Topology” button at the top next to “Search”"] },
@@ -1443,7 +1449,6 @@ async function openView(v) {
   const span = v.span || "1d";
   switch (v.view) {
     case "clients": return viewClients();
-    case "search": gIdx.t = 0; gLoad(); return {};
     case "changes": return viewChanges();
     case "auth": return viewAuth();
     case "client": return viewClient(v.id, span);
@@ -2752,15 +2757,15 @@ header .sp{flex:1}
 .tsr{display:flex;gap:8px;align-items:center;margin-bottom:8px}.tsr .search{flex:1;max-width:460px;min-width:0}.tsn{font-size:13px;margin:-2px 0 8px}
 .tsl{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:10px;max-height:340px;overflow-y:auto}.tsl .item:last-child{border-bottom:0}
 .tn.hit{border:2px solid var(--acc);box-shadow:0 0 0 3px var(--acc)}.tn.nohit{opacity:.35}.tn.nohit.sel,.tn.nohit.on{opacity:1}
-.btn.gsb .txt{color:var(--t2);font-weight:500;padding-right:34px}
+#overview header .btn.gsb .txt{display:none}
 #gRes{display:flex;flex-direction:column;gap:12px}.item .tm.gs{max-width:38%;overflow:hidden;text-overflow:ellipsis}.item .tm.gs.ot{color:var(--acc);font-weight:600}
 .chgbar{display:none;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:4px 6px 4px 14px;font-size:13.5px;flex:none}.chgbar .cgo{flex:1;min-width:0;display:flex;align-items:center;gap:4px 16px;min-height:36px;flex-wrap:wrap}.chgbar b{font-weight:600}.cgl{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--t2);min-width:0}.cgi{white-space:nowrap}.cgi .dot{margin-right:5px}.chgbar .chip{min-width:40px;background:none}
-@media (max-width:600px){#overview header .btn.gsb{order:4;flex:1 1 100%;justify-content:flex-start}.btn.gsb .txt{display:inline}.chgbar .cgo{padding:5px 0}}
+@media (max-width:600px){#overview header>div:first-child{flex:0 0 calc(100% - 48px)!important}#overview header .btn.gsb{order:0;width:40px}.chgbar .cgo{padding:5px 0}}
 .mstk{display:flex;flex-direction:column;gap:4px;margin:5px 0 2px}.mstk>div{display:flex;align-items:center;gap:6px}.mstk .mface{flex:1;min-width:0;margin:0}.mstk em{font-style:normal;font-size:11px;font-weight:600;color:var(--t2);width:9px;text-align:center;flex:none}.mstk small{font-size:11.5px;color:var(--t2);padding-left:15px}
 .sbd{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;line-height:1;color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:2px 6px;margin-right:6px;vertical-align:1px;white-space:nowrap}td .sbd{margin:0 0 0 8px}.sbd svg{width:10px;height:10px;fill:currentColor}
-#overview header>div:first-child{flex:0 1 auto}#overview header .org{flex:0 999 auto;min-width:0}
+#overview header>div:first-child{flex:0 1 auto}#overview header>div:first-child{flex-wrap:wrap;gap:1px 10px!important}#overview header #org{display:-webkit-box;flex:1 1 100%;min-width:0;font-size:13px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical}#overview header #org:empty{display:none}
 @media (min-width:601px){#overview header h1{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.12;padding-bottom:2px;overflow-wrap:break-word;font-size:22px}#overview header>div:first-child{flex-wrap:wrap;gap:1px 10px!important}}
-@media (min-width:601px) and (max-width:1000px){#overview header h1{font-size:19px}#overview header .txt,#overview header .org{display:none}#overview header .btn{padding:0 13px;min-height:44px}}
+@media (min-width:601px) and (max-width:1000px){#overview header h1{font-size:19px}#overview header .txt{display:none}#overview header .btn{padding:0 13px;min-height:44px}}
 .mface i.tap,.asw{font-style:normal;font-weight:700;color:#0a0a0b}.acd .mface{padding:6px}.acd .mface i{height:19px;font-size:10px;line-height:1}.acd .mstk em{font-size:12px}
 .mface i.ax,.asw.ax{background:var(--ax)}.mface i.am,.asw.am{background:var(--am)}.mface i.ab,.asw.ab{background:linear-gradient(135deg,var(--ax) 0 50%,var(--am) 50% 100%)}.mface i.aw,.asw.aw{background:var(--b6)}
 .mface i.an,.asw.an{background:none;border:1px solid #55555b}.mface i.an.act,.asw.an.act{border:2px solid var(--warn)}.mface i.au,.asw.au{background:#3a3a40;color:#c9c9ce}.mface i.ak,.asw.ak{background:#6e6e74}
@@ -2780,9 +2785,15 @@ header .sp{flex:1}
 .mface i.as,.asw.as,.rj>b.as{background:#55555c;color:#e6e6ea}
 .dvr{container-type:inline-size}.dvr .mface{--p:min(17px,calc((100cqw - var(--g))/var(--c)));width:max-content;max-width:100%;box-sizing:border-box}.dvr .mstk .mface{flex:0 0 auto}.dvr .mface>div>div{flex:none!important}.dvr .mface span{flex:none;width:var(--p)}.dvr .mface i,.dvr .mface.big i{height:var(--p);border-radius:2.5px}.dvr .mface svg,.dvr .mface.big svg{width:78%;height:78%}
 .fwo{color:var(--acc);display:inline-block}.fwo.bad{color:var(--warn)}.fwl .item{gap:10px}.fwn .item .dd{white-space:normal;overflow:visible}.fwn{margin-top:12px}.fsub.tap{color:var(--acc);cursor:pointer}.fwa{color:var(--t2);flex:none;align-self:center;font-size:13px;width:12px;text-align:center}.fwr{color:var(--t1);font-weight:600}.fwd{margin:0 0 6px 20px;padding-left:10px;border-left:2px solid var(--line)}.fsub.bad{color:var(--warn)}.fwl .item .dd{white-space:normal;overflow:visible;overflow-wrap:anywhere}
-@media (max-width:1240px){#overview header .btn:not(.gsb) .txt,#overview header .org{display:none}}
+@media (max-width:1180px){#overview header .btn:not(.gsb) .txt{display:none}}
 @media (min-width:601px) and (max-width:1000px){#overview header{gap:8px}#overview header .stamp{font-size:12px;max-width:140px;white-space:normal}}
 @media (max-width:600px){#overview header .stamp{flex:1 1 0;min-width:0;white-space:normal}}
+.gback{display:none;position:fixed;inset:0;z-index:2}
+.gbox{display:none;position:fixed;z-index:4;align-items:center;overflow:hidden;background:var(--ctl);border-radius:12px;transition:width .22s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 0 1.5px var(--acc),0 8px 24px var(--shd)}.gbox:not(.in){box-shadow:none}
+.gbox svg{width:20px;height:20px;flex:none;margin:0 2px 0 12px;color:var(--t2)}.gbox input.search{flex:1;min-width:0;width:auto;background:none;padding:0 8px;min-height:0;height:100%;outline:none;box-shadow:none;border-radius:0}.gbox button{flex:none;width:44px;height:100%;border:0;background:none;color:var(--t2);font:600 15px -apple-system,system-ui}
+.gpan{display:none;position:fixed;z-index:3;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 14px 40px var(--shd)}
+.gpan .card h2{flex-wrap:nowrap;white-space:nowrap}.gpan .card h2 .sub{flex:none!important;width:auto;margin-left:auto}.gpan .card{background:none;padding:0;border-radius:0}.gpan .loading{padding:14px 0}
+@media (prefers-reduced-motion:reduce){.gbox{transition:none}}
 .favs{display:none;gap:7px;overflow-x:auto;flex:none;scrollbar-width:none;-webkit-overflow-scrolling:touch}.favs::-webkit-scrollbar{display:none}
 .favs .fv{flex:none;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:7px 12px 7px 10px;max-width:280px;min-width:0}
 .favs .fv .st{color:#d4a017;font-size:13px;line-height:1}.favs .fv b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.favs .fv small{display:block;font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3467,22 +3478,37 @@ function UI() {
   const gap = (l, step) => { const o = []; l.forEach((p, i) => { if (i && p[0] - l[i - 1][0] > step * 2.5) o.push([l[i - 1][0] + step, null]); o.push(p); }); return o; };   // Lücken bleiben Lücken
   // ---------- Suche über alle Sites ----------
   const GK = { site: "Sites", ap: "Access Points", switch: "Switches", gateway: "Gateways", client: "Clients" };
-  // Feld sofort zeigen und im selben Antippen den Cursor setzen, sonst öffnet iOS die Tastatur nicht
-  window.openSearch = () => { const v = { view: "search", title: "Suche", rid: ++rid, ui: {}, data: {}, lspan: TR.span }; stack.push(v); $("detail").classList.add("in"); renderTop(); const i = $("gQ"); if (i) i.focus(); send("find", { q: "" }); };
-  window.gType = (q, now) => { const v = topV(); v.ui.q = q; v.ui.more = ""; $("gX").style.display = q ? "" : "none"; clearTimeout(window._gt); if (!q.trim()) { v.hits = null; gDraw(); return; } window._gt = setTimeout(() => send("find", { q }), now ? 0 : 200); };
-  window.gClear = () => { const i = $("gQ"); i.value = ""; gType(""); i.focus(); };
-  window.showHits = (r) => { const v = stack.find((x) => x.view === "search"); if (!v) return; v.info = r; if ((v.ui.q || "") === r.q) v.hits = r.q.trim() ? r : null; if (v === topV()) gDraw(); };
-  window.gMore = (k) => { topV().ui.more = k; gDraw(); };
+  // Feld und Treffer liegen über der Übersicht, Detailseiten schieben sich darüber: „Zurück“ führt wieder zu den Treffern
+  const GS = { ui: {}, hits: null, info: null, open: false };
+  function gPlace() {   // rechte Kante = Lupe, nach links so breit wie möglich, höchstens 460 px; die Treffer enden über der Tastatur
+    const b = document.querySelector("#overview .gsb").getBoundingClientRect(), x = $("gBox"), p = $("gPan"), vv = window.visualViewport, m = innerWidth <= 600 ? 12 : 18, r = innerWidth - b.right, w = Math.min(460, b.right - m);
+    x.style.top = b.top + "px"; x.style.right = p.style.right = r + "px"; x.style.height = b.height + "px"; x.style.width = (GS.open ? w : b.width) + "px";
+    p.style.top = b.bottom + 8 + "px"; p.style.width = w + "px"; p.style.maxHeight = Math.max(140, (vv ? vv.height + vv.offsetTop : innerHeight) - b.bottom - 20) + "px";
+  }
+  // Der Cursor muss im selben Antippen ins Feld, sonst öffnet iOS die Tastatur nicht
+  window.openSearch = () => {
+    if (GS.open) return $("gQ").focus();
+    const x = $("gBox"); GS.ui = {}; GS.hits = null; $("gQ").value = ""; clearTimeout(GS.t); gPlace(); x.style.display = "flex"; $("gBack").style.display = "block"; x.getBoundingClientRect();
+    GS.open = true; x.classList.add("in"); gPlace(); $("gQ").focus({ preventScroll: true }); gDraw(); send("find", { q: "" });
+  };
+  window.closeSearch = () => {
+    if (!GS.open) return; GS.open = false; clearTimeout(window._gt); $("gQ").blur(); $("gBack").style.display = "none"; $("gBox").classList.remove("in"); gPlace(); gDraw();
+    GS.t = setTimeout(() => { if (!GS.open) $("gBox").style.display = "none"; }, 240);
+  };
+  ["resize", "scroll"].forEach((e) => { if (window.visualViewport) visualViewport.addEventListener(e, () => { if (GS.open) gPlace(); }); }); addEventListener("resize", () => { if (GS.open) gPlace(); });
+  window.gType = (q, now) => { GS.ui.q = q; GS.ui.more = ""; clearTimeout(window._gt); if (!q.trim()) { GS.hits = null; gDraw(); return; } if (!GS.hits) gDraw(); window._gt = setTimeout(() => send("find", { q }), now ? 0 : 200); };
+  window.gClear = () => { const i = $("gQ"); if (!i.value) return closeSearch(); i.value = ""; gType(""); i.focus(); };   // ✕: erst leeren, dann schließen
+  window.showHits = (r) => { GS.info = r; if (!GS.open) return; if ((GS.ui.q || "") === r.q) GS.hits = r.q.trim() ? r : null; gDraw(); };
+  window.gMore = (k) => { GS.ui.more = k; gDraw(); };
   window.gOpen = (i) => {
-    const h = topV().hits.hits[i], view = h.k === "client" ? "client" : "device", o = { view, id: h.id, title: h.name }; if ($("gQ")) $("gQ").blur();
+    const h = GS.hits.hits[i], view = h.k === "client" ? "client" : "device", o = { view, id: h.id, title: h.name }; $("gQ").blur(); if (h.k === "site" || !h.cur) closeSearch();
     if (h.k === "site") return send("setsite", { id: h.id });
     if (h.cur) return go(o); send("hit", Object.assign({ sid: h.sid }, { v: o }));
   };
-  window.gEnter = () => { const h = topV().hits; if (h && h.hits.length === 1) gOpen(0); else $("gQ").blur(); };
+  window.gEnter = () => { const h = GS.hits; if (h && h.hits.length === 1) gOpen(0); else $("gQ").blur(); };
   function gDraw() {
-    const b = $("gRes"); if (!b) return; const v = topV(), r = v.hits, inf = v.info; let h = "";
-    $("dSub").textContent = v.sub = inf && inf.ready && inf.sites > 1 ? "über alle " + inf.sites + " Sites" : "";
-    if (!r) { b.innerHTML = (v.ui.q || "").trim() ? '<div class="loading">Wird gesucht …</div>' : '<div class="note">Findet Clients, Access Points, Switches, Gateways und Sites dieses Kontos: nach Name, MAC, IP, Seriennummer, Modell oder SSID.</div>'; return; }
+    const b = $("gRes"), v = GS, r = v.hits; let h = ""; $("gPan").style.display = v.open && (v.ui.q || "").trim() ? "block" : "none"; if (!v.open) return;
+    if (!r) { b.innerHTML = (v.ui.q || "").trim() ? '<div class="loading">Wird gesucht …</div>' : ""; return; }
     if (!r.ready && !r.fail) h += '<div class="note">Bisher nur an dieser Site gesucht, die übrigen Sites werden geladen …</div>';
     if (r.part) h += '<div class="note"><span class="dot w"></span> <span>Nicht vollständig geladen:</span> ' + esc(r.part) + "</div>";
     if (!r.hits.length) h += r.ready || r.fail ? '<div class="card"><div class="empty">Nichts gefunden.</div></div>' : "";
@@ -3494,6 +3520,7 @@ function UI() {
         + (l.length > MAX ? '<div class="item tap" onclick="gMore(\'' + k + '\')"><span class="link">Weitere zeigen</span></div>' : n > l.length ? '<div class="note">Nur die ersten ' + l.length + " Treffer. Ein genauerer Suchtext hilft.</div>" : "") + "</div>";
     });
     if (r.hits.some((x) => !x.cur && x.k !== "site")) h += '<div class="note">Blau = andere Site. Antippen wechselt das Dashboard dorthin und öffnet den Treffer.</div>';
+    if (r.ready && r.sites > 1) h += '<div class="note">über alle ' + r.sites + " Sites</div>";
     b.innerHTML = h;
   }
   // ---------- Was hat sich geändert ----------
@@ -4033,10 +4060,6 @@ function UI() {
       }).join("");
       if (d.more && !u.sw) h += '<div class="chips"><button class="chip" onclick="send(\'authmore\')">' + (d.busy ? "Wird geladen …" : "Weitere Switches laden (" + d.more + ")") + "</button></div>";
       return h + '<div class="legend aleg"><span>' + swat("b") + "802.1X und MAC-Auth</span><span>" + swat("x") + "802.1X</span><span>" + swat("m") + "MAC-Auth</span><span>" + swat("n") + '<span>ohne, inaktiv</span></span><span><i class="asw an act"></i>ohne, aktiv</span><span>' + swat("k") + "<span>Uplink oder Switch-Link</span></span>" + (n.s ? "<span>" + swat("s") + "Stack-Verbindung</span>" : "") + (n.p ? "<span>" + swat("p") + "<span>vorbereitet, nicht eingeschaltet</span></span>" : "") + (n.u ? "<span>" + swat("u") + "nicht sicher bekannt</span>" : "") + (big ? '<span><i class="fled g"></i>Link aktiv</span>' : '<span class="muted">Switch antippen = große Ansicht</span>') + '<span class="muted">Port antippen = Details</span></div>';
-    },
-    search(d, v) {
-      v.after = () => { $("gX").style.display = v.ui.q ? "" : "none"; gDraw(); };
-      return '<div class="tsr"><input class="search" id="gQ" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Name, MAC, IP, Seriennummer …" value="' + esc(v.ui.q || "") + '" oninput="gType(this.value)" onkeydown="if(event.key===\'Enter\')gEnter()"><button class="chip" id="gX" onclick="gClear()" aria-label="Suche leeren">✕</button></div><div id="gRes"></div>';
     },
     changes(d, v) {
       v.sub = d.t ? "seit " + cWhen(d.t) : ""; $("dSub").textContent = v.sub; if (!d.list.length) return '<div class="card"><div class="empty">Keine Änderungen seit dem letzten Besuch.</div></div>';
@@ -4726,8 +4749,7 @@ function buildHtml() {
 <style>${CSS}</style></head><body class="${[ANON ? "anon" : "", DEMO ? "demo" : ""].join(" ")}">
 <div class="page" id="overview">
   <header>
-    <div style="min-width:0;display:flex;align-items:center;gap:10px"><h1 id="site">${CONFIG.TITLE}</h1><span class="anonBadge" onclick="openSettings()">ANONYM</span><span class="demoBadge" onclick="startTour()">DEMO · ▶ Tour</span></div>
-    <div class="org" id="org"></div><div class="sp"></div>
+    <div style="min-width:0;display:flex;align-items:center;gap:10px"><h1 id="site">${CONFIG.TITLE}</h1><span class="anonBadge" onclick="openSettings()">ANONYM</span><span class="demoBadge" onclick="startTour()">DEMO · ▶ Tour</span><div class="org" id="org"></div></div><div class="sp"></div>
     <div class="stamp num" id="stamp"></div>
     <button class="btn gsb" onclick="openSearch()" aria-label="Suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span class="txt">Suchen …</span></button>
     <button class="btn" onclick="go({view:'topology',title:'Topologie'})" aria-label="Topologie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/></svg><span class="txt">Topologie</span></button>
@@ -4754,6 +4776,9 @@ function buildHtml() {
     </div>
   </div>
 </div>
+<div class="gback" id="gBack" onclick="closeSearch()"></div>
+<div class="gbox" id="gBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input class="search" id="gQ" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Name, MAC, IP, Seriennummer …" oninput="gType(this.value)" onkeydown="if(event.key==='Enter')gEnter();else if(event.key==='Escape')closeSearch()"><button onclick="gClear()" aria-label="Suche schließen">✕</button></div>
+<div class="gpan" id="gPan"><div id="gRes"></div></div>
 <div class="page" id="detail">
   <header>
     <button class="btn back" id="dBack" onclick="back()">${back}Übersicht</button>
@@ -6522,7 +6547,8 @@ const I18N = {
     "Gerät mit empfohlenem Sicherheits-Update": "device with a recommended security update",
     "Geräte mit empfohlenem Sicherheits-Update": "devices with a recommended security update",
     "Gerät mit fehlgeschlagenem Firmware-Update": "device with a failed firmware update",
-    "Geräte mit fehlgeschlagenem Firmware-Update": "devices with a failed firmware update"
+    "Geräte mit fehlgeschlagenem Firmware-Update": "devices with a failed firmware update",
+    "Suche schließen": "Close search"
   },
   rx: [
     ["^1 Firmware-Update$","","1 firmware update"],

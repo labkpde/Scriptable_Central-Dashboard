@@ -4,6 +4,15 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.21.2 – 2026-12-27
+
+- Search: tapping the magnifying glass slides out the search field right on the overview, without a new page. The results appear below it, tapping outside closes the search
+
+## 1.21.1 – 2026-12-27
+
+- The tenant name is now always shown at the top below the site name, on iPhone and iPad in every orientation
+- The search is now behind a magnifying glass at the top
+
 ## 1.21.0 – 2026-12-27
 
 - PDF report: when creating it you choose between a status report and a security report. The security report contains everything from the status report plus the devices with security updates and the port authentication
