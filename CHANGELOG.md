@@ -4,6 +4,24 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.28.0 – 2026-12-28
+
+- Known topics: comments and review dates are now also stored in iCloud (Scriptable folder “Central Dashboard”), so iPad and iPhone share the same answers
+- Existing answers are taken over. The latest answer per topic applies; without iCloud everything stays on the device
+
+## 1.27.0 – 2026-12-28
+
+- Security report: before creating it, the dashboard asks which topics are already known. Known topics get a comment and a review date
+- Until the review, the comment appears with the topic in every new report without asking again. You are asked again from the review date on or when a topic grows, e.g. more affected devices
+- Reports list open points first and known ones below. Recommended security updates are split by model
+- Settings > Known topics: change or delete comments and review dates
+
+## 1.26.0 – 2026-12-27
+
+- Client alarms: “Find possibly affected clients” in the details lists who had matching events shortly before and during the alarm, e.g. roaming on the named SSID
+- Central itself only gives the number of affected clients, so the list narrows it down but is not definitive
+- Timeline: short periods ending now always show their own events
+
 ## 1.25.1 – 2026-12-27
 
 - Timeline in large networks: client events appear as bars across the whole period, per hour or per 6 hours for 7 days, errors in red. Previously, 1,000 events often covered only a few minutes and collapsed into a single dot

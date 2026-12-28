@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.25.1 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.28.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -22,9 +22,10 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 - **Firmware:** installierte und von Central empfohlene Version mit Grund, für eine oder alle Sites. Bei CX-Switches gibt es einen Link zum AOS-CX Feature Navigator von HPE.
 - **Subscriptions:** Lizenzen je Typ mit Auslastung und alle Abonnements mit Ablaufdatum. Laufen Lizenzen in den nächsten 90 Tagen ab, erscheint ein Hinweis auf der Übersicht.
 - **Funk:** Kanalplan je Band, Kanalauslastung im Verlauf und Änderungen durch AirMatch.
-- **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste, direkt erreichbar über die Kachel „Events“. In großen Netzen erscheinen Client-Events als Balken, und Ziehen über einen Zeitraum lädt dessen Events nach.
+- **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste, direkt erreichbar über die Kachel „Events“. In großen Netzen erscheinen Client-Events als Balken, und Ziehen über einen Zeitraum lädt dessen Events nach. Bei Client-Alarmen sucht das Dashboard auf Wunsch mögliche betroffene Clients.
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
 - **PDF-Bericht:** Der Zustandsbericht enthält Kennzahlen, Topologie als eingerückten Baum, Geräte, Firmware und Clients zum Weitergeben. Der Security-Bericht ergänzt die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.
+- **Bekannte Themen:** Vor dem Security-Bericht fragt das Dashboard, welche Themen schon bekannt sind. Sie bekommen einen Kommentar und ein Review-Datum und stehen bis dahin mit Kommentar in jedem Bericht. iPad und iPhone teilen sich die Antworten über iCloud.
 - **Mehrere Tenants:** mehrere Central-Konten mit Namen speichern und per Antippen wechseln.
 - **Widget:** zeigt die Site-Übersicht. Mit dem Widget-Parameter `sites` (oder `ampel`) zeigt es stattdessen eine Ampel über alle Sites.
 - **Demo-Modus mit geführter Tour:** läuft mit erfundenen Testdaten, ganz ohne Central-Zugang.
@@ -41,6 +42,8 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 ![Port-Authentifizierung je Switch-Port](images/port-auth-de.png)
 
 ![Firmware-Überblick](images/firmware-de.png)
+
+![Themen vor dem Security-Bericht](images/known-topics-de.png)
 
 ![Subscriptions](images/subscriptions-de.png)
 
@@ -108,7 +111,9 @@ Den Inhalt des Skripts in Scriptable durch die neue Fassung von `Central_Dashboa
 ## Datenschutz
 
 - Das Dashboard fragt die Central-API und für die Subscriptions die API von HPE GreenLake nur lesend (GET) ab. Die einzige POST-Anfrage ist die OAuth-Anmeldung bei HPE.
-- Das Skript sendet Daten nur an HPE. Es gibt keinen eigenen Server. Was du selbst weitergibst, zum Beispiel einen PDF-Bericht, liegt bei dir.
+- Das Skript sendet Daten nur an HPE. Es gibt keinen eigenen Server.
+- Kommentare und Review-Daten zu bekannten Themen liegen im Scriptable-Ordner deines iCloud Drive (Unterordner „Central Dashboard“), mit Gerätenamen und Seriennummern im Klartext, auch im anonymen Modus. Ohne iCloud bleiben sie auf dem Gerät.
+- Was du selbst weitergibst, zum Beispiel einen PDF-Bericht, liegt bei dir.
 
 ## API-Aufrufe
 
@@ -122,6 +127,7 @@ Central erlaubt 10 API-Aufrufe pro Sekunde für das ganze Konto. Das Dashboard v
 - Die Firmware-Empfehlungen kommen von Central. Es nennt den Grund, aber keine einzelnen Schwachstellen (CVE).
 - Die Subscriptions kommen aus HPE GreenLake. Der API-Client braucht dort das Leserecht für „Devices and Subscription Service“. Ohne dieses Recht zeigt das Dashboard nur die Ablaufübersicht aus Central.
 - Bei 5G Bridges zeigt das Dashboard Status, IP-Adresse, Events und Firmware. Eine Schnittstelle für Signalstärke oder Mobilfunkbetreiber beschreibt HPE nicht.
+- Zu einem Client-Alarm nennt Central nur die Anzahl der Betroffenen. Die Suche nach möglichen betroffenen Clients ist deshalb eine Eingrenzung.
 - Central liefert höchstens 1.000 Events je Abfrage. Enthält ein gewählter Zeitraum mehr, listet die Zeitleiste nicht alle auf. Die Balken zählen trotzdem den ganzen Zeitraum.
 - Verbindungen zu anderen Switches zählen nur, wenn Central die Gegenstelle erkennt. Bitte prüfe die Uplink-Ports im PDF-Bericht zusätzlich von Hand.
 

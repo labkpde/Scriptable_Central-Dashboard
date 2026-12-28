@@ -4,6 +4,24 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.28.0 – 2026-12-28
+
+- Bekannte Themen: Kommentare und Review-Daten liegen jetzt auch in iCloud (Scriptable-Ordner „Central Dashboard“). iPad und iPhone nutzen so dieselben Antworten
+- Vorhandene Antworten werden übernommen. Je Thema gilt die neueste Antwort, ohne iCloud bleibt alles auf dem Gerät
+
+## 1.27.0 – 2026-12-28
+
+- Security-Bericht: Vor dem Erstellen fragt das Dashboard, welche Themen schon bekannt sind. Bekannte Themen bekommen einen Kommentar und ein Review-Datum
+- Bis zum Review steht der Kommentar in jedem neuen Bericht beim Thema, ohne neue Frage. Gefragt wird wieder ab dem Review-Datum oder wenn ein Thema größer wird, z. B. durch weitere betroffene Geräte
+- Berichte nennen offene Punkte zuerst und bekannte darunter. Empfohlene Sicherheits-Updates sind nach Modell getrennt
+- Einstellungen > Bekannte Themen: Kommentare und Review-Daten ändern oder löschen
+
+## 1.26.0 – 2026-12-27
+
+- Alarme zu Clients: „Mögliche betroffene Clients suchen“ listet in den Details, wer kurz vor und während des Alarms passende Events hatte, z. B. Roaming in der genannten SSID
+- Central selbst nennt nur die Anzahl der Betroffenen. Die Liste ist deshalb eine Eingrenzung
+- Zeitleiste: Kurze Ausschnitte bis jetzt zeigen immer ihre eigenen Events
+
 ## 1.25.1 – 2026-12-27
 
 - Zeitleiste in großen Netzen: Client-Events erscheinen als Balken über den ganzen Zeitraum, je Stunde bzw. bei 7 Tagen je 6 Stunden, Fehler in Rot. Bisher reichten 1.000 Events oft nur für wenige Minuten und fielen auf einen Punkt zusammen

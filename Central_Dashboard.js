@@ -25,9 +25,18 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.25.1";
+const VERSION = "1.28.0";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.28.0", date: "2026-12-28",
+    de: ["Bekannte Themen: Kommentare und Review-Daten liegen jetzt auch in iCloud (Scriptable-Ordner „Central Dashboard“). iPad und iPhone nutzen so dieselben Antworten", "Vorhandene Antworten werden übernommen. Je Thema gilt die neueste Antwort, ohne iCloud bleibt alles auf dem Gerät"],
+    en: ["Known topics: comments and review dates are now also stored in iCloud (Scriptable folder “Central Dashboard”), so iPad and iPhone share the same answers", "Existing answers are taken over. The latest answer per topic applies; without iCloud everything stays on the device"] },
+  { v: "1.27.0", date: "2026-12-28",
+    de: ["Security-Bericht: Vor dem Erstellen fragt das Dashboard, welche Themen schon bekannt sind. Bekannte Themen bekommen einen Kommentar und ein Review-Datum", "Bis zum Review steht der Kommentar in jedem neuen Bericht beim Thema, ohne neue Frage. Gefragt wird wieder ab dem Review-Datum oder wenn ein Thema größer wird, z. B. durch weitere betroffene Geräte", "Berichte nennen offene Punkte zuerst und bekannte darunter. Empfohlene Sicherheits-Updates sind nach Modell getrennt", "Einstellungen > Bekannte Themen: Kommentare und Review-Daten ändern oder löschen"],
+    en: ["Security report: before creating it, the dashboard asks which topics are already known. Known topics get a comment and a review date", "Until the review, the comment appears with the topic in every new report without asking again. You are asked again from the review date on or when a topic grows, e.g. more affected devices", "Reports list open points first and known ones below. Recommended security updates are split by model", "Settings > Known topics: change or delete comments and review dates"] },
+  { v: "1.26.0", date: "2026-12-27",
+    de: ["Alarme zu Clients: „Mögliche betroffene Clients suchen“ listet in den Details, wer kurz vor und während des Alarms passende Events hatte, z. B. Roaming in der genannten SSID", "Central selbst nennt nur die Anzahl der Betroffenen. Die Liste ist deshalb eine Eingrenzung", "Zeitleiste: Kurze Ausschnitte bis jetzt zeigen immer ihre eigenen Events"],
+    en: ["Client alarms: “Find possibly affected clients” in the details lists who had matching events shortly before and during the alarm, e.g. roaming on the named SSID", "Central itself only gives the number of affected clients, so the list narrows it down but is not definitive", "Timeline: short periods ending now always show their own events"] },
   { v: "1.25.1", date: "2026-12-27",
     de: ["Zeitleiste in großen Netzen: Client-Events erscheinen als Balken über den ganzen Zeitraum, je Stunde bzw. bei 7 Tagen je 6 Stunden, Fehler in Rot. Bisher reichten 1.000 Events oft nur für wenige Minuten und fielen auf einen Punkt zusammen", "Ziehst du im Diagramm über einen Zeitraum, lädt das Dashboard dessen Events nach", "Geräte-Events werden getrennt abgefragt und gehen nicht mehr zwischen den Client-Events verloren"],
     en: ["Timeline in large networks: client events appear as bars across the whole period, per hour or per 6 hours for 7 days, errors in red. Previously, 1,000 events often covered only a few minutes and collapsed into a single dot", "Drag across a period in the chart and the dashboard loads its events", "Device events are queried separately and no longer get lost among client events"] },
@@ -265,7 +274,8 @@ function demoFactory() {
   const alerts = [
     { key: "a1", name: "AP Offline", type: "AP_DOWN", summary: "Access point AP-Etage3-7 is offline", severity: "Critical", category: "Access Points", status: "Active", createdAt: iso(now - H), updatedAt: iso(now - H), deviceType: "ACCESS_POINT", siteId: "1001" },
     { key: "a2", name: "Switch Port Flapping", type: "PORT_FLAP", summary: "Interface 1/1/18 on SW-Halle is flapping", severity: "Minor", category: "Switches", status: "Active", createdAt: iso(now - 14 * H), updatedAt: iso(now - H), deviceType: "SWITCH", siteId: "1001" },
-    { key: "a3", name: "High Channel Utilization", type: "CHANNEL_UTIL", summary: "2.4 GHz utilization on AP-Etage1-3 above 70 %", severity: "Minor", category: "Access Points", status: "Cleared", createdAt: iso(now - 20 * H), updatedAt: iso(now - 18 * H), deviceType: "ACCESS_POINT", siteId: "1001" }];
+    { key: "a3", name: "High Channel Utilization", type: "CHANNEL_UTIL", summary: "2.4 GHz utilization on AP-Etage1-3 above 70 %", severity: "Minor", category: "Access Points", status: "Cleared", createdAt: iso(now - 20 * H), updatedAt: iso(now - 18 * H), deviceType: "ACCESS_POINT", siteId: "1001" },
+    { key: "a4", name: "Roaming Latency", type: "ROAM_LATENCY", summary: "Wi-Fi clients' (3) roams on WLAN Corp.", severity: "Critical", category: "Clients", status: "Cleared", createdAt: iso(now - 7 * H), updatedAt: iso(now - 6 * H), deviceType: "", siteId: "1001", rootCause: ["Authentication server response is delayed for roams"], action: ["Check authentication server health"] }];
   const ports = (sw) => {
     const n = sw._n, my = sw.siteId === "1001" ? (n === 48 ? aps.slice(0, 5) : aps.slice(5, 8)) : aps.filter((a) => a.siteId === sw.siteId), l = [];
     for (let i = 1; i <= n + 4; i++) {
@@ -585,7 +595,7 @@ let freshAt = 0;   // Zeitpunkt des letzten „Aktualisieren“
 // Zeitraum bis jetzt: gleiche Länge zählt als gleiche Abfrage. Andere Zeiträume minutengenau
 function cKey(path) {
   const m = path.match(/start-at=([^&]+)&end-at=([^&]+)/), T = m && m.slice(1).map((x) => Date.parse(decodeURIComponent(x)));
-  return (DEMO ? "demo" : TID + CONFIG.API_BASE) + (T && Math.abs(Date.now() - T[1]) < 900e3 ? path.replace(m[0], "last=" + Math.round((T[1] - T[0]) / 36e5)) : path.replace(/(start-at|end-at)=[^&]+/g, (x) => x.slice(0, -10)));
+  return (DEMO ? "demo" : TID + CONFIG.API_BASE) + (T && Math.abs(Date.now() - T[1]) < 900e3 && T[1] - T[0] > 35e5 && Math.abs((T[1] - T[0]) / 36e5 - Math.round((T[1] - T[0]) / 36e5)) < 0.01 ? path.replace(m[0], "last=" + Math.round((T[1] - T[0]) / 36e5)) : path.replace(/(start-at|end-at)=[^&]+/g, (x) => x.slice(0, -10)));
 }
 async function cGet(path, fresh) {
   const g = TGEN, key = cKey(path), hit = getCache.get(key), ttl = ttlOf(path);
@@ -892,6 +902,7 @@ async function loadAlarms(sid, hours) {
     return { id: String(a.key || a.id || "a" + i), type: String(a.type || a.name || ""), title: /_/.test(nm) ? pretty(nm) : nm, group: a.category || "", sev: /crit|high/i.test(sv) ? "critical" : /major|minor|warn|medium/i.test(sv) ? "warn" : "info", sevRaw: sv, status: st, count: 1, acked, def,
       t: ms(a.updatedAt || a.createdAt), first: ms(a.createdAt), reasons: a.summary || "", cause: alTxt(a.rootCause || [].concat(a.action || []).map((x) => x && x.rootCause)), todo: alTxt([].concat(a.action || []).map((x) => (x && typeof x === "object" ? Object.keys(x).filter((k) => k !== "rootCause").map((k) => x[k]) : x))), devs: cache.devs.filter((d) => hay.includes('"' + d.id + '"') || (d.name.length > 2 && new RegExp("(^|[^\\w-])" + escRe(d.name) + "($|[^\\w-])").test(hay))).slice(0, 6).map((d) => ({ id: d.id, name: d.name })) };
   }).filter((a) => !a.acked || a.def || a.t >= cut).sort((x, y) => (x.acked - y.acked) || (y.t - x.t));
+  res.forEach((a) => { const w = ANON && /\bWLAN\s+(.+?)\.?\s*(?:\n|$)/.exec(a.reasons); if (w && w[1].length > 2) aPseudo("ssid", w[1]); a.cq = !!a.first && alCli(a); if (a.cq) alSeen.set(a.id, a); });
   return res;
 }
 
@@ -1543,6 +1554,44 @@ function evnTl(h, t0, t1, n, evs) {
   if (v.dev) { const m = {}; evMerge((evs || []).filter((e) => !e.cli), v.dev).forEach((e) => { const i = Math.floor((e.t - t0) / w); if (i < 0 || i >= n) return; m[i] = m[i] || [i, 0, 0]; m[i][1]++; m[i][2] = Math.max(m[i][2], e.tone === "bad" ? 3 : e.tone === "good" ? 1 : 2); }); o.d = Object.values(m); }
   return o;
 }
+// Mögliche Betroffene eines Alarms: Central nennt in der Alarmliste nur die Anzahl der Clients. Gesucht werden Clients mit passenden Events
+// kurz vor und während des Alarms, möglichst in der genannten SSID. Das ist eine Eingrenzung, keine Zuordnung durch Central
+const alSeen = new Map();
+const AL_KIND = [["roam", /roam/i, /ROAM/i], ["dhcp", /dhcp/i, /DHCP/i], ["dns", /\bdns\b/i, /DNS/i], ["auth", /auth|802\.?1x|radius|eap|psk|passphrase|captive|mac.?auth/i, /AUTH(?!ORIZED)|802|RADIUS|EAP|PSK|PASSPHRASE|HANDSHAKE|ONBOARD|CAPTIVE/i], ["assoc", /associat|onboard|connect/i, /ASSOC|ONBOARD|CONNECT/i]];
+const alKind = (a) => { const k = AL_KIND.find((x) => x[1].test(a.title)) || AL_KIND.find((x) => x[1].test(a.reasons)); return k ? k[0] : ""; };
+const alCli = (a) => /client/i.test(a.group) || /\bclients?\b/i.test(a.reasons + " " + a.title);
+const alNum = (a) => { const m = /clients?'?s?\s*\((\d+)\)|\b(\d+)\s+(?:wi-?fi |wireless |wired )?clients?\b/i.exec(a.reasons); return m ? +(m[1] || m[2]) : null; };
+const latMs = (s) => { const m = /(\d+(?:\.\d+)?)\s*(ms|msec|milliseconds?|s|secs?|seconds?)\b/i.exec(s || ""); return m ? Math.round(+m[1] * (/^m/i.test(m[2]) ? 1 : 1000)) : null; };
+async function alClients(id) {
+  const a = alSeen.get(id), S = CONFIG.SITE_ID; if (!a) return { err: "Alarm nicht mehr in der Liste" };
+  const slow = /latenc|delay|slow/i.test(a.title), kind = alKind(a), K = (AL_KIND.find((x) => x[0] === kind) || [])[2], now = Date.now() - 5000, s = a.first - 6e5, e = Math.min(now, Math.max(a.first + 6e5, Math.min(a.t || a.first, a.first + 72e5)));
+  const all = kind === "roam" || slow, want = (ty, bad) => (!K || K.test(ty)) && (all || bad), typ = (n) => String(n).trim().replace(/([a-z])([A-Z])/g, "$1_$2").replace(/[^A-Za-z0-9]+/g, "_").toUpperCase();
+  const base = `context-type=SITE&context-identifier=${encodeURIComponent(S)}&site-id=${encodeURIComponent(S)}&start-at=${encodeURIComponent(iso(s))}&end-at=${encodeURIComponent(iso(e))}`;
+  try {
+    // Erst die passenden Event-Arten, damit die 1.000 Events je Abfrage nicht mit anderen gefüllt werden
+    let flt = "", none = false;
+    try { const f = await cGet("/network-troubleshooting/v1/event-filters?" + base), l = f && (f.eventNames || (f.response || {}).eventNames); if (Array.isArray(l)) { const ids = [...new Set(l.filter((x) => evCli(x.eventName) && want(typ(x.eventName), evTone(typ(x.eventName), x.eventName) === "bad")).map((x) => String(x.eventId)))]; none = !ids.length; if (ids.length && ids.length < 25) flt = "&filter=" + cEnc(`eventId in (${ids.map((x) => `'${x}'`).join(", ")})`); } } catch (x) {}
+    const evs = []; let nx = "", more = false;
+    for (let i = 0; i < 3 && !none; i++) {
+      const r = await cGet(`/network-troubleshooting/v1/events?${base}&limit=1000${flt}${nx ? "&next=" + encodeURIComponent(nx) : ""}`), l = items(r); evs.push(...l.map((x) => Object.assign(evN(x), { _id: x.eventIdentifier || "" })));
+      const n = pick(r, "next") || pick(r && r.response, "next"); more = l.length >= 1000 && !!n; if (!more || String(n) === nx) break; nx = String(n);
+    }
+    let l = evs.filter((x) => x.cli && x.t >= s && x.t <= e && want(x.type, x.tone === "bad"));
+    // SSID: nur Namen, die im Alarm wirklich vorkommen. Nennen die Events keine SSID, bleibt der Filter weg
+    const hay = [a.reasons].concat(a.cause || []).join("\n"), nm = [...new Set(l.map((x) => x.ssid).filter(Boolean))].sort((x, y) => y.length - x.length), said = (/\bWLAN\s+(.+?)\.?\s*(?:\n|$)/.exec(a.reasons) || [])[1] || "", hit = nm.find((x) => x === said) || (said ? "" : nm.find((x) => x.length > 2 && hay.includes(x))) || "";
+    const useS = hit || (said && nm.length ? said : ""); if (useS) l = l.filter((x) => x.ssid === useS || !x.ssid);
+    const by = {}; l.sort((x, y) => y.t - x.t).forEach((x) => { const c = (by[x.mac] = by[x.mac] || { mac: x.mac, cname: x.cname, n: 0, bad: 0, last: x.t, aps: [], lat: null, _e: x, src: x }); c.n++; if (x.tone === "bad") c.bad++; if (x.ap && !c.aps.includes(x.ap) && c.aps.length < 4) c.aps.push(x.ap); const q = slow ? latMs(x.text) : null; if (q != null && (c.lat == null || q > c.lat)) c.lat = q; });
+    let cs = Object.values(by);
+    // Dauer aus den Zusatzangaben, falls Central dort eine nennt: erst an einem Event prüfen, dann je Client
+    if (slow && cs.length && cs.every((c) => c.lat == null) && cs[0]._e._id) {
+      const ask = async (c) => { const r = await cGet(`/network-troubleshooting/v1/event-extra-attributes?event-identifier=${encodeURIComponent(c._e._id)}&site-id=${encodeURIComponent(S)}&time-at=${encodeURIComponent(iso(c._e.t))}`), x = ((r && (r.eventExtraAttributes || (r.response || {}).eventExtraAttributes)) || []).find((y) => /latenc|duration|delay|roam.*time/i.test(y.label || "")); if (x) { const v = String(x.value); c.lat = /^\d+(\.\d+)?$/.test(v) && /ms|milli/i.test(x.label) ? Math.round(+v) : latMs(v); } return c.lat != null; };
+      try { if (await ask(cs[0])) await Promise.all(cs.slice(1, 20).map((c) => ask(c).catch(() => null))); } catch (x) {}
+    }
+    cs.sort((x, y) => (y.lat || 0) - (x.lat || 0) || y.bad - x.bad || y.n - x.n || y.last - x.last);
+    await nameClients(cs.slice(0, 15).map((c) => c.src)); cs.forEach((c, i) => { if (i < 15) c.cname = c.src.cname || c.cname; delete c._e; delete c.src; });
+    return { list: cs.slice(0, 50), total: cs.length, ssid: useS, said: said && !useS && cs.length ? 1 : 0, kind, all, num: alNum(a), a: s, b: e, more };
+  } catch (x) { return { err: x.message }; }
+}
 // Ausschnitt nachladen, den die ersten 1.000 Events nicht abdecken
 async function evWin(a, b) {
   const S = CONFIG.SITE_ID;
@@ -1575,6 +1624,8 @@ async function openView(v) {
     case "alarms": return viewAlarms();
     case "firmware": return viewFirmware();
     case "subs": return viewSubs();
+    case "interview": return viewInterview();
+    case "known": return viewKnown();
     case "insights": return viewInsights();
     case "insight": return viewInsight(v.id);
     case "events": return viewEvents();
@@ -2353,11 +2404,11 @@ function pdfFw(Fw, h, secu) {
   const s = fwSec(Fw); head("Sicherheits-Updates", nf(s.length) + " " + T(s.length === 1 ? "Gerät" : "Geräte"));
   if (!s.length) { para(T("Central empfiehlt für kein Gerät ein Update aus Sicherheitsgründen."), 9, h.INK); return; }
   para(T("Für diese Geräte empfiehlt Central ein Update aus Sicherheitsgründen. Einzelne Schwachstellen (CVE) nennt die Schnittstelle nicht, sie stehen in den Release Notes und Sicherheitshinweisen von HPE."), 8.5, MUT); d.y -= 6;
-  fwGroups(s).forEach((g) => {
+  const nk = new Set(); fwGroups(s).forEach((g) => {
     const x = g[0]; d.need(40); h.mark(d.M + 3.5, d.y + 3, "c");
     d.text(d.M + 11, d.y, [nf(g.length) + " " + T(TY[x.type][g.length === 1 ? 0 : 1]), x.model].filter(Boolean).join(" · "), { size: 9.5, bold: true, max: 220 });
     d.text(d.M + d.CW, d.y, (x.ver || "–") + (x.rec ? "  >  " + x.rec : ""), { size: 9.5, align: "r", max: d.CW - 240 }); d.y -= 13;
-    para(g.map((y) => y.name).sort((p, q) => p.localeCompare(q, undefined, { numeric: true })).join(", "), 8.5, h.INK); d.y -= 6;
+    para(g.map((y) => y.name).sort((p, q) => p.localeCompare(q, undefined, { numeric: true })).join(", "), 8.5, h.INK); if (!nk.has(x.model + x.type)) h.note(fwTopic(x)); nk.add(x.model + x.type); d.y -= 6;
   });
 }
 // ------------------------- Port-Authentifizierung --------------------
@@ -2525,7 +2576,7 @@ function authMore() { authC.max += AUTH_MAX; if (!authC.busy) { authC.t0 = Date.
 async function reportAsk() {
   const K = "centraldash_report", id = (DEMO ? "demo" : TID) + "|" + CONFIG.SITE_ID, V = ["z", "s"]; let m = {}; try { m = JSON.parse(kcGet(K)) || {}; } catch (e) {}
   const last = m[id] === 0 ? "s" : m[id] === 1 ? "z" : m[id];   // bis 1.20: 0 = mit, 1 = ohne Port-Authentifizierung
-  const i = await pickSheet("PDF-Bericht erstellen", "Zustandsbericht: Geräte, Firmware, Topologie, Switches, Alarme und Clients.\n\nSecurity-Bericht: zusätzlich die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.", [{ label: "Zustandsbericht" }, { label: "Security-Bericht" }], V.indexOf(last));
+  const i = await pickSheet("PDF-Bericht erstellen", "Zustandsbericht: Geräte, Firmware, Topologie, Switches, Alarme und Clients.\n\nSecurity-Bericht: zusätzlich die Geräte mit Sicherheits-Updates und die Port-Authentifizierung. Vorher fragt das Dashboard, welche Themen schon bekannt sind.", [{ label: "Zustandsbericht" }, { label: "Security-Bericht" }], V.indexOf(last));
   if (i < 0) return null; delete m[id]; m[id] = V[i]; Keychain.set(K, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-50)))); return V[i];
 }
 // Nirgends eingerichtet und alle Switches gelesen: Das Kapitel würde nur jeden Port als offen aufzählen
@@ -2546,7 +2597,7 @@ async function authReport(maxMs) {
       if (p.a === "p") out.pre.push(e); else if (p.up) out.open.push(e);
     });
     if (x.prov !== true) out.classic.push({ name: x.name });
-    out.list.push({ name: x.name, n, act, on, up });
+    out.list.push({ id: x.id, name: x.name, n, act, on, up });
   });
   out.pre.sort((a, b) => b.up - a.up); return out;
 }
@@ -2559,11 +2610,114 @@ function portSpans(ids) {
     return k + o.map((x) => (x[0] === x[1] ? x[0] : x[0] + (x[1] === x[0] + 1 ? ", " : "–") + x[1])).join(", ");
   });
 }
+// ------------------------- Bekannte Themen in den Berichten -----------
+// Vor dem Security-Bericht fragt das Dashboard, welche Themen schon bewusst sind. Antworten liegen je Tenant und Site in einer Datei:
+// { "<Thema>": { c: Kommentar, r: "JJJJ-MM-TT" (Review), at: Zeitpunkt, t: Text des Themens, m: Umfang { id: Zahl } } }
+const knownPath = () => fm.joinPath(fm.documentsDirectory(), `${DEMO ? KCP + "_known_demo" : tPrefix(TID) + "_known_" + CONFIG.SITE_ID}.json`);
+const isoDay = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const inMonths = (n) => { const d = new Date(), t = d.getDate(); d.setHours(12); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(t, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return isoDay(d); };
+// Lokaler Gesamtstand, gelöschte Themen als { del: 1, at }, damit ein anderes Gerät sie nicht zurückbringt. x = spätestes Review, das es je gab
+function knownRaw(txt) {
+  let m = {}; try { m = JSON.parse(txt == null ? (fm.fileExists(knownPath()) ? fm.readString(knownPath()) : "{}") : txt) || {}; } catch (e) { console.log("Bekannte Themen: " + e.message); }
+  const old = isoDay(new Date(Date.now() - 180 * 864e5)); Object.keys(m).forEach((k) => { const e = m[k]; if (!e || !e.r || (e.x > e.r ? e.x : e.r) < old) delete m[k]; }); return m;   // ein halbes Jahr nach dem Review vergessen
+}
+const knownAll = () => Object.fromEntries(Object.entries(knownRaw()).filter((x) => !x[1].del));
+const knownJson = (m) => JSON.stringify(Object.fromEntries(Object.keys(m).sort().map((k) => [k, m[k]])));
+// iCloud: Ordner „Central Dashboard“ in Scriptable. Jedes Gerät schreibt nur seine eigene Datei und liest alle, je Thema gilt die neueste Antwort.
+// So können sich zwei Geräte nicht überschreiben. Der Dateiname nutzt Cluster und Site-ID, denn die Tenant-Nummern sind je Gerät verschieden
+function knownDevice() { const p = fm.joinPath(fm.documentsDirectory(), KCP + "_device.txt"); let s = ""; try { if (fm.fileExists(p)) s = String(fm.readString(p)); } catch (e) {} if (!/^[a-z0-9]{8}$/.test(s)) { s = (Math.random().toString(36).slice(2) + "00000000").slice(0, 8); fm.writeString(p, s); } return s; }
+async function knownSync() {
+  if (DEMO) { knC.cl = ""; return; }
+  const path = knownPath(), k0 = knSite(); let all = knownRaw(), cl = "ok", ic, dir;
+  try { ic = FileManager.iCloud(); dir = ic.joinPath(ic.documentsDirectory(), "Central Dashboard"); } catch (e) { console.log("iCloud: " + e.message); knC.cl = "off"; return; }
+  try {
+    const pre = ("known_" + ((/\/\/([^./]+)/.exec(CONFIG.API_BASE) || [])[1] || "x") + "_" + CONFIG.SITE_ID).replace(/[^\w-]/g, "-") + "_", own = pre + knownDevice() + ".json"; let mine = null;
+    const names = ic.fileExists(dir) ? [...new Set(ic.listContents(dir).map((n) => String(n).replace(/^\.(.+)\.icloud$/, "$1")))].filter((n) => n.startsWith(pre) && /^[a-z0-9]{8}( \d+)?\.json$/.test(n.slice(pre.length))) : [];   // „.name.icloud“ = noch nicht geladen
+    const txt = await Promise.all(names.map(async (n) => {
+      const f = ic.joinPath(dir, n);
+      try { if (!ic.fileExists(f) || !ic.isFileDownloaded(f)) await Promise.race([ic.downloadFileFromiCloud(f), sleep(8000).then(() => { throw new Error("Zeit"); })]); const s = ic.readString(f); JSON.parse(s); return s; } catch (e) { console.log("iCloud " + n + ": " + e.message); cl = "part"; return null; }
+    }));
+    if (knSite() !== k0) return;
+    txt.forEach((s, i) => { if (s == null) return; if (names[i] === own) mine = s; const m = knownRaw(s); Object.keys(m).forEach((k) => { if (!all[k] || (m[k].at || 0) > (all[k].at || 0)) all[k] = m[k]; }); });
+    const js = knownJson(all); if (Object.keys(all).length || fm.fileExists(path)) fm.writeString(path, js);
+    if (mine !== js && (mine != null || js !== "{}")) { if (!ic.fileExists(dir)) ic.createDirectory(dir, true); ic.writeString(ic.joinPath(dir, own), js); }
+  } catch (e) { console.log("iCloud: " + e.message); cl = "off"; }
+  knC.cl = cl;
+}
+// Die Punkte unter „Was Aufmerksamkeit braucht“. k = woran ein Thema wiedererkannt wird, m = Umfang, sec = Sicherheitsthema
+function repPoints(R) {
+  const T = (s) => tr(s), LOC = LANG === "en" ? "en-GB" : "de-DE", o = R.ov, sw = R.sw, out = [], ids = (l) => Object.fromEntries(l.map((x) => [x, 1])), nf = (n) => Number(n).toLocaleString(LOC), W = (x) => (Math.round(x * 10) / 10).toLocaleString(LOC) + " W";
+  const ago = (t) => { if (!t) return "–"; const m = Math.round((Date.now() - t) / 60000), x = m < 60 ? m + " min" : m < 2880 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + (LANG === "en" ? " days" : " Tagen"); return LANG === "en" ? x + " ago" : "vor " + x; };
+  const add = (k, tone, t, m, sec) => out.push({ k, tone, t, m: m || { x: 1 }, sec: !!sec }), DT = { ap: "Access Point", switch: "Switch", gateway: "Gateway", bridge: "5G Bridge" };
+  (o.offline || []).forEach((x) => add("off|" + x.id + "|" + x.name, "c", (DT[x.type] || "Gateway") + " " + x.name + " " + T("ist offline") + " (" + T("zuletzt gesehen") + " " + ago(x.seen) + ")", { t: x.seen || 0 }));
+  (o.alarms || []).filter((a) => a.sev === "critical" && !a.acked).slice(0, 5).forEach((a) => add(["al", a.title].concat((a.devs || []).map((x) => String(x.id || x.name)).sort()).join("|"), "c", T("Kritischer Alarm:") + " " + a.title + (a.devs && a.devs.length ? " (" + a.devs.map((x) => x.name).slice(0, 3).join(", ") + ")" : "")));
+  if (sw) {
+    sw.list.filter((x) => x.on && x.poe && x.poe.max && x.poe.draw / x.poe.max >= 0.75).forEach((x) => { const c = x.poe.draw / x.poe.max >= 0.9; add("poe|" + x.id, c ? "c" : "w", T("PoE-Budget") + " " + x.name + ": " + Math.round((x.poe.draw / x.poe.max) * 100) + " % " + T("belegt") + " (" + W(x.poe.draw) + " " + T("von") + " " + W(x.poe.max) + ")", { v: c ? 2 : 1 }); });
+    const by = (k, l, t) => { if (l.length) add(k, "w", l.length + " " + T(t), ids(l.map((p) => p.swId + "|" + p.id))); };
+    by("flap", sw.ports.filter((p) => p.flaps > 0), "Switch-Ports mit Link-Abbrüchen in 24 h"); by("err", sw.ports.filter((p) => p.err), "Switch-Ports mit Hinweis des Switches"); by("dup", sw.ports.filter((p) => p.up && p.duplex === false), "Switch-Ports im Halbduplex");
+  }
+  if (R.fw) {
+    const g = new Map(); fwSec(R.fw).forEach((x) => { const k = fwTopic(x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
+    g.forEach((l, k) => { const v = [...new Set(l.map((x) => x.rec).filter(Boolean))]; add(k, "c", T("Sicherheits-Update empfohlen:") + " " + nf(l.length) + " × " + (DT[l[0].type] || "Gateway") + (l[0].model ? " " + l[0].model : "") + (v.length === 1 ? ", " + T("Version") + " " + v[0] : ""), Object.assign(ids(l.map((x) => String(x.id))), ids(v.map((x) => "v:" + x))), 1); });
+    const f = R.fw.list.filter((x) => x.kind === "fail"); if (f.length) add("fwfail", "c", nf(f.length) + " " + T(f.length === 1 ? "Gerät mit fehlgeschlagenem Firmware-Update" : "Geräte mit fehlgeschlagenem Firmware-Update"), ids(f.map((x) => String(x.id))));
+  }
+  if (R.auth) {
+    const A = R.auth, pa = A.pre.filter((p) => p.up).length;
+    if (A.none) add("authnone", "w", T("Port-Authentifizierung ist an keinem Switch eingerichtet"), null, 1);
+    if (A.pre.length) add("authpre", pa ? "w" : "n", (pa || A.pre.length) + " " + T(pa ? "aktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet" : "inaktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet"), ids(A.pre.map((p) => A.list[p.si].id + "|" + p.id)), 1);
+    if (A.open.length) add("authopen", "w", A.open.length + " " + T("aktive Ports ohne Authentifizierung (ohne Uplinks)"), Object.fromEntries(A.list.map((x) => [String(x.id), x.n.n]).filter((x) => x[1])), 1);   // Umfang = eingerichtete Ports, nicht die gerade aktiven: sonst wäre jeder eingesteckte Laptop eine Änderung
+  }
+  const rf = o.kpi.rf; if (rf && rf.max >= 70) add("rf", "w", T("Hohe Kanalauslastung: max.") + " " + rf.max + " %", { v: rf.max });
+  return out;
+}
+const fwTopic = (x) => "fw|" + x.type + "|" + (x.model || "");
+// Stand eines Themens: "" = noch keine Antwort, "ok" = bekannt, "due" = Review fällig, "more" = Umfang gewachsen
+function knownState(e, p) {
+  if (!e) return { st: "" }; const b = { c: e.c || "", r: e.r }; if (isoDay(new Date()) >= e.r) return Object.assign(b, { st: "due" });
+  if (!p) return Object.assign(b, { st: "ok" }); const a = e.m || {}, K = p.k.split("|")[0], tol = K === "off" ? 36e5 : K === "rf" ? 14 : 0, n = Object.keys(p.m).filter((k) => p.m[k] > (a[k] || 0) + (a[k] == null ? 0 : tol));
+  if (!n.length) return Object.assign(b, { st: "ok" }); const d = n.filter((k) => !/^v:/.test(k));
+  const why = K === "off" ? tr("Seitdem erneut offline") : K === "poe" || K === "rf" ? tr("Seitdem weiter gestiegen") : !d.length ? tr("Neue empfohlene Version") : (K === "authopen" ? d.reduce((s, k) => s + p.m[k] - (a[k] || 0), 0) : d.length) + " " + tr("seitdem dazugekommen");
+  return Object.assign(b, { st: "more", why });
+}
+// Zuletzt gezeigte Themen: knC.R = gesammelte Berichtsdaten, l = [{ k, p }] in der Reihenfolge der Ansicht
+const knC = { key: "", R: null, l: [], cl: "" };
+const knSite = () => (DEMO ? "demo" : TID) + "|" + CONFIG.SITE_ID;
+function knownAsk(R) {   // true = es gibt Themen ohne gültige Antwort
+  const all = knownAll(), seen = new Set(); knC.R = R; knC.key = knSite();
+  knC.l = repPoints(R).filter((p) => !seen.has(p.k) && seen.add(p.k)).map((p) => ({ k: p.k, p })); return knC.l.some((x) => knownState(all[x.k], x.p).st !== "ok");
+}
+function viewInterview() {
+  if (!knC.R || knC.key !== knSite()) throw new Error(tr("Bitte den Bericht neu starten."));
+  const all = knownAll(); return { ask: 1, cl: knC.cl, min: isoDay(new Date(Date.now() + 864e5)), def: inMonths(3), q: [1, 3, 6, 12].map((n) => [n, inMonths(n)]), list: knC.l.map((x, i) => Object.assign({ i, t: x.p.t, tone: x.p.tone, sec: x.p.sec }, knownState(all[x.k], x.p))) };
+}
+async function viewKnown() {
+  await knownSync();
+  const all = knownAll(); knC.R = null; knC.key = knSite(); knC.l = Object.keys(all).sort((a, b) => (all[a].r < all[b].r ? -1 : 1)).map((k) => ({ k, p: null }));
+  return { ask: 0, cl: knC.cl, min: isoDay(new Date(Date.now() + 864e5)), def: inMonths(3), q: [1, 3, 6, 12].map((n) => [n, inMonths(n)]), list: knC.l.map((x, i) => Object.assign({ i, t: all[x.k].t || x.k, tone: "n", sec: false }, knownState(all[x.k], null))) };
+}
+// l = [{ i, on, c, r }] aus der Oberfläche; c = null heißt Kommentar unverändert
+async function knownSave(l) {
+  if (knC.key !== knSite()) throw new Error(tr("Die Site wurde inzwischen gewechselt.")); if (!l || !l.length) return 0;
+  const all = knownRaw(), max = (a, b) => (a > b ? a : b); l.forEach((e) => {
+    const x = knC.l[e.i]; if (!x) return; const o0 = all[x.k] || {}, o = o0.del ? {} : o0; if (!e.on) { if (o.r) all[x.k] = { del: 1, at: Date.now(), r: o.r, x: max(o.x || "", o.r) }; return; }
+    let c = e.c == null ? o.c || "" : String(e.c).trim().slice(0, 500);
+    if (e.c != null && ANON) [...anon.rev.entries()].sort((a, b) => b[0].length - a[0].length).forEach(([p, v]) => { if (p.length > 3 && c.includes(p)) c = c.split(p).join(v); });   // Platzhalter nicht speichern
+    const r = /^\d{4}-\d\d-\d\d$/.test(e.r || "") ? e.r : inMonths(3); all[x.k] = { c, r, x: max(max(o0.x || "", o0.r || ""), r), at: Date.now(), t: x.p ? x.p.t : o.t, m: x.p ? x.p.m : o.m };
+  });
+  fm.writeString(knownPath(), knownJson(all)); await knownSync(); return l.length;
+}
+const knDay = (r) => { const p = String(r).split("-"); return new Date(+p[0], p[1] - 1, +p[2], 12).toLocaleDateString(LANG === "en" ? "en-GB" : "de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }); };
+// Satz unter einem Thema im PDF
+function knownText(n) {
+  const c = n.c ? String(n.c).replace(/\s+/g, " ") : "", T = (s) => tr(s);
+  if (n.st === "ok") return T("Bekannt") + (c ? ": " + c : "") + " (" + T("Review am") + " " + knDay(n.r) + ")";
+  return (n.st === "due" ? T("Review fällig seit") : n.why) + (n.st === "due" ? " " + knDay(n.r) : "") + (c ? ". " + T("Bisheriger Kommentar:") + " " + c : "");
+}
 // Kapitel im PDF-Bericht. A = Ergebnis von authReport(), h = Zeichenhilfen des Berichts
 function pdfAuth(A, h) {
   const { d, T, MUT, LOC, head, empty, table, para } = h, MAX = 60, nf = (n) => Number(n).toLocaleString(LOC), names = (l) => l.slice(0, 12).map((x) => x.name).join(", ") + (l.length > 12 ? " + " + (l.length - 12) : ""), cut = (t) => (t ? String(t) : "–");
   if (!A) return; head("Port-Authentifizierung", T("laut Konfiguration in Central"));
-  if (A.none) { para(T("An keinem Switch-Port ist 802.1X oder MAC-Auth eingerichtet. Angeschlossene Geräte müssen sich nicht anmelden."), 9, h.INK); return; }
+  if (A.none) { para(T("An keinem Switch-Port ist 802.1X oder MAC-Auth eingerichtet. Angeschlossene Geräte müssen sich nicht anmelden."), 9, h.INK); h.note("authnone"); return; }
   if (!A.list.length) { empty(A.err || A.late.length ? "Port-Konfiguration nicht abrufbar." : "Keine Port-Konfiguration vorhanden."); return; }
   const sum = { n: { b: 0, x: 0, m: 0, w: 0, p: 0, n: 0, u: 0 }, act: 0, up: { all: 0, sw: 0, auth: 0 } }; A.list.forEach((x) => { Object.keys(sum.n).forEach((k) => (sum.n[k] += x.n[k])); sum.act += x.act; sum.up.all += x.up.all; sum.up.sw += x.up.sw; sum.up.auth += x.up.auth; });
   const nac = (x) => x.n.b, one = (x) => x.n.x + x.n.m + x.n.w, cols = [["NAC aktiv", nac, 1.4]].concat(one(sum) ? [["nur eine Methode", one, 2.1]] : [], [["NAC nicht aktiv", (x) => x.n.p + x.n.n, 1.7]]).concat(sum.n.u ? [["unklar", (x) => x.n.u, 1.1]] : [], [["davon aktive Ports zu anderen Switches", (x) => x.up.sw, 4]]);
@@ -2588,11 +2742,11 @@ function pdfAuth(A, h) {
     });
     d.y -= 4;
   };
-  const list = (t, l) => { if (!l.length) return; head(t, nf(l.length) + " " + T(l.length === 1 ? "Port" : "Ports")); { para(T("An diesen Ports ist die Authentifizierung fast fertig eingerichtet. Es fehlt das Einschalten von 802.1X oder MAC-Auth, ein angeschlossenes Gerät muss sich deshalb nicht anmelden."), 8.5, MUT); d.y -= 5; } if (l.length > MAX) { bySw(l); return; } table([{ t: "Switch", w: 2 }, { t: "Port", w: 0.9 }, { t: "Status", w: 1.1 }, { t: "Angeschlossen", w: 2.2 }, { t: "Port-Profil", w: 2 }, { t: "Servergruppe", w: 2.4 }], l.map((p) => [{ t: p.sw, tone: p.up ? "w" : "n" }, { t: p.id, bold: true }, st(p), dev(p), cut(p.prof), cut(p.sg)])); };
+  const list = (t, l) => { if (!l.length) return; head(t, nf(l.length) + " " + T(l.length === 1 ? "Port" : "Ports")); { para(T("An diesen Ports ist die Authentifizierung fast fertig eingerichtet. Es fehlt das Einschalten von 802.1X oder MAC-Auth, ein angeschlossenes Gerät muss sich deshalb nicht anmelden."), 8.5, MUT); h.note("authpre"); d.y -= 5; } if (l.length > MAX) { bySw(l); return; } table([{ t: "Switch", w: 2 }, { t: "Port", w: 0.9 }, { t: "Status", w: 1.1 }, { t: "Angeschlossen", w: 2.2 }, { t: "Port-Profil", w: 2 }, { t: "Servergruppe", w: 2.4 }], l.map((p) => [{ t: p.sw, tone: p.up ? "w" : "n" }, { t: p.id, bold: true }, st(p), dev(p), cut(p.prof), cut(p.sg)])); };
   list("Vorbereitet, aber nicht eingeschaltet", A.pre);
   if (A.open.length) {
     const on = A.list.reduce((s, x) => s + x.on, 0), n = A.open.length, q = Math.round((n / on) * 100); head("Aktive Ports ohne Authentifizierung", nf(n) + " " + T("von") + " " + nf(on) + " " + T("aktiven Ports") + " (" + (q || "< 1") + " %)");
-    para(T("Je Switch zusammengefasst, die meisten offenen Ports zuerst. Uplinks und aktive Ports zu anderen Switches sind hier nicht aufgeführt. Einzelheiten zu jedem Port zeigt die Ansicht „Port-Authentifizierung“."), 8.5, MUT); d.y -= 5; bySw(A.open, true);
+    para(T("Je Switch zusammengefasst, die meisten offenen Ports zuerst. Uplinks und aktive Ports zu anderen Switches sind hier nicht aufgeführt. Einzelheiten zu jedem Port zeigt die Ansicht „Port-Authentifizierung“."), 8.5, MUT); h.note("authopen"); d.y -= 5; bySw(A.open, true);
   }
   if (A.classic.length) para(T("Nicht im neuen Central konfiguriert, Angaben nicht garantiert:") + " " + names(A.classic), 8, MUT);
   if (A.late.length) para(T("Nicht enthalten, weil die Konfiguration nicht vorlag:") + " " + names(A.late), 8, MUT);
@@ -2741,23 +2895,13 @@ function reportPdf(R) {
   });
   d.y -= Math.ceil(tiles.length / 4) * (th + 8) + 4;
 
-  // --- Was braucht Aufmerksamkeit ---
-  const att = [];
-  (o.offline || []).forEach((x) => att.push(["c", (x.type === "ap" ? "Access Point" : x.type === "switch" ? "Switch" : "Gateway") + " " + x.name + " " + T("ist offline") + " (" + T("zuletzt gesehen") + " " + ago2(x.seen) + ")"]));
-  (o.alarms || []).filter((a) => a.sev === "critical" && !a.acked).slice(0, 5).forEach((a) => att.push(["c", T("Kritischer Alarm:") + " " + a.title + (a.devs && a.devs.length ? " (" + a.devs.map((x) => x.name).slice(0, 3).join(", ") + ")" : "")]));
-  if (sw) {
-    sw.list.filter((x) => x.on && x.poe && x.poe.max && x.poe.draw / x.poe.max >= 0.75).forEach((x) => att.push([x.poe.draw / x.poe.max >= 0.9 ? "c" : "w", T("PoE-Budget") + " " + x.name + ": " + Math.round((x.poe.draw / x.poe.max) * 100) + " % " + T("belegt") + " (" + W(x.poe.draw) + " " + T("von") + " " + W(x.poe.max) + ")"]));
-    const fl = sw.ports.filter((p) => p.flaps > 0).length, er = sw.ports.filter((p) => p.err).length, hd = sw.ports.filter((p) => p.up && p.duplex === false).length;
-    if (fl) att.push(["w", fl + " " + T("Switch-Ports mit Link-Abbrüchen in 24 h")]);
-    if (er) att.push(["w", er + " " + T("Switch-Ports mit Hinweis des Switches")]);
-    if (hd) att.push(["w", hd + " " + T("Switch-Ports im Halbduplex")]);
-  }
-  if (R.fw) { const s = fwSec(R.fw).length, f = R.fw.list.filter((x) => x.kind === "fail").length; if (s) att.push(["c", nfx(s) + " " + T(s === 1 ? "Gerät mit empfohlenem Sicherheits-Update" : "Geräte mit empfohlenem Sicherheits-Update")]); if (f) att.push(["c", nfx(f) + " " + T(f === 1 ? "Gerät mit fehlgeschlagenem Firmware-Update" : "Geräte mit fehlgeschlagenem Firmware-Update")]); }
-  if (R.auth) { const A = R.auth, pa = A.pre.filter((p) => p.up).length; if (pa) att.push(["w", pa + " " + T("aktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet")]); if (A.open.length) att.push(["w", A.open.length + " " + T("aktive Ports ohne Authentifizierung (ohne Uplinks)")]); }
-  if (k.rf && k.rf.max >= 70) att.push(["w", T("Hohe Kanalauslastung: max.") + " " + k.rf.max + " %"]);
-  head("Was Aufmerksamkeit braucht", att.length ? att.length + " " + T("Punkte") : "");
+  // --- Was braucht Aufmerksamkeit --- offene Punkte zuerst, danach die bekannten mit Kommentar
+  const att = repPoints(R).map((p, i) => Object.assign({ n: (R.kn || [])[i] || { st: "" } }, p)), kno = att.filter((a) => a.n.st === "ok");
+  const note = (n, x) => { if (!n || !n.st) return; pdfLines(d, knownText(n), CW - x, 8.5).forEach((l) => { d.need(12); d.text(M + x, d.y, l, { size: 8.5, color: n.st === "ok" ? MUT : INK }); d.y -= 11.5; }); d.y -= 2; };
+  head("Was Aufmerksamkeit braucht", att.length ? att.length + " " + T(att.length === 1 ? "Punkt" : "Punkte") + (kno.length ? ", " + T("davon bekannt:") + " " + kno.length : "") : "");
   if (!att.length) { mark(M + 3.5, d.y + 3, "g"); d.text(M + 12, d.y, T("Keine Auffälligkeiten."), { size: 9.5 }); d.y -= 15; }
-  att.forEach((a) => { d.need(14); mark(M + 3.5, d.y + 3, a[0]); d.text(M + 12, d.y, a[1], { size: 9.5, max: CW - 12 }); d.y -= 14; });
+  const attL = (l) => l.forEach((a) => { d.need(a.n.st ? 28 : 14); mark(M + 3.5, d.y + 3, a.tone); d.text(M + 12, d.y, a.t, { size: 9.5, max: CW - 12 }); d.y -= 14; note(a.n, 12); });
+  attL(att.filter((a) => a.n.st !== "ok")); if (kno.length) { d.need(46); if (kno.length < att.length) d.y -= 4; d.text(M, d.y, T("Bereits bekannt"), { size: 9, bold: true, color: MUT }); d.y -= 14; attL(kno); }
 
   // --- Geräte ---
   head("Geräte offline", (o.offline || []).length + "");
@@ -2766,7 +2910,7 @@ function reportPdf(R) {
     o.offline.map((x) => [{ t: x.name, tone: "c" }, x.type === "ap" ? "Access Point" : x.type === "switch" ? "Switch" : "Gateway", x.model, x.ip, when(x.seen)]));
 
   // --- Firmware und Sicherheit ---
-  const H = { d, T, INK, MUT, LOC, mark, head, empty, table, para };
+  const H = { d, T, INK, MUT, LOC, mark, head, empty, table, para, note: (k) => note((att.find((a) => a.k === k) || {}).n, 0) };
   if (R.fw) pdfFw(R.fw, H, R.secu);
   if (R.auth) pdfAuth(R.auth, H);
 
@@ -2823,13 +2967,17 @@ function reportPdf(R) {
     dd.text(M + CW, M - 18, T("Seite") + " " + i + " / " + n, { size: 7.5, color: MUT, align: "r" });
   });
 }
-async function makeReport(kind) {
+async function gatherReport(kind) {
+  await knownSync();
   const secu = kind === "s";
   const ov = await loadOverview();
   const sw = ov.kpi.sw && ov.kpi.sw.total ? await viewSwitches().catch(() => null) : null;
   const topo = await topoLoad().catch(() => null), a0 = secu && ov.kpi.sw && ov.kpi.sw.total ? await authReport(45e3).catch(() => null) : null, auth = authNone(a0) ? { none: 1, list: [], pre: [], open: [], late: [], classic: [] } : a0;
-  const fw = await fwReport().catch(() => null), R = toUI({ ov, sw, topo, auth, fw, secu });
-  const pdf = reportPdf(R);
+  return { ov, sw, topo, auth, fw: await fwReport().catch(() => null), secu };
+}
+// G = Ergebnis von gatherReport(). Kommentare zu bekannten Themen kommen in jeden Bericht
+function makeReport(G) {
+  const all = knownAll(), secu = G.secu, R = toUI(Object.assign({}, G, { kn: repPoints(G).map((p) => knownState(all[p.k], p)) })), pdf = reportPdf(R);
   const dt = new Date(), p2 = (n) => String(n).padStart(2, "0");
   const name = (LANG === "en" ? (secu ? "Security-report_" : "Status-report_") : secu ? "Security-Bericht_" : "Zustandsbericht_") + String(R.ov.site || "Site").replace(/[^\wÄÖÜäöüß-]+/g, "-").slice(0, 40) + "_" + dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()) + "_" + p2(dt.getHours()) + p2(dt.getMinutes()) + ".pdf";
   const path = fm.joinPath(fm.temporaryDirectory(), name);
@@ -3107,6 +3255,8 @@ tr.tap:active td{background:var(--hov)}
 .seg button.on{background:var(--card);box-shadow:0 1px 3px var(--shd);font-weight:600}
 .sfoot{color:var(--t2);font-size:12.5px;margin:7px 16px 0;line-height:1.4}
 @media (max-width:600px){.srow.wrapR{flex-wrap:wrap}.srow.wrapR .seg{width:calc(100% - 42px);margin-left:42px;box-sizing:border-box}.srow.wrapR .seg button{flex:1}.sgT{margin-left:6px}.sfoot{margin-left:6px;margin-right:6px}}
+.ivr{border-bottom:1px solid var(--line);padding:11px 0}.ivr:last-child{border-bottom:0}.ivh{display:flex;gap:10px;align-items:center}.ivh .tx{flex:1;min-width:0}.ivh .tt{white-space:normal;overflow-wrap:anywhere}.ivh .fsub{white-space:normal;overflow-wrap:anywhere;margin-top:3px}.ivw{color:var(--warn)}.ivs{position:static;z-index:auto;box-shadow:none;flex:none}.ivs button{min-height:36px}.ivf{margin:10px 0 2px 20px}.ivf textarea{width:100%;box-sizing:border-box;background:var(--ctl);color:var(--t1);border:0;border-radius:11px;padding:10px 12px;font:16px/1.35 -apple-system,system-ui;resize:vertical;margin-bottom:8px;-webkit-user-select:text;user-select:text}.ivf input[type=date]{background:var(--ctl);color:var(--t1);border:0;border-radius:11px;padding:0 12px;font:16px -apple-system,system-ui;min-height:36px}.ivl{font-size:14px;color:var(--t2)}.ivb{position:sticky;bottom:-20px;margin-bottom:-20px;padding:10px 0 20px;background:var(--bg);z-index:5}.ivb .btn{width:100%;min-height:46px;justify-content:center}
+@media (max-width:600px){.ivh{flex-wrap:wrap}.ivh .tx{flex:1 1 calc(100% - 30px)}.ivs{margin-left:20px;flex:1}.ivs button{flex:1}}
 .ltx{font-size:15px;line-height:1.45;color:var(--t1)}
 .offbar{display:none;align-items:center;gap:8px;background:var(--hov);color:var(--t1);border-radius:10px;padding:8px 12px;font-size:13.5px;flex:none}.offbar.off{background:var(--warnbg)}.offbar .lt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sel{-webkit-appearance:none;appearance:none;background:var(--ctl);color:var(--t1);border:0;border-radius:18px;padding:8px 30px 8px 14px;font:600 14px -apple-system,system-ui;min-height:36px;max-width:220px;background-image:linear-gradient(45deg,transparent 50%,var(--t2) 50%),linear-gradient(135deg,var(--t2) 50%,transparent 50%);background-position:calc(100% - 16px) 15px,calc(100% - 11px) 15px;background-size:5px 5px;background-repeat:no-repeat}.sel.on{background-color:var(--acc);color:#fff}
@@ -4384,6 +4534,7 @@ function UI() {
       const dis = d.demo ? "dis" : "";
       h += grp("Verwaltung", [
         nav("file-down", "#5e5ce6", "PDF-Bericht erstellen", "zum Weitergeben", "send('report')"),
+        nav("eye", "#5e5ce6", "Bekannte Themen", "", "go({view:'known',title:'Bekannte Themen'})", "", "Kommentare und Review-Daten für die Berichte"),
         nav("layers", "#00a888", "Tenants", d.tenant, "go({view:'tenants',title:'Tenants'})", dis, "Central-Konten speichern und wechseln"),
         nav("receipt-text", "#00a888", "Subscriptions", d.lic ? (d.lic.iss ? d.lic.iss + (d.lic.iss === 1 ? " Hinweis" : " Hinweise") : d.lic.n ? d.lic.n + " aktiv" : "") : "", "go({view:'subs',title:'Subscriptions'})"),
         nav("building-2", "#338ced", "Site", d.site, "sAct('site')", dis),
@@ -4733,6 +4884,8 @@ function UI() {
         + '<div class="card">' + (l.length ? l.map((a) => '<div class="item tap' + (a.acked ? " dim" : "") + '" data-exp="al_' + esc(a.id) + '"><span class="dot ' + sevC[a.sev] + '"></span><div class="tx"><div class="tt">' + esc(a.title) + (a.def ? ' <span class="badge">zurückgestellt</span>' : a.acked ? ' <span class="badge">erledigt</span>' : "") + '</div><div class="dd">' + esc(a.reasons || a.group) + '</div></div><div class="tm">' + dt(a.t) + "<br>" + ago(a.t) + '</div></div><div class="exp" id="al_' + esc(a.id) + '">' + alDet(a) + "</div>").join("") : '<div class="empty">Keine Alarme für diesen Filter.</div>') + "</div>"
         + '<div class="note">Offene Alarme bleiben hier stehen, auch wenn sie älter als 7 Tage sind. Bestätigen geht nur in Central, das Dashboard liest nur.</div>';
     },
+    interview(d, v) { return ivView(d, v); },
+    known(d, v) { return ivView(d, v); },
     subs(d, v) {
       const u = v.ui, dd = (t) => (t ? new Date(t).toLocaleDateString(LOC, { day: "2-digit", month: "2-digit", year: "numeric" }) : "–"), inD = (n) => (n == null ? "ohne Ablauf" : n <= 0 ? "abgelaufen" : n === 1 ? "in 1 Tag" : "in " + n + " Tagen");
       const lt = (n) => (n == null ? "g" : n <= 30 ? "c" : n <= 90 ? "w" : "g"), st = (x) => (x.exp || x.soon ? "n" : lt(x.days)), rest = (x) => (x.exp ? "abgelaufen" : x.soon ? "noch nicht gestartet" : inD(x.days)), sub = (t) => { v.sub = t; $("dSub").textContent = t; };
@@ -4864,7 +5017,54 @@ function UI() {
     const l = Object.values(m).sort((a, b) => b.n - a.n).slice(0, 15), mx = Math.max(1, ...l.map((x) => x.n));
     return '<div class="card"><h2>' + title + ' <span class="sub">antippen = filtern</span></h2>' + (l.length ? l.map((x) => '<div class="row tap" onclick="setUi(\'type\',\'' + (u.type === x.type ? "" : esc(x.type)) + '\')" style="' + (u.type === x.type ? "background:var(--hov);border-radius:8px;" : "") + '"><div class="n"><span class="dot ' + toneDot(x.tone) + '"></span> ' + esc(x.label) + "</div>" + bar((x.n / mx) * 100, x.tone === "bad" ? "var(--serious)" : "var(--acc)") + '<div class="p num">' + x.n + "</div></div>").join("") : '<div class="empty">Keine Events.</div>') + "</div>";
   }
-  const alDet = (a) => kv([["Beschreibung", lnk(a.reasons)], ["Mögliche Ursache", (a.cause || []).map(lnk).join("<br>")], ["Empfehlung", (a.todo || []).map(lnk).join("<br>")], ["Typ", a.type ? "<code>" + esc(a.type) + "</code>" : ""], ["Schwere", sevT[a.sev] + (a.sevRaw ? " (Central: " + esc(a.sevRaw) + ")" : "")], ["Status", esc(a.status)], ["Kategorie", esc(a.group)], ["Erstmals", dt(a.first)], ["Zuletzt", dt(a.t)], ["Geräte", a.devs.map((x) => '<span class="link"' + G({ view: "device", id: x.id, title: x.name }) + ">" + esc(x.name) + " ›</span>").join(", ")]]);
+  // Mögliche Betroffene eines Client-Alarms, auf Antippen geladen. Die Ergebnisse bleiben für diese Sitzung im Speicher
+  const ALC = {}, alKT = { roam: "Roaming-Events", dhcp: "DHCP-Events", dns: "DNS-Events", auth: "Anmelde-Events", assoc: "Verbindungs-Events" };
+  function alcHtml(id) {
+    const r = ALC[id]; if (!r) return '<button class="chip" onclick="event.stopPropagation();alcAsk(this.parentNode)">Mögliche betroffene Clients suchen</button>';
+    if (r === 1) return '<div class="muted" style="font-size:13px">Clients werden gesucht …</div>';
+    if (r.err) return '<div class="muted" style="font-size:13px"><span>Suche nicht möglich:</span> <span>' + esc(r.err) + '</span></div><button class="chip" style="margin-top:6px" onclick="event.stopPropagation();alcAsk(this.parentNode)">Erneut versuchen</button>';
+    const same = new Date(r.a).toDateString() === new Date(r.b).toDateString(), n = r.list.length, mx = r.full ? n : 8;
+    let h = '<div class="sec" style="margin-top:0">Mögliche betroffene Clients <span class="num">· ' + nf(r.total) + "</span></div>"
+      + '<div class="muted" style="font-size:12.5px;margin-bottom:4px"><span>' + (r.kind ? alKT[r.kind] : "Client-Fehler") + (r.kind && !r.all ? " mit Fehler" : "") + "</span> · <span>" + dt(r.a).replace(/:\d\d$/, "") + " – " + (same ? hm(r.b) : dt(r.b).replace(/:\d\d$/, "")) + "</span>" + (r.ssid ? " · " + esc(r.ssid) : "") + "</div>";
+    h += n ? r.list.slice(0, mx).map((c) => '<div class="item tap"' + G({ view: "client", id: c.mac, title: c.cname }) + '><span class="dot ' + (c.bad ? "c" : "n") + '"></span><div class="tx"><div class="tt">' + esc(c.cname) + '</div><div class="dd">' + esc(c.aps.join(", ")) + '</div></div><div class="tm num">' + (c.lat != null ? "<b>" + nf(c.lat) + " ms</b><br>" : "") + "<span>" + c.n + (c.n === 1 ? " Event" : " Events") + "</span>" + (c.bad && c.lat == null ? "<br><span>" + c.bad + " Fehler</span>" : "") + "</div></div>").join("") : '<div class="empty">Keine passenden Client-Events in diesem Zeitraum.</div>';
+    if (n > mx) h += '<button class="chip" style="margin:8px 0 2px" onclick="event.stopPropagation();alcFull(this.parentNode)">Weitere anzeigen</button>';
+    return h + '<div class="muted" style="font-size:12.5px;margin-top:8px">' + [r.num ? "<span>Central nennt " + r.num + (r.num === 1 ? " betroffenen Client" : " betroffene Clients") + ", aber nicht welche.</span>" : "<span>Central nennt die betroffenen Clients nicht.</span>", n ? "<span>Die Liste zeigt, wer zu dieser Zeit passende Events hatte.</span>" : "", r.said ? "<span>Die SSID ließ sich nicht prüfen, die Events nennen keine.</span>" : "", r.more ? "<span>Es gibt mehr Events, als geladen wurden.</span>" : ""].filter(Boolean).join(" ") + "</div>";
+  }
+  const alcBox = (a) => (a.cq ? '<div class="alc" data-al="' + esc(a.id) + '" style="padding-top:10px">' + alcHtml(a.id) + "</div>" : "");
+  const alcDraw = (id) => document.querySelectorAll(".alc").forEach((e) => { if (e.dataset.al === id) e.innerHTML = alcHtml(id); });
+  window.alcAsk = (e) => { const id = e.dataset.al; ALC[id] = 1; alcDraw(id); send("alcli", { id }); };
+  window.alcFull = (e) => { const id = e.dataset.al; ALC[id].full = 1; alcDraw(id); };
+  window.setAlc = (id, r) => { ALC[id] = r; alcDraw(id); };
+  // Bekannte Themen: Fragen vor dem Security-Bericht und Verwaltung in den Einstellungen. Eingaben stehen in v.ui.e, bis der Knopf unten sie abschickt
+  const ivTop = () => stack[stack.length - 1], ivE = (v, x) => (v.ui.e || (v.ui.e = {}))[x.i] || { on: x.st === "ok" || !v.data.ask, c: x.c || "", r: !x.r || (x.st === "due" && v.data.ask) ? v.data.def : x.r };
+  const ivPut = (i, o) => { const v = ivTop(), x = v.data.list[i]; v.ui.e = v.ui.e || {}; v.ui.e[i] = Object.assign({}, ivE(v, x), { ch: 1 }, o); return v; };
+  window.ivOn = (i, on) => { const v = ivTop(), x = v.data.list[i]; if (ivE(v, x).on === !!on) return on ? ivOpen(i) : undefined; ivPut(i, { on: !!on }); if (!on && v.data.ask && x.st !== "ok") v.ui.e[i].ch = 0; if (on) ivTop().ui.op = i; renderTop(); };
+  window.ivOpen = (i) => { const v = ivTop(); v.ui.op = v.ui.op === i ? null : i; renderTop(); };
+  window.ivC = (i, t) => { ivPut(i, { c: t, cd: 1 }); ivTop().ui.last = i; };
+  window.ivR = (i, r, draw) => { ivPut(i, { r }); if (draw) renderTop(); };
+  window.ivSame = (i) => { const v = ivTop(), l = v.ui.e[v.ui.last]; ivPut(i, { c: l.c, cd: 1, r: l.r }); renderTop(); };
+  window.ivGo = () => { const v = ivTop(), e = v.ui.e || {}; if (v.ui.busy) return; v.ui.busy = 1; renderTop(); send("known", { ask: v.data.ask, l: Object.keys(e).filter((i) => e[i].ch).map((i) => ({ i: +i, on: e[i].on, c: e[i].cd ? e[i].c : null, r: e[i].r })) }); };
+  window.ivDone = () => { const v = ivTop(); if (v && (v.view === "interview" || v.view === "known")) { v.ui.busy = 0; if (v.view === "interview") back(); else { v.ui.e = {}; v.ui.op = null; reloadTop(); } } };
+  window.ivFail = () => { const v = ivTop(); if (v && v.ui.busy) { v.ui.busy = 0; renderTop(); } };
+  const ivDay = (r) => { const p = String(r).split("-"); return p.length === 3 ? new Date(+p[0], p[1] - 1, +p[2], 12).toLocaleDateString(LOC, { day: "2-digit", month: "2-digit", year: "numeric" }) : "–"; };
+  const ivRow = (v, x) => {
+    const d = v.data, e = ivE(v, x), i = x.i, op = e.on && v.ui.op === i, last = v.ui.last != null && v.ui.last !== i && (v.ui.e || {})[v.ui.last];
+    const was = x.st === "due" ? "<span>Review fällig seit</span> " + ivDay(x.r) : x.st === "more" ? "<span>" + esc(x.why) + "</span>" : "";
+    return '<div class="ivr"><div class="ivh"><span class="dot ' + x.tone + '"></span><div class="tx"><div class="tt">' + esc(x.t) + "</div>" + (was ? '<div class="fsub ivw">' + was + "</div>" : "")
+      + (e.on && !op ? '<div class="fsub tap" onclick="ivOpen(' + i + ')"><span class="ivc">' + (e.c ? esc(e.c) : "<span>ohne Kommentar</span>") + "</span> · <span>Review</span> " + ivDay(e.r) + " · <span>ändern</span></div>" : !e.on && x.c && x.st !== "ok" ? '<div class="fsub"><span>Bisheriger Kommentar:</span> <span class="ivc">' + esc(x.c) + "</span></div>" : "")
+      + '</div><div class="seg ivs"><button class="' + (e.on ? "" : "on") + '" onclick="ivOn(' + i + ',0)">' + (d.ask ? "Offen" : "Löschen") + '</button><button class="' + (e.on ? "on" : "") + '" onclick="ivOn(' + i + ',1)">' + (d.ask ? "Bekannt" : "Behalten") + "</button></div></div>"
+      + (op ? '<div class="ivf"><textarea rows="2" maxlength="500" placeholder="Kommentar, z. B. Update ist für das nächste Wartungsfenster geplant" oninput="ivC(' + i + ',this.value)">' + esc(e.c) + '</textarea><div class="chips"><span class="ivl">Review</span><input type="date" min="' + d.min + '" value="' + esc(e.r) + '" onchange="ivR(' + i + ',this.value,1)">'
+        + d.q.map((q) => chip(q[0] === 12 ? "1 Jahr" : q[0] === 1 ? "1 Monat" : q[0] + " Monate", e.r === q[1], "ivR(" + i + ",'" + q[1] + "',1)")).join("") + (last && last.on && last.c && (last.c !== e.c || last.r !== e.r) ? chip("Kommentar von eben", false, "ivSame(" + i + ")") : "") + "</div></div>" : "") + "</div>";
+  };
+  const ivView = (d, v) => {
+    const card = (t, l, s) => (l.length ? '<div class="card"><h2>' + t + ' <span class="sub">' + (s || "") + "</span></h2>" + l.map((x) => ivRow(v, x)).join("") + "</div>" : ""), nw = d.list.filter((x) => x.st !== "ok"), ok = d.list.filter((x) => x.st === "ok");
+    const go = (t) => '<div class="ivb"><button class="btn pri"' + (v.ui.busy ? " disabled" : "") + ' onclick="ivGo()">' + (v.ui.busy ? "Einen Moment …" : t) + "</button></div>";
+    const cl = d.cl === "off" ? '<div class="note">iCloud ist für Scriptable nicht verfügbar. Die Antworten liegen nur auf diesem Gerät.</div>' : d.cl === "part" ? '<div class="note">Antworten von einem anderen Gerät sind noch nicht aus iCloud geladen. Bitte gleich noch einmal öffnen.</div>' : d.cl === "ok" && !d.ask ? '<div class="note">Gespeichert in iCloud, im Scriptable-Ordner „Central Dashboard“. Deine anderen Geräte übernehmen die Antworten von dort.</div>' : "";
+    if (!d.ask) return d.list.length ? '<div class="ltx">Diese Themen gelten bis zum Review-Datum als bekannt. Ihr Kommentar steht in jedem neuen Bericht dieser Site.</div>' + card("Review fällig", nw) + card("Bekannt", ok) + cl + go("Speichern") : '<div class="card"><div class="empty">Noch keine bekannten Themen. Beim Erstellen eines Security-Berichts fragt das Dashboard danach.</div></div>' + cl;
+    return '<div class="ltx">Welche Themen sind dir schon bewusst? Bekannte Themen bekommen einen Kommentar und ein Review-Datum. Bis dahin steht der Kommentar in jedem neuen Bericht, ohne dass du erneut gefragt wirst.</div>'
+      + card("Sicherheit", nw.filter((x) => x.sec)) + card("Weitere Punkte im Bericht", nw.filter((x) => !x.sec)) + card("Schon bekannt", ok, "keine Antwort nötig") + cl + go("Security-Bericht erstellen");
+  };
+  const alDet = (a) => kv([["Beschreibung", lnk(a.reasons)], ["Mögliche Ursache", (a.cause || []).map(lnk).join("<br>")], ["Empfehlung", (a.todo || []).map(lnk).join("<br>")], ["Typ", a.type ? "<code>" + esc(a.type) + "</code>" : ""], ["Schwere", sevT[a.sev] + (a.sevRaw ? " (Central: " + esc(a.sevRaw) + ")" : "")], ["Status", esc(a.status)], ["Kategorie", esc(a.group)], ["Erstmals", dt(a.first)], ["Zuletzt", dt(a.t)], ["Geräte", a.devs.map((x) => '<span class="link"' + G({ view: "device", id: x.id, title: x.name }) + ">" + esc(x.name) + " ›</span>").join(", ")]]) + alcBox(a);
   function apBody(d, u) {
     const bf = u.band || "", inB = (x) => !bf || x.band === bf, r = range();
     let h = '<!--T:rf--><div class="card"><h2>Funkmodule <span class="sub">Kanalauslastung nach Ursache</span></h2>' + bandChips(d.radios.map((x) => x.band), bf) + radioTable(d.radios.filter(inB)) + '<div style="padding-top:10px"><button class="chip"' + G({ view: "rf", title: "Funk" }) + ">Kanalplan der Site ›</button></div></div>" + apTrend(d, bf) + "<!--T:ov-->";
@@ -5531,6 +5731,7 @@ async function main() {
         } else if (ev.type === "find") {
           gQ = String(ev.q || ""); front = true; if (gQ.trim() || DEMO || !LEAN()) gLoad(); if (gQ.trim()) gMac(gQ); front = false;
           await js(`showHits(${JSON.stringify(gHits())})`);
+        } else if (ev.type === "alcli") { const q = String(ev.id || ""); alClients(fromUI(q)).then((r) => js(`window.setAlc&&setAlc(${JSON.stringify(q)},${JSON.stringify(toUI(r))})`)).catch((e) => console.log("Alarm-Clients: " + e.message));
         } else if (ev.type === "evwin") { await js(`window.addEvw&&addEvw(${JSON.stringify(toUI(await evWin(Number(ev.a), Number(ev.b))))})`);
         } else if (ev.type === "authmore") { authMore(); authC.push = true;
         } else if (ev.type === "chgseen") { chgSeen();
@@ -5565,9 +5766,16 @@ async function main() {
           due = 0;
         } else if (ev.type === "report") {
           const wA = await reportAsk(); if (wA === null) continue;
-          await js(`toast(${JSON.stringify(tr("PDF-Bericht wird erstellt …"))}, "")`);
-          try { const p = await makeReport(wA); step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); }
+          await js(`toast(${JSON.stringify(tr(wA === "s" ? "Themen für den Bericht werden gesammelt …" : "PDF-Bericht wird erstellt …"))}, "")`);
+          try { const G = await gatherReport(wA); if (wA === "s" && knownAsk(G)) { await js(`document.getElementById("toast").className="toast";go({ view: "interview", title: "Themen vor dem Bericht" })`); continue; } const p = makeReport(G); step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); }
           catch (e) { await js(`toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
+        } else if (ev.type === "known") {
+          try {
+            await knownSave(ev.l);
+            if (!ev.ask) { await js(`ivDone();toast(${JSON.stringify(tr("Gespeichert"))}, "ok")`); continue; }
+            if (!knC.R) throw new Error(tr("Bitte den Bericht neu starten."));
+            const p = makeReport(knC.R); step("Bericht: " + p.split("/").pop()); await js("ivDone()"); knC.R = null; await QuickLook.present(p, true);
+          } catch (e) { await js(`ivFail();toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
         } else if (ev.type === "refresh") { due = 0; freshAt = Date.now() - 5000; }
       } catch (e) { await js(`showErr(${JSON.stringify(e.message)})`); }
       continue;   // weitere Eingaben zuerst abarbeiten
@@ -6824,7 +7032,6 @@ const I18N = {
     "Firmware-Updates": "Firmware updates",
     "Zustandsbericht": "Status report",
     "Security-Bericht": "Security report",
-    "Zustandsbericht: Geräte, Firmware, Topologie, Switches, Alarme und Clients.\n\nSecurity-Bericht: zusätzlich die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.": "Status report: devices, firmware, topology, switches, alarms and clients.\n\nSecurity report: also the devices with security updates and the port authentication.",
     "An keinem Switch-Port ist 802.1X oder MAC-Auth eingerichtet. Angeschlossene Geräte müssen sich nicht anmelden.": "No switch port has 802.1X or MAC auth set up. Connected devices don't have to authenticate.",
     "Installiert": "Installed",
     "Empfohlen": "Recommended",
@@ -6881,9 +7088,76 @@ const I18N = {
     "Events dieses Ausschnitts nicht verfügbar.": "Events of this period not available.",
     "In diesem Ausschnitt gibt es mehr als 1.000 Events. Die Liste zeigt die neuesten. Wähle einen kürzeren Zeitraum, um alle zu sehen.": "This period has more than 1,000 events. The list shows the newest. Select a shorter period to see all of them.",
     "Die Balken zählen alle Client-Events. Die Liste zeigt die neuesten 1.000. Ziehe im Diagramm über einen Zeitraum, um dessen Events zu laden.": "The bars count all client events. The list shows the newest 1,000. Drag across a period in the chart to load its events.",
-    "Client-Events des ganzen Zeitraums werden gezählt …": "Counting client events for the whole period …"
+    "Client-Events des ganzen Zeitraums werden gezählt …": "Counting client events for the whole period …",
+    "Mögliche betroffene Clients suchen": "Find possibly affected clients",
+    "Clients werden gesucht …": "Searching for clients …",
+    "Suche nicht möglich:": "Search not possible:",
+    "Alarm nicht mehr in der Liste": "Alarm is no longer in the list",
+    "Mögliche betroffene Clients": "Possibly affected clients",
+    "Roaming-Events": "Roaming events",
+    "DHCP-Events": "DHCP events",
+    "DNS-Events": "DNS events",
+    "Anmelde-Events": "Authentication events",
+    "Verbindungs-Events": "Connection events",
+    "Roaming-Events mit Fehler": "Failed roaming events",
+    "DHCP-Events mit Fehler": "Failed DHCP events",
+    "DNS-Events mit Fehler": "Failed DNS events",
+    "Anmelde-Events mit Fehler": "Failed authentication events",
+    "Verbindungs-Events mit Fehler": "Failed connection events",
+    "Client-Fehler": "Client errors",
+    "Keine passenden Client-Events in diesem Zeitraum.": "No matching client events in this period.",
+    "Central nennt die betroffenen Clients nicht.": "Central does not name the affected clients.",
+    "Die Liste zeigt, wer zu dieser Zeit passende Events hatte.": "The list shows who had matching events at that time.",
+    "Die SSID ließ sich nicht prüfen, die Events nennen keine.": "The SSID could not be checked because the events do not name one.",
+    "Es gibt mehr Events, als geladen wurden.": "There are more events than were loaded.",
+    "Zustandsbericht: Geräte, Firmware, Topologie, Switches, Alarme und Clients.\n\nSecurity-Bericht: zusätzlich die Geräte mit Sicherheits-Updates und die Port-Authentifizierung. Vorher fragt das Dashboard, welche Themen schon bekannt sind.": "Status report: devices, firmware, topology, switches, alarms and clients.\n\nSecurity report: also the devices with security updates and the port authentication. Before that, the dashboard asks which topics are already known.",
+    "iCloud ist für Scriptable nicht verfügbar. Die Antworten liegen nur auf diesem Gerät.": "iCloud is not available to Scriptable. The answers are stored on this device only.",
+    "Antworten von einem anderen Gerät sind noch nicht aus iCloud geladen. Bitte gleich noch einmal öffnen.": "Answers from another device have not been downloaded from iCloud yet. Please open this again in a moment.",
+    "Gespeichert in iCloud, im Scriptable-Ordner „Central Dashboard“. Deine anderen Geräte übernehmen die Antworten von dort.": "Stored in iCloud, in the Scriptable folder “Central Dashboard”. Your other devices pick up the answers from there.",
+    "Sicherheits-Update empfohlen:": "Security update recommended:",
+    "Version": "version",
+    "inaktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet": "inactive ports: authentication prepared but not enabled",
+    "Port-Authentifizierung ist an keinem Switch eingerichtet": "Port authentication is not set up on any switch",
+    "Seitdem erneut offline": "Offline again since then",
+    "Seitdem weiter gestiegen": "Increased further since then",
+    "Neue empfohlene Version": "New recommended version",
+    "seitdem dazugekommen": "added since then",
+    "Bitte den Bericht neu starten.": "Please start the report again.",
+    "Die Site wurde inzwischen gewechselt.": "The site has been changed in the meantime.",
+    "Bekannt": "Known",
+    "Review am": "review on",
+    "Review fällig seit": "Review due since",
+    "Bisheriger Kommentar:": "Previous comment:",
+    "Punkt": "item",
+    "davon bekannt:": "already known:",
+    "Bereits bekannt": "Already known",
+    "Themen vor dem Bericht": "Topics before the report",
+    "Themen für den Bericht werden gesammelt …": "Collecting topics for the report …",
+    "Gespeichert": "Saved",
+    "Bekannte Themen": "Known topics",
+    "Kommentare und Review-Daten für die Berichte": "Comments and review dates for the reports",
+    "ohne Kommentar": "no comment",
+    "ändern": "change",
+    "Behalten": "Keep",
+    "Kommentar, z. B. Update ist für das nächste Wartungsfenster geplant": "Comment, e.g. update is planned for the next maintenance window",
+    "1 Jahr": "1 year",
+    "1 Monat": "1 month",
+    "3 Monate": "3 months",
+    "6 Monate": "6 months",
+    "Kommentar von eben": "Previous entry",
+    "Einen Moment …": "One moment …",
+    "Diese Themen gelten bis zum Review-Datum als bekannt. Ihr Kommentar steht in jedem neuen Bericht dieser Site.": "These topics count as known until their review date. Their comment appears in every new report for this site.",
+    "Review fällig": "Review due",
+    "Noch keine bekannten Themen. Beim Erstellen eines Security-Berichts fragt das Dashboard danach.": "No known topics yet. The dashboard asks about them when you create a security report.",
+    "Welche Themen sind dir schon bewusst? Bekannte Themen bekommen einen Kommentar und ein Review-Datum. Bis dahin steht der Kommentar in jedem neuen Bericht, ohne dass du erneut gefragt wirst.": "Which topics are you already aware of? Known topics get a comment and a review date. Until then the comment appears in every new report without asking you again.",
+    "Weitere Punkte im Bericht": "Other points in the report",
+    "Schon bekannt": "Already known",
+    "keine Antwort nötig": "no answer needed",
+    "Security-Bericht erstellen": "Create security report"
   },
   rx: [
+    ["^Central nennt 1 betroffenen Client, aber nicht welche\\.$","","Central reports 1 affected client but not which one."],
+    ["^Central nennt (\\d+) betroffene Clients, aber nicht welche\\.$","","Central reports $1 affected clients but not which ones."],
     ["^mind\\. ([\\d.,]+) Fehler · 24 h$","","at least $1 errors · 24 h"],
     ["^1 Fehler · 24 h$","","1 error · 24 h"],
     ["^([\\d.,]+) Fehler · 24 h$","","$1 errors · 24 h"],

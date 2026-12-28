@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.25.1 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.28.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -22,9 +22,10 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 - **Firmware:** installed version and the version recommended by Central with the reason, for one or all sites. For CX switches there is a link to HPE's AOS-CX Feature Navigator.
 - **Subscriptions:** licenses per type with usage and all subscriptions with their expiry date. A notice appears on the overview if licenses expire within 90 days.
 - **RF:** channel plan per band, channel utilization over time and AirMatch changes.
-- **Alarms, insights and events:** with details and an event timeline, one tap away via the "Events" tile. In large networks client events appear as bars, and dragging across a period loads its events.
+- **Alarms, insights and events:** with details and an event timeline, one tap away via the "Events" tile. In large networks client events appear as bars, and dragging across a period loads its events. For client alarms the dashboard can search for possibly affected clients.
 - **Applications:** the most used applications of the site or of a client.
 - **PDF report:** the status report contains key figures, topology as an indented tree, devices, firmware and clients to pass on. The security report adds the devices with security updates and the port authentication.
+- **Known topics:** before the security report the dashboard asks which topics are already known. They get a comment and a review date and appear with the comment in every report until then. iPad and iPhone share the answers via iCloud.
 - **Multiple tenants:** save several Central accounts with a name and switch with a tap.
 - **Widget:** shows the site overview. With the widget parameter `sites` (or `ampel`) it shows a traffic-light status of all sites instead.
 - **Demo mode with a guided tour:** runs on made-up test data, with no Central access needed.
@@ -41,6 +42,8 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 ![Port authentication per switch port](images/port-auth-en.png)
 
 ![Firmware overview](images/firmware-en.png)
+
+![Topics before the security report](images/known-topics-en.png)
 
 ![Subscriptions](images/subscriptions-en.png)
 
@@ -108,7 +111,9 @@ Replace the contents of the script in Scriptable with the new version of `Centra
 ## Privacy
 
 - The dashboard only reads from the Central API and, for the subscriptions, the HPE GreenLake API (GET). The only POST request is the OAuth sign-in at HPE.
-- The script sends data only to HPE. There is no server of its own. What you pass on yourself, such as a PDF report, is up to you.
+- The script sends data only to HPE. There is no server of its own.
+- Comments and review dates for known topics are stored in the Scriptable folder in your iCloud Drive (subfolder "Central Dashboard"), with device names and serial numbers in plain text, even in anonymous mode. Without iCloud they stay on the device.
+- What you pass on yourself, such as a PDF report, is up to you.
 
 ## API calls
 
@@ -122,6 +127,7 @@ Central allows 10 API calls per second for the whole account. The dashboard spre
 - Firmware recommendations come from Central. It names the reason, but no individual vulnerabilities (CVE).
 - The subscriptions come from HPE GreenLake. The API client needs read permission for "Devices and Subscription Service" there. Without it, the dashboard only shows the expiry summary from Central.
 - For 5G bridges the dashboard shows status, IP address, events and firmware. HPE does not document an interface for signal strength or mobile carrier.
+- For a client alarm, Central only gives the number of affected clients. The search for possibly affected clients is therefore an approximation.
 - Central returns at most 1,000 events per query. If a selected period contains more, the timeline does not list all of them. The bars still count the whole period.
 - Links to other switches only count if Central recognizes the neighbor. Please check the uplink ports in the PDF report by hand as well.
 
