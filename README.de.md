@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.30.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.32.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -26,7 +26,8 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
 - **PDF-Bericht:** Der Zustandsbericht enthält Kennzahlen, Topologie als eingerückten Baum, Geräte, Firmware und Clients zum Weitergeben. Der Security-Bericht ergänzt die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.
 - **Bekannte Themen:** Vor dem Security-Bericht fragt das Dashboard, welche Themen schon bekannt sind. Sie bekommen einen Kommentar und ein Review-Datum und stehen bis dahin mit Kommentar in jedem Bericht. iPad und iPhone teilen sich die Antworten über iCloud. Themen zu Switch-Ports lassen sich je Switch beantworten, und ein Info-Symbol zeigt die Erklärung auch direkt im Dashboard.
-- **Konfigurationsvergleich:** zeigt unter Einstellungen → Verwaltung, welche Konfigurationsprofile an welcher Site hängen. Zwei Sites, zwei Geräte oder ein Gerät mit einer Site lassen sich direkt vergleichen, bis zu den abweichenden Einstellungen. Der PDF-Bericht dazu ist noch Beta.
+- **SSIDs je Access Point:** Eine Tabelle zeigt, welcher Access Point welche SSID ausstrahlt, von welcher Ebene er sie erbt und mit welcher Leistung er je Band sendet. Die Access Points sind nach Gerätegruppe geordnet, Gruppen lassen sich einklappen.
+- **Konfigurationsvergleich:** zeigt unter Einstellungen → Verwaltung, welche Konfigurationsprofile an welcher Site hängen. Zwei Sites, zwei Geräte oder ein Gerät mit einer Site lassen sich direkt vergleichen: Punkte zeigen nebeneinander, welche Seite welches Profil hat, Antippen zeigt die abweichenden Einstellungen. Der PDF-Bericht dazu ist noch Beta.
 - **Mehrere Tenants:** mehrere Central-Konten mit Namen speichern und per Antippen wechseln.
 - **Widget:** zeigt die Site-Übersicht. Mit dem Widget-Parameter `sites` (oder `ampel`) zeigt es stattdessen eine Ampel über alle Sites.
 - **Demo-Modus mit geführter Tour:** läuft mit erfundenen Testdaten, ganz ohne Central-Zugang.
@@ -43,6 +44,8 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 ![Port-Authentifizierung je Switch-Port](images/port-auth-de.png)
 
 ![Firmware-Überblick](images/firmware-de.png)
+
+![SSIDs je Access Point](images/ssids-de.png)
 
 ![Themen vor dem Security-Bericht](images/known-topics-de.png)
 
@@ -130,6 +133,7 @@ Central erlaubt 10 API-Aufrufe pro Sekunde für das ganze Konto. Das Dashboard v
 - Bei 5G Bridges zeigt das Dashboard Status, IP-Adresse, Events und Firmware. Eine Schnittstelle für Signalstärke oder Mobilfunkbetreiber beschreibt HPE nicht.
 - Zu einem Client-Alarm nennt Central nur die Anzahl der Betroffenen. Die Suche nach möglichen betroffenen Clients ist deshalb eine Eingrenzung.
 - Central liefert höchstens 1.000 Events je Abfrage. Enthält ein gewählter Zeitraum mehr, listet die Zeitleiste nicht alle auf. Die Balken zählen trotzdem den ganzen Zeitraum.
+- In der Tabelle „SSIDs je Access Point“ gilt eine SSID als ausgestrahlt, wenn sie am Funkmodul eingerichtet ist und das Funkmodul läuft. Central meldet die Ausstrahlung nicht direkt. Die Herkunft steht nur bei Access Points, die im neuen Central konfiguriert sind.
 - Der Konfigurationsvergleich umfasst nur Geräte, die im neuen Central konfiguriert sind. Der PDF-Bericht dazu ist Beta: Seine Darstellung kann sich noch ändern, und Einstellungen vergleicht er für höchstens 25 Profilarten.
 - Verbindungen zu anderen Switches zählen nur, wenn Central die Gegenstelle erkennt. Bitte prüfe die Uplink-Ports im PDF-Bericht zusätzlich von Hand.
 

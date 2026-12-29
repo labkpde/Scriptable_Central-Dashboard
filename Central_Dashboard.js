@@ -12,7 +12,7 @@
    Übersicht: Alarme, Topologie, Devices, Insights, Zeitleiste und Clients.
    Alles ist antippbar und führt tiefer:
      Clients  → WLAN, LAN und fehlgeschlagene Verbindungen → einzelner Client
-     Geräte   → Access Point (Funkmodule, SSIDs, Clients, Events) bzw.
+     Geräte   → Access Point (Funkmodule, SSIDs, Clients, Events), SSIDs je Access Point bzw.
                 Switch (Ports, PoE, LLDP-Nachbarn, VLANs, Events)
      Alarme   → Liste mit Details · Events → Client- und Geräte-Events, Zeitleiste
      Topologie → Geräte, Verbindungen und Weg ins Internet
@@ -25,9 +25,15 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.30.0";
+const VERSION = "1.32.0";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.32.0", date: "2026-12-29",
+    de: ["Neu: „SSIDs je Access Point“ unter Devices → Access Points. Eine Tabelle zeigt auf einen Blick, welcher Access Point welche SSID ausstrahlt, dazu die Sendeleistung je Band", "Unter jedem Punkt steht, ob die SSID von Global, Site oder Gruppe geerbt oder direkt am Gerät zugeordnet ist", "Die Access Points sind nach Gerätegruppe geordnet, wahlweise nach Name. Gruppen lassen sich über das Dreieck einklappen, dann steht je SSID die Anzahl da. Antippen öffnet den Access Point", "Die Kachel „Alle Sites“ heißt jetzt „Sites OK“, auch im Widget. Sie zählt die Sites ohne Probleme"],
+    en: ["New: “SSIDs per access point” under Devices → Access Points. One table shows which access point broadcasts which SSID, plus the transmit power per band", "Below each dot you see whether the SSID is inherited from Global, site or group, or assigned directly to the device", "Access points are arranged by device group, or by name if you prefer. Groups can be collapsed with the triangle and then show the count per SSID. Tap an access point to open it", "The “All sites” tile is now called “Sites OK”, also in the widget. It counts the sites without problems"] },
+  { v: "1.31.0", date: "2026-12-29",
+    de: ["Konfigurationsvergleich: Zwei Sites oder Geräte stehen jetzt mit denselben Punkten nebeneinander wie in der Übersicht aller Sites. Antippen eines Profils klappt auf, was darin steht und was abweicht", "„Auch gleiche Profile“ zeigt zusätzlich alles, was übereinstimmt", "Die Überschriften der Tabellen bleiben beim Blättern stehen", "PDF-Bericht (Beta): ebenfalls mit Punkten. Die abweichenden Einstellungen kommen nur auf Wunsch dazu"],
+    en: ["Configuration comparison: two sites or devices are now shown side by side with the same dots as in the overview of all sites. Tap a profile to expand its settings and see what differs", "“Identical profiles too” also shows everything that matches", "Table headings stay in place while you scroll", "PDF report (beta): now uses the dots as well. Differing settings are only added if you ask for them"] },
   { v: "1.30.0", date: "2026-12-29",
     de: ["Neu: Konfigurationsvergleich unter Einstellungen → Verwaltung. Er zeigt, welche Konfigurationsprofile an welcher Site hängen, Unterschiede zuerst", "Zwei Sites, zwei Geräte oder ein Gerät mit einer Site lassen sich direkt vergleichen. Antippen einer Profilart zeigt, in welchen Einstellungen sie sich unterscheiden", "Zu jedem Vergleich und für alle Sites zusammen gibt es einen PDF-Bericht (Beta). Seine Darstellung wird noch überarbeitet", "Verglichen werden Geräte, die im neuen Central konfiguriert sind. Kennwörter und Schlüssel werden nie angezeigt"],
     en: ["New: configuration comparison under Settings → Administration. It shows which configuration profiles are assigned to which site, differences first", "Compare two sites, two devices or a device with a site directly. Tap a profile type to see which settings differ", "A PDF report (beta) is available for each comparison and for all sites together. Its layout is still being revised", "Only devices configured in new Central are compared. Passwords and keys are never shown"] },
@@ -243,7 +249,7 @@ function demoFactory() {
   });
   const mac = (p, i) => "02:00:5e:" + hex(p) + ":00:" + hex(i);
   const aps = [];
-  const addAp = (sn, name, siteId, i, on) => aps.push({ serialNumber: sn, id: sn, deviceName: name, model: i % 3 ? "655" : "635", status: on ? "ONLINE" : "OFFLINE", siteId, siteName: sName(siteId), macAddress: mac(1, i), ipv4: "10.0.0." + (10 + i), firmwareVersion: "10.7.1.0_91234", clientCount: 0, wlanCount: 3, cpuUtilization: String(10 + i * 2), memoryUtilization: String(35 + i), powerConsumption: String(11 + i / 2), uptimeInMillis: on ? D * (i + 2) : 0, lastRebootReason: "Power Cycle", lastSeenAt: iso(on ? now : now - H), deviceGroupName: "Campus" });
+  const addAp = (sn, name, siteId, i, on) => aps.push({ serialNumber: sn, id: sn, deviceName: name, model: i % 3 ? "655" : "635", status: on ? "ONLINE" : "OFFLINE", siteId, siteName: sName(siteId), macAddress: mac(1, i), ipv4: "10.0.0." + (10 + i), firmwareVersion: "10.7.1.0_91234", clientCount: 0, wlanCount: i < 4 ? 4 : 3, cpuUtilization: String(10 + i * 2), memoryUtilization: String(35 + i), powerConsumption: String(11 + i / 2), uptimeInMillis: on ? D * (i + 2) : 0, lastRebootReason: "Power Cycle", lastSeenAt: iso(on ? now : now - H), deviceGroupName: siteId === "1001" ? (i < 6 ? "Büro" : "Halle") : "Campus" });
   for (let i = 1; i <= 8; i++) addAp("DEMOAP" + pad(i, 4), "AP-Etage" + Math.ceil(i / 3) + "-" + i, "1001", i, i !== 7);
   for (let i = 1; i <= 4; i++) addAp("DEMOAP" + pad(20 + i, 4), "AP-Lager-" + i, "1002", 20 + i, true);
   for (let i = 1; i <= 6; i++) addAp("DEMOAP" + pad(30 + i, 4), "AP-Koeln-" + i, "1003", 30 + i, i > 3);
@@ -299,7 +305,8 @@ function demoFactory() {
     const sn = (p.match(/\/(?:aps|switches|gateways)\/([^/]+)/) || [])[1];
     if (p.endsWith("/sites-health")) return items(sites);
     if (p.endsWith("/aps")) return items(at(aps));
-    if (p.endsWith("/wlans")) return items(["Corp", "Guest", "IoT"].map((s, i) => ({ wlanName: s, band: ["2.4 GHz, 5 GHz, 6 GHz", "5 GHz", "2.4 GHz"][i], security: ["WPA3-SAE", "OWE", "WPA2-PSK"][i], vlan: String([10, 20, 30][i]), status: "Enabled", clientCount: clients.filter((c) => c.wlanName === s && c.connectedDeviceSerial === sn).length })));
+    if (p.endsWith("/wlans")) return items(["Corp", "Guest", "IoT"].concat((aps.find((a) => a.serialNumber === sn) || {}).wlanCount > 3 ? ["Veranstaltung"] : []).map((s, i) => ({ wlanName: s, band: ["2.4 GHz, 5 GHz, 6 GHz", "5 GHz", "2.4 GHz", "5 GHz, 6 GHz"][i], security: ["WPA3-SAE", "OWE", "WPA2-PSK", "OWE"][i], vlan: String([10, 20, 30, 20][i]), status: "Enabled", clientCount: clients.filter((c) => c.wlanName === s && c.connectedDeviceSerial === sn).length })));
+    if (p.endsWith("/bssids")) return items([].concat(...at(aps).map((a) => [["Corp", [1, 0, 2]], ["Guest", [0]], ["IoT", [1]]].concat(a.wlanCount > 3 ? [["Veranstaltung", [0, 2]]] : []).reduce((l, w, n) => l.concat(w[1].map((r) => ({ serialNumber: a.serialNumber, deviceName: a.deviceName, macAddress: a.macAddress, siteId: a.siteId, siteName: a.siteName, radioNumber: r, radioMacAddress: mac([3, 2, 4][r], aps.indexOf(a)), bssid: mac(0x40 + r * 8 + n, aps.indexOf(a)), wlanName: w[0] }))), []))));
     if (p.endsWith("-monitoring/v1/radios")) return items(at(radios));
     if (p.endsWith("/switches")) return items(at(switches));
     if (p.endsWith("/gateways")) return items(at(gateways));
@@ -331,7 +338,7 @@ function demoFactory() {
       if (sw[1]) links.push({ from: sw[0].serialNumber, to: sw[1].serialNumber, edgeType: "Standard", health: "Good", speed: 10, fromPortList: [{ name: "1/1/50" }], toPortList: [{ name: "1/1/25" }] });
       return { devices: gw.map((d) => nd(d, "GATEWAY")).concat(sw.map((d) => nd(d, "ACCESS_SWITCH")), on.map((d) => nd(d, "CAMPUS_AP"))), links, isolatedDevicesCount: 0 };
     }
-    if (/\/aps\/[^/]+$/.test(p)) return Object.assign({}, aps.find((a) => a.serialNumber === sn), { currentUplinkInuse: "Ethernet", meshRole: "", ports: [{ name: "eth0", portIndex: 0, isUplink: true, vlanMode: "TRUNK", nativeVlan: "1", allowedVlan: "1-4094", status: "Up" }], wlans: ["Corp", "Guest", "IoT"].map((s, i) => ({ wlanName: s, vlan: String([10, 20, 30][i]), status: "Enabled" })), negotiatedPower: "802.3at" });
+    if (/\/aps\/[^/]+$/.test(p)) return Object.assign({}, aps.find((a) => a.serialNumber === sn), { currentUplinkInuse: "Ethernet", meshRole: "", ports: [{ name: "eth0", portIndex: 0, isUplink: true, vlanMode: "TRUNK", nativeVlan: "1", allowedVlan: "1-4094", status: "Up" }], wlans: ["Corp", "Guest", "IoT"].concat((aps.find((a) => a.serialNumber === sn) || {}).wlanCount > 3 ? ["Veranstaltung"] : []).map((s, i) => ({ wlanName: s, vlan: String([10, 20, 30, 20][i]), status: "Enabled" })), negotiatedPower: "802.3at" });
     // Konfigurationsvergleich: Zuordnungen, Ebenen und Inhalte einiger Profile
     if (/\/network-config\/v1\//.test(p)) {
       if (p.endsWith("/global")) return { scopeId: "100", id: "100", type: "org" };
@@ -339,7 +346,7 @@ function demoFactory() {
       return items(p.endsWith("/device-groups") ? [{ scopeId: "701", id: "701", scopeName: "Lager-Switches" }] : []);
     }
     if (/\/(config-assignments|scope-maps)$/.test(p)) {
-      const L = [["100", "GLOBAL", "CAMPUS_AP", "wlan-ssids/Corp"], ["100", "GLOBAL", "CAMPUS_AP", "wlan-ssids/Guest"], ["1001", "SITE", "CAMPUS_AP", "wlan-ssids/IoT"], ["1003", "SITE", "CAMPUS_AP", "wlan-ssids/IoT"], ["1002", "SITE", "CAMPUS_AP", "wlan-ssids/Lager-Scanner"], ["100", "GLOBAL", "ALL", "dns/DNS-Zentrale"], ["1003", "SITE", "ALL", "dns/DNS-Koeln"], ["100", "GLOBAL", "ACCESS_SWITCH", "layer2-vlan/10"], ["100", "GLOBAL", "ACCESS_SWITCH", "layer2-vlan/20"], ["1001", "SITE", "ACCESS_SWITCH", "layer2-vlan/30"], ["701", "DEVICE_COLLECTION", "ACCESS_SWITCH", "layer2-vlan/40"], ["100", "GLOBAL", "ACCESS_SWITCH", "sw-port-profiles/Arbeitsplatz"], ["100", "GLOBAL", "ACCESS_SWITCH", "sw-port-profiles/Uplink"], ["1001", "SITE", "ACCESS_SWITCH", "aaa-profile/Kabel-NAC"]],
+      const L = [["100", "GLOBAL", "CAMPUS_AP", "wlan-ssids/Corp"], ["100", "GLOBAL", "CAMPUS_AP", "wlan-ssids/Guest"], ["1001", "SITE", "CAMPUS_AP", "wlan-ssids/IoT"], ["1003", "SITE", "CAMPUS_AP", "wlan-ssids/IoT"], ["1002", "SITE", "CAMPUS_AP", "wlan-ssids/Lager-Scanner"], ["8001", "DEVICE", "CAMPUS_AP", "wlan-ssids/Veranstaltung"], ["8002", "DEVICE", "CAMPUS_AP", "wlan-ssids/Veranstaltung"], ["8003", "DEVICE", "CAMPUS_AP", "wlan-ssids/Veranstaltung"], ["100", "GLOBAL", "ALL", "dns/DNS-Zentrale"], ["1003", "SITE", "ALL", "dns/DNS-Koeln"], ["100", "GLOBAL", "ACCESS_SWITCH", "layer2-vlan/10"], ["100", "GLOBAL", "ACCESS_SWITCH", "layer2-vlan/20"], ["1001", "SITE", "ACCESS_SWITCH", "layer2-vlan/30"], ["701", "DEVICE_COLLECTION", "ACCESS_SWITCH", "layer2-vlan/40"], ["100", "GLOBAL", "ACCESS_SWITCH", "sw-port-profiles/Arbeitsplatz"], ["100", "GLOBAL", "ACCESS_SWITCH", "sw-port-profiles/Uplink"], ["1001", "SITE", "ACCESS_SWITCH", "aaa-profile/Kabel-NAC"]],
         loc = [["1002", "SITE", "ACCESS_SWITCH", "ntp"], ["1003", "SITE", "ACCESS_SWITCH", "ntp"], ["9001", "DEVICE", "ACCESS_SWITCH", "system-info"], ["9004", "DEVICE", "ACCESS_SWITCH", "system-info"]], nm = (x) => (SITES.find((s) => s[0] === x[0]) || [])[1] || (x[0] === "100" ? "Global" : "");
       return p.endsWith("/scope-maps") ? { "scope-map": L.concat(loc).map((x) => ({ "scope-id": +x[0], "scope-name": nm(x), persona: x[2], resource: x[3] })) } : { "config-assignment": L.map((x) => ({ "scope-id": x[0], "scope-name": nm(x), "scope-type": x[1], "device-function": x[2], "profile-type": x[3].split("/")[0], "profile-instance": x[3].split("/")[1] })) };
     }
@@ -616,7 +623,7 @@ function limHit(ra) {   // Sperre: Pause aus der Antwort, sonst ansteigend 2, 5,
 // Kurzzeit-Cache: mehrere Ansichten, die dieselbe Liste brauchen, lösen nur einen Aufruf aus
 const getCache = new Map(), getPending = new Map(), dbgSeen = {};
 // Gültigkeit: was sich selten ändert, gilt länger. „Aktualisieren“ fragt neu, außer bei Angaben mit 10 Minuten und mehr
-const ttlOf = (p) => (/^\/network-config\/(v1\/|v1alpha1\/(config-assignments|scope-maps))/.test(p) ? 590e3 : /\/device-inventory\?.*siteId/.test(p) ? 290e3 : /\/airmatch-(radios|history|rf|priority)|\/(device-inventory|insights|vlans|firmware-details)(\?|$)/.test(p) ? 900e3 : /-trends\?|\/(clients-usage|sites-health)\?|\/(topology|aps|switches|stack)\/[^?]+$|\/(interface-poe|wlans)(\?|$)/.test(p) ? 300e3 : /\/interfaces\?/.test(p) ? 120e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 110e3);
+const ttlOf = (p) => (/^\/network-config\/(v1\/|v1alpha1\/(config-assignments|scope-maps|wlan-ssids\?view-type=LIBRARY))/.test(p) ? 590e3 : /\/device-inventory\?.*siteId/.test(p) ? 290e3 : /\/airmatch-(radios|history|rf|priority)|\/(device-inventory|insights|vlans|firmware-details)(\?|$)/.test(p) ? 900e3 : /-trends\?|\/(clients-usage|sites-health)\?|\/(topology|aps|switches|stack)\/[^?]+$|\/(interface-poe|wlans|bssids)(\?|$)/.test(p) ? 300e3 : /\/interfaces\?/.test(p) ? 120e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 110e3);
 let freshAt = 0;   // Zeitpunkt des letzten „Aktualisieren“
 // Zeitraum bis jetzt: gleiche Länge zählt als gleiche Abfrage. Andere Zeiträume minutengenau
 function cKey(path) {
@@ -746,7 +753,7 @@ function devRaw(x, type) {
   const id = String(pick(x, "serialNumber", "id", "stackId") || ""), up = num(x.uptimeInMillis), pw = num(x.powerConsumption);
   return {
     id, mac: rawMac(x.macAddress), name: x.deviceName || x.name || id, type, model: x.model || x.partNumber || "", on: isOn(x.status), status: x.status || "", siteId: String(x.siteId || ""),
-    ip: x.ipv4 || "", extIp: pick(x, "publicIpv4", "publicIp") || "", ver: x.firmwareVersion || "", serial: x.serialNumber || "", clients: type === "ap" ? rnd(x.clientCount) : null,
+    ip: x.ipv4 || "", extIp: pick(x, "publicIpv4", "publicIp") || "", ver: x.firmwareVersion || "", serial: x.serialNumber || "", clients: type === "ap" ? rnd(x.clientCount) : null, wlc: rnd(x.wlanCount),
     up: up != null ? Math.round(up / 1000) : 0, seen: ms(x.lastSeenAt), cpu: rnd(x.cpuUtilization), mem: rnd(x.memoryUtilization),
     watt: type === "ap" && pw ? Math.round((pw > 1000 ? pw / 1000 : pw) * 10) / 10 : null, reboot: x.lastRebootReason || "", group: x.deviceGroupName || "", role: x.switchRole || "", dep: String(x.deployment || ""), stackId: String(x.stackId || ""), alt: type === "switch" ? altIds(x, id) : null, radios: [],
   };
@@ -1656,6 +1663,7 @@ async function openView(v) {
     case "client": return viewClient(v.id, span);
     case "devices": return viewDevices();
     case "switches": return viewSwitches();
+    case "ssidmap": return viewSsidMap();
     case "device": return viewDevice(v.id, span).then((r) => Object.assign(r, { fw: fwOf(r.d.id) }));
     case "port": return viewPort(v.id, span);
     case "topology": return LEAN() && v.id !== "vl" ? topoLoad(!!v.fresh) : topoLoad(true, true);
@@ -1898,6 +1906,43 @@ async function portTraf(d, port, h, cur) {
     if (l.length) return { tried, all, src: "cli", n: cl.length, pts: Object.values(m).sort((a, b) => a[0] - b[0]), step: l[0].step, err: {} };
   }
   return base;
+}
+// ------------------------- SSIDs je Access Point ----------------------
+// Quelle ist die BSSID-Liste der Site: ein Eintrag je SSID und Funkmodul, bis 1.000 je Abfrage. Eine BSSID allein heißt nur, dass die SSID am Funkmodul
+// eingerichtet ist. Als ausgestrahlt gilt sie erst, wenn Access Point und Funkmodul laut Central in Betrieb sind.
+// Spalten und Bänder gehen als Nummern an die Oberfläche: on/off sind Bitmasken (1 = 2,4 GHz, 2 = 5 GHz, 4 = 6 GHz, 8 = Band unbekannt)
+const SM_BIT = { 24: 1, 5: 2, 6: 4 };
+// Woher ein Access Point seine SSIDs erbt: die unterste Ebene, an der das WLAN-Profil für ihn zugeordnet ist (Gerät vor Gruppe, Site, Site Collection, Global).
+// Profil und SSID können verschieden heißen, die ausgestrahlte SSID steht im Profil unter essid. Kommt sie dort aus einem Alias, bleibt die Herkunft offen
+const SM_LV = ["global", "coll", "site", "group", "dev"];
+async function ssidFrom() {   // → (Seriennummer, SSID) → Nummer der Ebene, -1 = unbekannt
+  const d = await cfgLoad(), R = new Map([...d.R].filter(([, r]) => r.k === "wlan-ssids")), nm = new Map(), dv = new Map(), memo = new Map(); if (!R.size) return () => -1;
+  const lib = await cfgRead("wlan-ssids", "view-type=LIBRARY", cfgNames(d, "wlan-ssids")).catch((e) => { console.log("WLAN-Profile: " + e.message); return { m: new Map() }; });
+  R.forEach((r) => { const x = lib.m.get(r.n), e = x && x.essid, o = e && typeof e === "object" ? e : null; nm.set(r, o && yn(o["use-alias"]) ? "" : String((o ? o.name : e) || r.n)); });
+  d.S.forEach((s) => { if (s.t === "dev" && s.sn && !s.off) dv.set(s.sn, s); });
+  return (sn, ssid) => {
+    if (!memo.has(sn)) { const m = new Map(), s = dv.get(sn); if (s) cfgOf(Object.assign({}, d, { R }), s).forEach((e, r) => { const n = nm.get(r), l = SM_LV.indexOf(e.lv[e.lv.length - 1].t); if (n && l > (m.has(n) ? m.get(n) : -1)) m.set(n, l); }); memo.set(sn, m); }
+    const l = memo.get(sn).get(ssid); return l == null ? -1 : l;
+  };
+}
+async function viewSsidMap() {
+  const S = CONFIG.SITE_ID, part0 = listPart; let err = "", ferr = "";
+  const [devs, bl, from] = await Promise.all([loadDevs(S), cSiteList(`${NM}/bssids?limit=1000`, S).catch((e) => { err = e.message; return null; }), ssidFrom().catch((e) => { ferr = e.message; return () => -1; })]);
+  const aps = devs.filter((d) => d.type === "ap"), by = {}, cols = new Map(), all = knownAll(), fw = fwBy(); aps.forEach((d) => (by[d.id] = { d, c: {} }));
+  (bl || []).forEach((b) => {
+    const x = by[String(b.serialNumber || "")], s = String(pick(b, "wlanName", "ssid", "essid") || ""); if (!x || !s) return;
+    const m = rawMac(b.radioMacAddress), r = x.d.radios.find((y) => y.num != null && b.radioNumber != null && String(y.num) === String(b.radioNumber)) || (m && x.d.radios.find((y) => y.mac === m)), bit = (r && SM_BIT[r.band]) || 8;
+    if (!cols.has(s)) cols.set(s, { ssid: s, n: 0 });
+    const c = (x.c[s] = x.c[s] || [0, 0]); c[x.d.on && !(r && r.off) ? 0 : 1] |= bit;
+  });
+  Object.values(by).forEach((x) => Object.keys(x.c).forEach((s) => { if (x.c[s][0]) cols.get(s).n++; }));
+  const L = [...cols.values()].sort((a, b) => b.n - a.n || a.ssid.localeCompare(b.ssid)), ix = new Map(L.map((c, i) => [c.ssid, i]));
+  return {
+    err, ferr, part: !!bl && (listPart > part0 || bl.length >= 10000), cols: L, bands: ["24", "5", "6"].filter((b) => aps.some((d) => d.radios.some((r) => r.band === b))),
+    // c: [Spalte, sendet, sendet nicht, Herkunft]; none: online, aber Central nennt keine BSSID, obwohl SSIDs eingerichtet sind oder die Anzahl fehlt
+    list: aps.map((d) => { const k = Object.keys(by[d.id].c); return { id: d.id, name: d.name, on: d.on, sg: d.group, kn: devKn(all, devN(d), 0, fw.get(d.id)), none: !!bl && d.on && !k.length && d.wlc !== 0,
+      pw: d.radios.map((r) => ({ b: r.band, off: r.off, p: r.power })), c: k.map((s) => [ix.get(s), by[d.id].c[s][0], by[d.id].c[s][1], from(d.id, s)]) }; }),
+  };
 }
 // ------------------------- Topologie ---------------------------------
 // Quelle ist die Topologie aus Central (LLDP). Was dort fehlt, kommt aus den Switch-Ports, dem AP-Uplink und dem Inventar.
@@ -3154,15 +3199,18 @@ function cfgOf(d, s, q) {   // → Map Zeile → { lv: Ebenen, loc: lokale Ebene
   d.R.forEach((r) => { let e = null; ch.forEach((c) => { const a = r.at.get(c); if (!a) return; const l = [...a.lib].filter(fit), q = [...a.loc].filter(fit); if (!l.length && !q.length) return; e = e || { lv: [], loc: [], fn: new Set() }; e.lv.push(c); if (q.length) e.loc.push(c.id); l.concat(q).forEach((f) => e.fn.add(f)); }); if (e) o.set(r, e); });
   return o;
 }
+// Belegung je Site: s = an der Site (oder ihrer Site Collection), g = über eine Gerätegruppe, d = an einzelnen Geräten, i = von Global geerbt, "" = fehlt
+function cfgCodes(d, r, sites) {
+  const ls = [...r.at.keys()], glob = ls.some((s) => s.t === "global"), grp = ls.filter((s) => s.t === "group"), coll = new Set(ls.filter((s) => s.t === "coll").map((s) => s.id)), ds = new Set(ls.filter((s) => s.t === "dev").map((s) => s.site));
+  return sites.map((s) => (r.at.has(s) || (s.coll && coll.has(s.coll)) ? "s" : grp.some((x) => (d.siteG.get(s.id) || new Set()).has(x.id)) ? "g" : ds.has(s.id) ? "d" : glob ? "i" : ""));
+}
 async function viewConfig() {
   const d = await cfgLoad(), sites = d.S.filter((s) => s.t === "site"), rows = [], dev = new Map(); let same = 0; const sameK = new Map();
   const tys = (r) => { const o = new Set(); r.at.forEach((a) => [a.lib, a.loc].forEach((s) => s.forEach((f) => o.add(cfgFnTy(f))))); return ["ap", "switch", "gateway"].filter((t) => o.has(t) || o.has("*")); };
   d.R.forEach((r) => {
     const ls = [...r.at.keys()], glob = ls.some((s) => s.t === "global"), mid = ls.filter((s) => /^(site|coll|group|other)$/.test(s.t)), dv = ls.filter((s) => s.t === "dev");
     if (!mid.length && !glob) { const e = dev.get(r.k) || { ckind: r.k, n: 0, s: new Set() }; e.n++; dv.forEach((s) => e.s.add(s)); dev.set(r.k, e); return; }
-    // Belegung je Site: s = an der Site (oder ihrer Site Collection), g = über eine Gerätegruppe, d = an einzelnen Geräten, i = von Global geerbt, "" = fehlt
-    const ds = new Map(); dv.forEach((s) => s.site && ds.set(s.site, (ds.get(s.site) || 0) + 1));
-    const c = sites.map((s) => (r.at.has(s) || (s.coll && ls.some((x) => x.t === "coll" && x.id === s.coll)) ? "s" : mid.some((x) => x.t === "group" && (d.siteG.get(s.id) || new Set()).has(x.id)) ? "g" : ds.has(s.id) ? "d" : glob ? "i" : ""));
+    const c = cfgCodes(d, r, sites);
     const loc = mid.some((s) => r.at.get(s).loc.size);
     if (!loc && new Set(c).size < 2) { same++; sameK.set(r.k, (sameK.get(r.k) || 0) + 1); return; }
     rows.push(Object.assign({ ckind: r.k, ty: tys(r), c, loc: loc ? 1 : 0, has: c.filter(Boolean).length, gl: glob ? 1 : 0 }, cfgNm(r.n)));
@@ -3180,14 +3228,20 @@ async function viewConfig() {
 }
 const cfgScope = (d, id) => { const s = d.by.get(String(id)); if (!s) throw new Error("Diese Site oder dieses Gerät ist nicht mehr vorhanden."); return s; };
 const cfgHead = (d, s) => ({ id: s.id, lv: s.t, name: s.name, ty: s.ty || "", model: s.model || "", site: s.t === "dev" ? (d.by.get(s.site) || {}).name || "" : "" });
-// Zwei Sites oder zwei Geräte: was nur an einer Seite hängt, was gleich heißt, aber lokal angelegt ist oder für andere Gerätefunktionen gilt
+// Zwei Seiten im Vergleich, je Profil eine Zeile mit der Belegung beider Seiten (c, wie in der Übersicht). eq: kein Unterschied
+// why: beide haben das Profil, aber lokal angelegt (loc) oder für andere Gerätefunktionen (fn), der Inhalt kann also abweichen
+const CFG_CODE = { global: "i", coll: "s", site: "s", other: "s", group: "g", dev: "d" };
 async function viewCfgCmp(id) {
-  const d = await cfgLoad(), [a, b] = String(id).split("|").map((x) => cfgScope(d, x)), dev = a.t === "dev" ? a : b.t === "dev" ? b : null, A = cfgOf(d, a, dev && a.t !== "dev" ? dev : null), B = cfgOf(d, b, dev && b.t !== "dev" ? dev : null), K = new Map(); let same = 0;
-  const k = (r) => { if (!K.has(r.k)) K.set(r.k, { ckind: r.k, a: [], b: [], x: [], same: 0 }); return K.get(r.k); }, ent = (r, e) => Object.assign({ lv: e.lv[e.lv.length - 1].t, loc: e.loc.length ? 1 : 0 }, cfgNm(r.n)), eq = (p, q) => p.size === q.size && [...p].every((x) => q.has(x));
-  d.R.forEach((r) => { const p = A.get(r), q = B.get(r); if (!p && !q) return; const g = k(r);
-    if (!q) g.a.push(ent(r, p)); else if (!p) g.b.push(ent(r, q)); else if (p.loc.join() !== q.loc.join()) g.x.push(Object.assign(ent(r, p.loc.length ? p : q), { why: "loc" })); else if (a.t === b.t && a.t === "site" && !eq(p.fn, q.fn)) g.x.push(Object.assign(ent(r, p), { why: "fn" })); else { g.same++; same++; } });
-  const srt = (l) => l.sort((x, y) => cfgNat(x.prof || x.vid || "", y.prof || y.vid || "")), kinds = [...K.values()].filter((g) => g.a.length || g.b.length || g.x.length).sort((p, q) => cfgNat(p.ckind, q.ckind)); kinds.forEach((g) => { srt(g.a); srt(g.b); srt(g.x); });
-  return { a: cfgHead(d, a), b: cfgHead(d, b), kinds, same, sameK: [...K.values()].filter((g) => g.same && !kinds.includes(g)).map((g) => ({ ckind: g.ckind, n: g.same })).sort((p, q) => cfgNat(p.ckind, q.ckind)), noLoc: d.noLoc ? 1 : 0, mix: a.t === "dev" && b.t === "dev" && a.ty !== b.ty ? 1 : 0, ds: a.t !== b.t ? 1 : 0 };
+  const d = await cfgLoad(), [a, b] = String(id).split("|").map((x) => cfgScope(d, x)), dev = a.t === "dev" ? a : b.t === "dev" ? b : null, two = !dev, A = cfgOf(d, a, dev && a.t !== "dev" ? dev : null), B = cfgOf(d, b, dev && b.t !== "dev" ? dev : null), rows = [];
+  const eq = (p, q) => p.size === q.size && [...p].every((x) => q.has(x)), code = (e) => (e ? CFG_CODE[e.lv[e.lv.length - 1].t] : "");
+  d.R.forEach((r) => {
+    if (two && [...r.at.keys()].every((s) => s.t === "dev")) return;   // hängt nur an einzelnen Geräten, wie in der Übersicht
+    const p = A.get(r), q = B.get(r), c = two ? cfgCodes(d, r, [a, b]) : [code(p), code(q)]; if (!c[0] && !c[1]) return;
+    const why = !p || !q ? "" : p.loc.join() !== q.loc.join() ? "loc" : two && !eq(p.fn, q.fn) ? "fn" : "", same = !why && (two ? c[0] === c[1] : !!c[0] === !!c[1]);
+    rows.push(Object.assign({ ckind: r.k, c, loc: (p && p.loc.length) || (q && q.loc.length) ? 1 : 0, why, eq: same ? 1 : 0 }, cfgNm(r.n)));
+  });
+  rows.sort((x, y) => cfgNat(x.ckind, y.ckind) || cfgNat(x.prof || x.vid || "", y.prof || y.vid || ""));
+  return { a: cfgHead(d, a), b: cfgHead(d, b), rows, same: rows.filter((x) => x.eq).length, noLoc: d.noLoc ? 1 : 0, mix: a.t === "dev" && b.t === "dev" && a.ty !== b.ty ? 1 : 0, ds: a.t !== b.t ? 1 : 0 };
 }
 // Einträge einer Profilart. Die Hülle der Antwort heißt je Art anders: Gesucht wird die Liste, deren Einträge die erwarteten Namen tragen. Ohne Namen ist die Antwort selbst der eine Eintrag
 async function cfgRead(kind, q, names) {
@@ -3243,16 +3297,15 @@ async function viewCfgProf(id) {
 }
 
 // ---------- Bericht zum Konfigurationsvergleich ----------
-// id = „Kennung|Kennung“: zwei Sites oder Geräte samt abweichenden Einstellungen. Ohne id: Unterschiede zwischen allen Sites, nur aus den Zuordnungen
+// id = „Kennung|Kennung“: zwei Seiten im Vergleich, mit full samt abweichenden Einstellungen. Ohne id: Unterschiede zwischen allen Sites. Ohne full reichen die Zuordnungen
 const CFGR_MAX = 25;   // so viele Profilarten mit Inhalt, je zwei Abfragen
-const CFGR_LV = { global: "Global", coll: "Site Collection", site: "Site", group: "Gerätegruppe", dev: "Gerät", other: "andere Ebene" };
 const CFGR_UP = new Set("aaa acl ap api arc arp bfd bgp cdp dap dhcp dns dsm evpn gw gpid gpids id ids ip ipm ipsla l2 l3 lacp lldp mac mka mpls mvrp nae nd ntp ospfv2 ospfv3 pim ptp qos rip rrm snmp stp ubt udp ufd usb vlan vrrp vsf vsx vxlan wlan".split(" "));
 const cfgKind = (k) => String(k).split("-").map((w, i) => (w === "ssids" ? "SSIDs" : CFGR_UP.has(w) ? w.toUpperCase() : i ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");   // wie cfgK in der Oberfläche
-async function cfgGather(id) {
+async function cfgGather(id, full) {
   if (!id) return { all: await viewConfig() };
-  const cmp = await viewCfgCmp(id), l = cmp.kinds.slice(0, CFGR_MAX), kinds = [];
-  for (const g of l) { let c = null, err = ""; try { c = await viewCfgKind(g.ckind + "|" + id); } catch (e) { if (e.lim) throw e; err = e.message; } kinds.push(Object.assign({}, g, { c, err })); }
-  return { cmp: Object.assign({}, cmp, { kinds: kinds.concat(cmp.kinds.slice(CFGR_MAX)) }), cut: cmp.kinds.length > CFGR_MAX ? 1 : 0 };
+  const cmp = await viewCfgCmp(id), l = full ? [...new Set(cmp.rows.filter((r) => !r.eq).map((r) => r.ckind))] : [], kinds = [];
+  for (const k of l.slice(0, CFGR_MAX)) { let c = null, err = ""; try { c = await viewCfgKind(k + "|" + id); } catch (e) { if (e.lim) throw e; err = e.message; } kinds.push({ ckind: k, c, err }); }
+  return { cmp, kinds, full: full ? 1 : 0, cut: l.length > CFGR_MAX ? 1 : 0 };
 }
 function cfgPdf(G) {   // G ist bereits anonymisiert, falls der anonyme Modus an ist
   const T = (s) => tr(s), d = pdfDoc(), M = d.M, CW = d.CW, LOC = LANG === "en" ? "en-GB" : "de-DE", INK = "#1d1d1f", MUT = "#6e6e73", LINE = "#d8d8dc", ACC = "#338ced";
@@ -3272,40 +3325,70 @@ function cfgPdf(G) {   // G ist bereits anonymisiert, falls der anonyme Modus an
     });
     d.y -= 2;
   };
+  // Punkte wie im Dashboard
+  const dot = (c, x, y) => {
+    const r = 3.6; d.circle(x, y, r, c === "" ? "#b9b9bf" : c === "i" ? "#8e8e93" : ACC); if (c === "s" || c === "i") return; d.circle(x, y, r - 0.9, "#ffffff");
+    if (c === "g") d.poly([...Array(13)].map((_, i) => { const w = Math.PI * (0.5 + i / 12); return [x + (r - 0.4) * Math.cos(w), y + (r - 0.4) * Math.sin(w)]; }), ACC);
+  };
+  const legend = (dev) => { const l = [["s", "an der Site"], ["g", "über Gerätegruppe"], ["d", dev ? "am Gerät" : "an einzelnen Geräten"], ["i", "von Global geerbt"], ["", "fehlt"]]; let x = M; d.need(20); l.forEach(([c, t]) => { dot(c, x + 4, d.y + 2.8); x += 13 + d.text(x + 12, d.y, T(t), { size: 8.5, color: MUT }) + 14; }); d.y -= 20; };
+  const matrix = (cols, rows) => {   // cols: Überschriften, rows: { ckind, Name, c, loc, why }
+    const W0 = cols.length > 2 ? 190 : 255, cw = (CW - W0) / cols.length, X = (i) => M + W0 + cw * (i + 0.5), H = cols.map((c) => { const l = pdfLines(d, c, cw - 6, 8.5, true); return l.length > 3 ? l.slice(0, 2).concat(l.slice(2).join(" ")) : l; }), hn = Math.max(1, ...H.map((l) => l.length));
+    const hdr = () => { const y0 = d.y; d.text(M, y0 - (hn - 1) * 10, T("Profil"), { size: 8, bold: true, color: MUT }); H.forEach((l, i) => l.forEach((t, k) => d.text(X(i), y0 - (hn - l.length + k) * 10, t, { size: 8.5, bold: true, align: "c", max: cw - 4 }))); d.y -= (hn - 1) * 10 + 6; d.line(M, d.y, M + CW, d.y, LINE, 0.6); d.y -= 13; };
+    d.need(70 + hn * 10); hdr(); let last = null;
+    rows.forEach((r) => {
+      const nl = pdfLines(d, nm(r) + (r.loc ? " (" + T("lokal") + ")" : ""), W0 - 22, 9), l = nl.length > 4 ? nl.slice(0, 3).concat(nl.slice(3).join(" ")) : nl, sub = r.why ? T(r.why === "fn" ? "andere Gerätefunktionen" : "Inhalt kann abweichen") : "", h = l.length * 11 + (sub ? 10 : 0) + 6, first = r.ckind !== last;
+      if (d.y - h - (first ? 20 : 0) < M + 24) { d.page(); hdr(); if (!first) { d.text(M, d.y, cfgKind(r.ckind), { size: 9.5, bold: true, max: CW }); d.y -= 14; } }
+      if (first) { if (last !== null) d.y -= 5; d.text(M, d.y, cfgKind(r.ckind), { size: 9.5, bold: true, max: CW }); d.y -= 14; last = r.ckind; }
+      r.c.forEach((c, i) => dot(c, X(i), d.y + 3)); l.forEach((t) => { d.text(M + 10, d.y, t, { size: 9, max: W0 - 18 }); d.y -= 11; }); if (sub) { d.text(M + 10, d.y + 0.5, sub, { size: 8, color: MUT, max: W0 - 18 }); d.y -= 10; }
+      d.y += 6; d.line(M, d.y, M + CW, d.y, "#ececf0", 0.4); d.y -= 12;
+    });
+    d.y -= 4;
+  };
   const C = G.cmp, title = T("Konfigurationsvergleich (Beta)"), what = C ? C.a.name + " – " + C.b.name : T("Alle Sites");
   d.page(); d.rect(0, d.PH - 6, d.PW, 6, ACC);
   d.text(M, d.y - 8, title, { size: 21, bold: true }); d.text(M + CW, d.y - 8, "HPE Aruba Networking Central", { size: 10, bold: true, color: ACC, align: "r" }); d.y -= 28;
   para([G.org, what].filter(Boolean).join(" · "), 11.5, INK);
   para(T("Erstellt am") + " " + now + (ANON ? " · " + T("anonymisiert") : "") + (DEMO ? " · " + T("Demo-Daten") : ""), 8.5, MUT);
   if (C) {
-    const n = C.kinds.reduce((s, g) => s + g.a.length + g.b.length + g.x.length, 0), info = (x) => [T(x.lv === "site" ? "Site" : "Gerät"), x.site, x.model].filter(Boolean).join(" · ");
-    head(T("Überblick"), n ? T(nf(n) + (n === 1 ? " Unterschied" : " Unterschiede")) : T("keine Unterschiede"));
-    table([["", 1], [C.a.name, 1.5], [C.b.name, 1.5]], [[T("Art"), info(C.a), info(C.b)], [T("Eigene Profile"), nf(C.kinds.reduce((s, g) => s + g.a.length, 0)), nf(C.kinds.reduce((s, g) => s + g.b.length, 0))], [T("Gleiche Profile"), nf(C.same), nf(C.same)]]);
+    const l = C.rows.filter((r) => !r.eq), n = l.length, info = (x) => x.name + (x.lv === "dev" ? " (" + [x.site, x.model].filter(Boolean).join(" · ") + ")" : "");
+    if (C.a.lv === "dev" || C.b.lv === "dev") para([C.a, C.b].filter((x) => x.lv === "dev" && (x.site || x.model)).map(info).join(", "), 8.5, MUT);
+    head(T(n ? "Unterschiede" : "keine Unterschiede"), n ? nf(n) : "");
+    if (n) { legend(C.a.lv === "dev" || C.b.lv === "dev"); matrix([C.a.name, C.b.name], l); } else para(T("Beide haben dieselben Profile."), 9.5, INK);
     if (C.ds) para(T("An der Site zählen nur Profile, die für die Gerätefunktion dieses Geräts gelten."), 8.5, MUT);
     if (C.mix) para(T("Die Geräte sind verschiedener Art. Viele Profile gelten darum nur für eines davon."), 8.5, MUT);
-    if (!C.kinds.length) para(T("Beide haben dieselben Profile."), 9.5, INK);
-    const cell = (x) => (!x ? T("nicht gesetzt") : x.sec ? T("nicht angezeigt") : x.desc != null ? x.desc : x.v === "true" ? T("ja") : x.v === "false" ? T("nein") : x.v === "[]" || x.v === "{}" ? T("leer") : x.v), lv = (x) => T(CFGR_LV[x.lv]) + (x.loc ? ", " + T("lokal") : "");
-    C.kinds.forEach((g) => {
-      head(cfgKind(g.ckind), g.same ? T(nf(g.same) + (g.same === 1 ? " weiteres Profil ist gleich" : " weitere Profile sind gleich")) : "");
-      table([[T("Profil"), 1], [C.a.name, 1], [C.b.name, 1]], g.a.map((x) => [nm(x), lv(x), T("fehlt")]).concat(g.b.map((x) => [nm(x), T("fehlt"), lv(x)]), g.x.map((x) => { const t = T(x.why === "fn" ? "andere Gerätefunktionen" : "Inhalt kann abweichen"); return [nm(x), t, t]; })));
-      if (g.err) { para(T("Inhalt nicht abrufbar:") + " " + g.err, 8.5, MUT); return; }
-      const f = []; if (g.c) g.c.items.forEach((x) => { if (!x.only) x.f.forEach((y) => f.push([(x.prof || x.vid ? nm(x) + ": " : "") + y.k, cell(y.a), cell(y.b)])); });
-      if (f.length) { d.need(60); d.y -= 2; d.text(M, d.y, T("Abweichende Einstellungen"), { size: 9.5, bold: true }); d.y -= 14; table([[T("Einstellung"), 1.2], [C.a.name, 1], [C.b.name, 1]], f.slice(0, 200)); if (f.length > 200) para(T("+ " + (f.length - 200) + " weitere"), 8.5, MUT); }
-    });
-    if (G.cut) para(T("Einstellungen sind nur für die ersten 25 Profilarten verglichen."), 8.5, MUT);
-    if (C.sameK.length) { head(T("Gleiche Profilarten"), ""); para(C.sameK.map((x) => cfgKind(x.ckind) + " (" + nf(x.n) + ")").join(", "), 9, INK); }
+    const sk = new Map(); C.rows.forEach((r) => r.eq && sk.set(r.ckind, (sk.get(r.ckind) || 0) + 1)); if (sk.size) { head(T("Gleiche Profile"), nf(C.same)); para([...sk].map(([k, m]) => cfgKind(k) + " (" + nf(m) + ")").join(", "), 9, INK); }
+    const cell = (x) => (!x ? T("nicht gesetzt") : x.sec ? T("nicht angezeigt") : x.desc != null ? x.desc : x.v === "true" ? T("ja") : x.v === "false" ? T("nein") : x.v === "[]" || x.v === "{}" ? T("leer") : x.v);
+    if (G.full && n) {
+      head(T("Abweichende Einstellungen"), ""); let some = 0;
+      G.kinds.forEach((g) => {
+        const f = []; if (g.c) g.c.items.forEach((x) => { if (!x.only) x.f.forEach((y) => f.push([(x.prof || x.vid ? nm(x) + ": " : "") + y.k, cell(y.a), cell(y.b)])); }); if (!f.length && !g.err) return;
+        some = 1; d.need(74); d.y -= 2; d.text(M, d.y, cfgKind(g.ckind), { size: 10, bold: true }); d.y -= 15;
+        if (g.err) { para(T("Inhalt nicht abrufbar:") + " " + g.err, 8.5, MUT); d.y -= 6; return; }
+        table([[T("Einstellung"), 1.2], [C.a.name, 1], [C.b.name, 1]], f.slice(0, 200)); if (f.length > 200) para(T("+ " + (f.length - 200) + " weitere"), 8.5, MUT); d.y -= 6;
+      });
+      if (!some) para(T("Profile, die beide haben, stimmen im Inhalt überein."), 9, INK);
+      if (G.cut) para(T("Einstellungen sind nur für die ersten 25 Profilarten verglichen."), 8.5, MUT);
+    }
   } else {
-    const A = G.all, S = (r, on) => { const l = []; r.c.forEach((c, i) => { if (!!c === on) A.cols[i].forEach((s) => l.push(s.name)); }); return l; }, max = 12, list = (l) => (!l.length ? "–" : l.length === A.sites ? T("alle Sites") : l.slice(0, max).join(", ") + (l.length > max ? " " + T("+ " + (l.length - max) + " weitere") : ""));
+    // Sites mit gleicher Belegung teilen sich eine Spalte. Bei vielen Spalten stehen Nummern darüber und die Namen darunter
+    const A = G.all, many = A.cols.length > 5 || A.cols.some((c) => c.length > 1), PER = 14, MAXC = PER * 3, K = A.cols.slice(0, MAXC), max = 30;
     head(T("Unterschiede zwischen Sites"), nf(A.rows.length)); if (!A.rows.length) para(T("Alle Sites haben dieselben Profile."), 9.5, INK);
-    [...new Set(A.rows.map((r) => r.ckind))].forEach((k) => { d.need(74); d.text(M, d.y, cfgKind(k), { size: 10, bold: true }); d.y -= 15; table([[T("Profil"), 1.2], [T("Vorhanden an"), 1.6], [T("Fehlt an"), 1.6]], A.rows.filter((r) => r.ckind === k).map((r) => [nm(r) + (r.loc ? " (" + T("lokal") + ")" : ""), list(S(r, true)), list(S(r, false))])); d.y -= 6; });
+    else {
+      legend(false);
+      if (many) { K.forEach((c, i) => para((i + 1) + ": " + c.slice(0, max).map((s) => s.name).join(", ") + (c.length > max ? " " + T("+ " + (c.length - max) + " weitere") : ""), 8.5, INK)); if (A.cols.length > K.length) para(T("+ " + (A.cols.length - K.length) + " weitere Spalten"), 8.5, MUT); d.y -= 8; }
+      for (let i = 0; i < K.length; i += PER) { if (i) d.y -= 14; matrix(K.slice(i, i + PER).map((c, j) => (many ? String(i + j + 1) : c[0].name)), A.rows.map((r) => Object.assign({}, r, { c: r.c.slice(i, i + PER) }))); }
+    }
     if (A.sameK.length) { head(T("An allen Sites gleich"), nf(A.same)); para(A.sameK.map((x) => cfgKind(x.ckind) + " (" + nf(x.n) + ")").join(", "), 9, INK); }
   }
   d.need(50); d.y -= 10; if ((C || G.all).noLoc) para(T("Lokale Profile waren nicht abrufbar. Angezeigt sind nur Profile aus der Bibliothek."), 8, MUT);
-  para(T(C ? "Wirksamer Stand laut Central, über alle Ebenen zusammengeführt. Kennwörter und Schlüssel werden nicht angezeigt und nicht verglichen." : "Gezeigt wird, was in Central zugeordnet ist."), 8, MUT);
+  para(T(C && G.full ? "Einstellungen: wirksamer Stand laut Central, über alle Ebenen zusammengeführt. Kennwörter und Schlüssel werden nicht angezeigt und nicht verglichen." : "Gezeigt wird, was in Central zugeordnet ist."), 8, MUT);
   return d.build(title + " " + what, (x, i, n) => { x.line(M, M - 6, M + CW, M - 6, LINE, 0.5); x.text(M, M - 18, "Central Dashboard " + VERSION + " · " + title + " · " + now, { size: 7.5, color: MUT, max: CW - 80 }); x.text(M + CW, M - 18, T("Seite") + " " + i + " / " + n, { size: 7.5, color: MUT, align: "r" }); });
 }
-async function cfgReport(id) {
-  const g = TGEN, G0 = await cfgGather(id); if (g !== TGEN) throw new Error("Tenant gewechselt");
+async function cfgReportAsk() {   // → mit Einstellungen? null: abgebrochen
+  const i = await pickSheet("PDF-Bericht erstellen", "Die Übersicht zeigt mit Punkten, welches Profil wo hängt. Mit Einstellungen folgen darunter die abweichenden Werte.", [{ label: "Nur Übersicht" }, { label: "Übersicht mit Einstellungen" }], -1); return i < 0 ? null : i === 1;
+}
+async function cfgReport(id, full) {
+  const g = TGEN, G0 = await cfgGather(id, full); if (g !== TGEN) throw new Error("Tenant gewechselt");
   const G = toUI(Object.assign({ org: orgName() }, G0)), dt = new Date(), p2 = (n) => String(n).padStart(2, "0"), cl = (s) => String(s).replace(/[^\wÄÖÜäöüß-]+/g, "-").slice(0, 30);
   const path = fm.joinPath(fm.temporaryDirectory(), (LANG === "en" ? "Configuration-comparison_" : "Konfigurationsvergleich_") + (G.cmp ? cl(G.cmp.a.name) + "_" + cl(G.cmp.b.name) : LANG === "en" ? "all-sites" : "alle-Sites") + "_" + dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()) + "_" + p2(dt.getHours()) + p2(dt.getMinutes()) + ".pdf");
   fm.write(path, Data.fromBase64String(b64Bytes(cfgPdf(G)))); return path;
@@ -3711,13 +3794,13 @@ input.search{background:var(--ctl);border:0;border-radius:11px;color:var(--t1);f
 }
 .cfgp{margin-bottom:10px}.cfgp .btn:disabled{opacity:.4}
 .cfgm{display:inline-block;width:12px;height:12px;border-radius:50%;box-sizing:border-box;vertical-align:-1px;border:1.5px solid var(--t3);opacity:.45}
-.cfgm.s,.cfgm.g,.cfgm.d,.cfgm.i,.cfgm.a,.cfgm.b,.cfgm.x{opacity:1}.cfgm.s,.cfgm.a{background:var(--acc);border-color:var(--acc)}.cfgm.g{background:linear-gradient(90deg,var(--acc) 50%,transparent 50%);border-color:var(--acc)}.cfgm.d{border-color:var(--acc)}.cfgm.i{background:var(--t3)}
-.cfgm.b{background:var(--u4);border-color:var(--u4);border-radius:3px}.cfgm.x{border-color:var(--t2);background:linear-gradient(135deg,var(--acc) 50%,var(--u4) 50%)}
-.cfgt td.c,.cfgt th+th{text-align:center}.cfgt th+th{max-width:130px;overflow:hidden;text-overflow:ellipsis;color:var(--t1)}.cfgt th.on{color:var(--acc)}.cfgt td.nm,.cfgt th:first-child{position:sticky;left:0;background:var(--card);z-index:1}.cfgt .cfgh td{color:var(--t2);font-size:12.5px;font-weight:600;padding-top:14px}
+.cfgm.s,.cfgm.g,.cfgm.d,.cfgm.i{opacity:1}.cfgm.s{background:var(--acc);border-color:var(--acc)}.cfgm.g{background:linear-gradient(90deg,var(--acc) 50%,transparent 50%);border-color:var(--acc)}.cfgm.d{border-color:var(--acc)}.cfgm.i{background:var(--t3)}
+.cfgt table{table-layout:fixed}.cfgth{position:sticky;top:0;z-index:3;overflow:hidden;background:var(--card);padding-top:6px;border-bottom:1px solid var(--line)}.cfgt .cfgc2{width:24%}.cfgt th{white-space:normal;overflow-wrap:anywhere;vertical-align:bottom;border:0}.cfgt td.nm{white-space:normal;overflow-wrap:anywhere}.cfgt td.nm .dd{color:var(--t2);font-size:12.5px;margin:2px 0 0 19px}
+.cfgt td.c,.cfgt th+th{text-align:center}.cfgt th+th{color:var(--t1)}.cfgt th b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.cfgt th small{display:block;font-weight:400;color:var(--t2)}.cfgt th.on{color:var(--acc)}.cfgt tr:not(.cfgd)>td:first-child,.cfgt th:first-child{position:sticky;left:0;background:var(--card);z-index:1}.cfgt .cfgh td{color:var(--t2);font-size:12.5px;font-weight:600;padding-top:14px}
+.cfgo{display:inline-block;width:7px;height:7px;border:solid var(--t3);border-width:0 1.8px 1.8px 0;transform:rotate(-45deg);margin:0 10px 1px 1px;transition:transform .15s}.on>td>.cfgo{transform:rotate(45deg);margin-bottom:3px}.cfgd>td{background:var(--card2);padding:12px 14px!important;white-space:normal}.cfgd .chips{margin-top:12px}
+.smt td small{display:block;color:var(--t2);font-size:11px;line-height:1.3}.smt td small.src{color:var(--t1)}.smt td{padding-top:6px;padding-bottom:6px}.smt td.c{padding-left:3px;padding-right:3px}.smt th{font-size:12.5px}.smt .cfgh td{padding-top:12px;padding-bottom:9px}.smt .cfgh.tap{cursor:pointer}.smo{display:inline-block;border:5px solid transparent;border-left:7px solid var(--acc);border-right:0;margin-right:9px;transition:transform .15s}.cfgh.on .smo{transform:rotate(90deg)}.smn{font-weight:400;color:var(--t3);margin-left:3px}.smt td small.smx{color:var(--crit)}
 .cfgl{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 16px}.cfgl>span{display:inline-flex;align-items:center;gap:6px}
-.cfgq{font-size:13px;font-weight:600;color:var(--t2);margin:10px 0 2px;overflow-wrap:anywhere}.cfge{padding:4px 0 4px 18px;overflow-wrap:anywhere}
 .cfgv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 14px;font-size:14px}.cfgv.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}.cfgv>*{overflow-wrap:anywhere;min-width:0}.cfgv .k{color:var(--t2)}
-.cfg2{grid-template-columns:1fr 1fr}
 `;
 
 // Läuft in der WebView (wird als Text eingebettet – nur Browser-APIs verwenden)
@@ -4388,6 +4471,10 @@ function UI() {
     if (v.after) v.after();
     drawTs(); updFav();
   }
+  // SSIDs je Access Point: Gruppe i oder alle ein- und ausklappen, seitlich verschobene Spalten bleiben stehen
+  const smDo = (fn) => { const v = stack[stack.length - 1], w = () => document.querySelector("#dBody .smt .tw"), x = w() ? w().scrollLeft : 0; if (!v || !v.sm) return; v.ui.cl = v.ui.cl || {}; fn(v.ui.cl, v.sm); renderTop(); if (x && w()) { w().scrollLeft = x; w().previousElementSibling.scrollLeft = x; } };
+  window.smTog = (i) => smDo((c, g) => { c[g[i]] = c[g[i]] ? 0 : 1; });
+  window.smAll = (o) => smDo((c, g) => g.forEach((k) => { c[k] = o; }));
   window.setUi = (k, val) => { const v = stack[stack.length - 1]; v.ui[k] = val; renderTop(); };
 
   // ---------- Übersicht ----------
@@ -4422,7 +4509,7 @@ function UI() {
       + kpi("Events", d.onboarding.total == null ? "–" : nf(d.onboarding.all), d.onboarding.total == null ? "nicht verfügbar" : '<span id="kEv">' + evTxt(d) + "</span>", d.onboarding.total == null ? "n" : k.fails ? "w" : "g", { view: "timeline", title: "Ereignis-Zeitleiste" })
       + kpi("Offene Alarme", nf(k.alarms), k.alarms == null ? "nicht verfügbar" : k.crit ? k.crit + " kritisch" : k.alarms ? "keine kritischen" : "alles ruhig", k.alarms == null ? "n" : k.crit ? "c" : k.alarms ? "w" : "g", { view: "alarms", title: "Alarme" })
       + kpi("Kanalauslastung", k.rf ? "<small>Ø </small>" + k.rf.avg + "<small> %</small>" : "–", k.rf ? "max " + k.rf.max + " %" : "keine Daten", k.rf ? (k.rf.max >= 70 ? "c" : k.rf.max >= 50 ? "w" : "g") : "n", { view: "rf", title: "Funk" })
-      + kpi("Alle Sites", k.sites ? k.sites.ok + "<small> / " + k.sites.total + "</small>" : "–", !k.sites ? "nicht verfügbar" : badS ? badS + " mit Problemen" : "alle in Ordnung", !k.sites ? "n" : k.sites.crit ? "c" : badS ? "w" : "g", { view: "sites", title: "Alle Sites" });
+      + kpi("Sites OK", k.sites ? k.sites.ok + "<small> / " + k.sites.total + "</small>" : "–", !k.sites ? "nicht verfügbar" : badS ? badS + " mit Problemen" : "alle in Ordnung", !k.sites ? "n" : k.sites.crit ? "c" : badS ? "w" : "g", { view: "sites", title: "Alle Sites" });
     // Alarme
     const al = d.alarms.filter((a) => !a.acked);
     $("oAlSub").textContent = k.alarms == null ? "" : nf(k.alarms) + " offen";
@@ -4531,9 +4618,22 @@ function UI() {
   const CFGU = "aaa acl ap api arc arp bfd bgp cdp dap dhcp dns dsm evpn gw gpid gpids id ids ip ipm ipsla l2 l3 lacp lldp mac mka mpls mvrp nae nd ntp ospfv2 ospfv3 pim ptp qos rip rrm snmp ssids stp ubt udp ufd usb vlan vrrp vsf vsx vxlan wlan".split(" ");
   const cfgK = (k) => String(k).split("-").map((w, i) => (w === "ssids" ? "SSIDs" : CFGU.indexOf(w) >= 0 ? w.toUpperCase() : i ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
   const cfgN = (x) => x.prof || x.vid || "", CFGL = { global: "Global", coll: "Site Collection", site: "Site", group: "Gerätegruppe", dev: "Gerät", other: "andere Ebene" };
+  // Punkte-Tabelle: Die Überschrift ist eine eigene Tabelle, damit sie beim Blättern oben stehen bleibt und trotzdem seitlich mitläuft. H: [Name, Zusatz, Attribute] je Spalte
+  const CFGT = { s: "an der Site", g: "über Gerätegruppe", i: "von Global geerbt", "": "fehlt" }, cfgDot = (c) => '<i class="cfgm ' + c + '"></i>';
+  const cfgMx = (H, body) => { const n = H.length, st = ' style="min-width:' + (n > 2 ? 200 + n * 92 : 0) + 'px"', cg = "<colgroup><col" + (n > 2 ? ' style="width:' + Math.round(260 / (3 + n) + 8) + '%"' : "") + ">" + H.map(() => (n > 2 ? "<col>" : '<col class="cfgc2">')).join("") + "</colgroup>";
+    return '<div class="cfgt"><div class="cfgth"><table' + st + ">" + cg + "<thead><tr><th>Profil</th>" + H.map((x) => "<th" + x[2] + "><b>" + x[0] + "</b>" + (x[1] ? "<small>" + x[1] + "</small>" : "") + '</th>').join("") + '</tr></thead></table></div><div class="tw" onscroll="this.previousElementSibling.scrollLeft=this.scrollLeft"><table' + st + ">" + cg + "<tbody>" + body + "</tbody></table></div></div>"; };
+  const cfgKr = (k, n) => '<tr class="cfgh"><td>' + esc(cfgK(k)) + "</td>" + "<td></td>".repeat(n) + "</tr>", cfgLeg = (dt) => '<div class="legend cfgl">' + ["s", "g", "d", "i", ""].map((c) => "<span>" + cfgDot(c) + "<span>" + (c === "d" ? dt : CFGT[c]) + "</span></span>").join("") + "</div>";
+  // Aufgeklappte Zeile im Vergleich. x: Inhalt der Profilart (viewCfgKind), 1 = lädt noch
+  const cfgDet = (d, r, x) => {
+    if (!x || x === 1) return '<div class="muted">Wird geladen …</div>'; if (x.err) return '<div class="muted"><span>Inhalt nicht abrufbar:</span> <span>' + esc(x.err) + "</span></div>";
+    const n = cfgN(r), it = x.items.find((y) => cfgN(y) === n) || x.items.find((y) => !cfgN(y)), all = '<div class="chips"><button class="chip"' + G({ view: "cfgkind", id: r.ckind + "|" + d.a.id + "|" + d.b.id, title: cfgK(r.ckind) }) + ">Ganze Profilart vergleichen</button></div>";
+    return (it ? (it.only ? '<div class="muted">nur ' + esc(it.only === "a" ? d.a.name : d.b.name) + "</div>" : "") + cfgTab(it.f, it.only ? null : [d.a.name, d.b.name]) : '<div class="muted">' + (r.c.some((c) => c === "g" || c === "d") && d.a.lv === "site" && d.b.lv === "site" ? "Kein Unterschied für die Site als Ganzes. Das Profil gilt dort nur für einen Teil der Geräte." : x.same ? "Der Inhalt ist an beiden gleich." : "Central nennt dazu keinen Inhalt.") + "</div>") + all;
+  };
+  window.cfgOpen = (i) => { const v = stack[stack.length - 1]; if (!v || v.view !== "cfgcmp" || !v.det) return; const r = v.data.rows[i], E = v.det; E.o[i] = !E.o[i]; if (E.o[i] && (!E.k[r.ckind] || E.k[r.ckind].err)) { E.k[r.ckind] = 1; send("cfgin", { k: r.ckind, id: v.id, rid: v.rid }); } renderTop(); };
+  window.setCfgIn = (r, k, x) => { const v = stack.find((y) => y.rid === r); if (!v || !v.det || v.det.rid !== r) return; v.det.k[k] = x; if (v === stack[stack.length - 1]) renderTop(); };
   const cfgTab = (f, hd) => {
     const c = (x) => (!x ? '<span class="muted">nicht gesetzt</span>' : x.sec ? '<span class="muted">nicht angezeigt</span>' : x.desc != null ? esc(x.desc) : x.v === "true" ? "ja" : x.v === "false" ? "nein" : x.v === "[]" || x.v === "{}" ? '<span class="muted">leer</span>' : esc(x.v)), l = f.slice(0, 150);
-    return '<div class="cfgv' + (hd ? " two" : "") + '">' + (hd ? "<b></b>" + hd.map((x, i) => "<b><i class='cfgm " + "ab"[i] + "'></i> <span>" + esc(x) + "</span></b>").join("") : "") + l.map((x) => '<div class="k">' + esc(x.k) + "</div><div>" + c(x.a) + "</div>" + (hd ? "<div>" + c(x.b) + "</div>" : "")).join("") + "</div>" + (f.length > l.length ? '<div class="note">+ ' + (f.length - l.length) + " weitere</div>" : "");
+    return '<div class="cfgv' + (hd ? " two" : "") + '">' + (hd ? "<b></b>" + hd.map((x) => "<b>" + esc(x) + "</b>").join("") : "") + l.map((x) => '<div class="k">' + esc(x.k) + "</div><div>" + c(x.a) + "</div>" + (hd ? "<div>" + c(x.b) + "</div>" : "")).join("") + "</div>" + (f.length > l.length ? '<div class="note">+ ' + (f.length - l.length) + " weitere</div>" : "");
   };
   const chip = (label, on, js) => '<button class="chip' + (on ? " on" : "") + '" onclick="' + js + '">' + label + "</button>";
 
@@ -4897,7 +4997,7 @@ function UI() {
         nav("eye", "#5e5ce6", "Bekannte Themen", "", "go({view:'known',title:'Bekannte Themen'})", "", "Kommentare und Review-Daten für die Berichte"),
         nav("layers", "#00a888", "Tenants", d.tenant, "go({view:'tenants',title:'Tenants'})", dis, "Central-Konten speichern und wechseln"),
         nav("receipt-text", "#00a888", "Subscriptions", d.lic ? (d.lic.iss ? d.lic.iss + (d.lic.iss === 1 ? " Hinweis" : " Hinweise") : d.lic.n ? d.lic.n + " aktiv" : "") : "", "go({view:'subs',title:'Subscriptions'})"),
-        nav("layers", "#5e5ce6", "Konfigurationsvergleich", "", "go({view:'config',title:'Konfigurationsvergleich'})", "", "Profile je Site und Gerät, Testversion"),
+        nav("layers", "#5e5ce6", "Konfigurationsvergleich", "", "go({view:'config',title:'Konfigurationsvergleich'})", "", "Profile je Site und Gerät"),
         nav("building-2", "#338ced", "Site", d.site, "sAct('site')", dis),
         nav("key-round", "#8e8e93", "Zugangsdaten ändern", "", "sAct('cred')", dis),
         nav("cloud", "#5ac8fa", "Central-Cluster", d.host, "sAct('base')", dis),
@@ -5097,7 +5197,7 @@ function UI() {
         + (t === "ap" ? chip("Auslastung ≥ " + HOT + " % (" + all.filter((x) => x.on && x.umax >= HOT).length + ")", !!u.hot, "setUi('hot'," + (u.hot ? 0 : 1) + ")") + chip("≥ " + MANY + " Clients (" + all.filter((x) => (x.clients || 0) >= MANY).length + ")", !!u.many, "setUi('many'," + (u.many ? 0 : 1) + ")") + '<span style="margin-left:auto;color:var(--t2);font-size:13px">Sortieren:</span>' + [["", "Name"], ["util", "Auslastung"], ["cli", "Clients"]].map((s) => chip(s[1], (u.sort || "") === s[0], "setUi('sort','" + s[0] + "')")).join("") : "") + "</div>";
       v.title = typeT[t] ? (t === "ap" ? "Access Points" : t === "switch" ? "Switches" : t === "bridge" ? "5G Bridges" : "Gateways") : t; $("dTitle").textContent = v.title;
       v.sub = l.length === all.length ? all.filter((x) => x.on).length + " von " + all.length + " online" : l.length + " von " + all.length + " " + (t === "ap" ? "Access Points" : t === "switch" ? "Switches" : t === "bridge" ? "5G Bridges" : "Gateways"); $("dSub").textContent = v.sub;
-      return '<div class="chips">' + [["ap", "Access Points"], ["switch", "Switches"], ["gateway", "Gateways"]].concat(d.list.some((y) => y.type === "bridge") ? [["bridge", "5G Bridges"]] : []).map((x) => chip(x[1] + " (" + d.list.filter((y) => y.type === x[0]).length + ")", t === x[0], "setUi('type','" + x[0] + "')")).join("") + (t === "switch" && all.length ? '<button class="chip"' + G({ view: "switches", title: "PoE & auffällige Ports" }) + ">PoE & auffällige Ports ›</button>" + '<button class="chip"' + G({ view: "auth", title: "Port-Authentifizierung" }) + ">Port-Authentifizierung ›</button>" : "") + '<button class="chip"' + G({ view: "topology", title: "Topologie" }) + ">Topologie ›</button>" + '<button class="chip"' + G({ view: "firmware", title: "Firmware" }) + ">Firmware ›</button></div>" + fH
+      return '<div class="chips">' + [["ap", "Access Points"], ["switch", "Switches"], ["gateway", "Gateways"]].concat(d.list.some((y) => y.type === "bridge") ? [["bridge", "5G Bridges"]] : []).map((x) => chip(x[1] + " (" + d.list.filter((y) => y.type === x[0]).length + ")", t === x[0], "setUi('type','" + x[0] + "')")).join("") + (t === "ap" && all.length ? '<button class="chip"' + G({ view: "ssidmap", title: "SSIDs je Access Point" }) + ">SSIDs je Access Point ›</button>" : "") + (t === "switch" && all.length ? '<button class="chip"' + G({ view: "switches", title: "PoE & auffällige Ports" }) + ">PoE & auffällige Ports ›</button>" + '<button class="chip"' + G({ view: "auth", title: "Port-Authentifizierung" }) + ">Port-Authentifizierung ›</button>" : "") + '<button class="chip"' + G({ view: "topology", title: "Topologie" }) + ">Topologie ›</button>" + '<button class="chip"' + G({ view: "firmware", title: "Firmware" }) + ">Firmware ›</button></div>" + fH
         + (phone() ? "" : '<div class="card" style="padding-top:8px">' + (l.length ? "<div class='tw'><table><thead><tr><th>Name</th><th>Modell</th><th>IP</th><th>Firmware</th>" + (t === "ap" ? "<th class='r'>Clients</th><th class='r'>max. Auslastung</th>" : "") + "<th class='r'>Laufzeit / zuletzt</th></tr></thead><tbody>"
         + l.map((x) => '<tr class="tap' + (x.on !== false ? "" : " muted") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><td class="nm"><span class="dot ' + (x.on == null ? "n" : x.on ? "g" : "c") + '"></span> ' + esc(x.name) + kI(x.kn) + "</td><td>" + esc(x.model) + stkB(x) + '</td><td class="num">' + esc(x.ip || "–") + "</td><td>" + esc(x.ver || "–") + "</td>" + (t === "ap" ? '<td class="r num">' + (x.on ? nf(x.clients) : "–") + "</td>" + '<td class="r num">' + (x.on && x.umax >= 0 ? '<span style="color:' + (x.umax >= 50 ? "var(--warn)" : "var(--t2)") + '">' + x.umax + " %</span>" : "–") + "</td>" : "") + '<td class="r">' + (x.on ? dur(x.up) : x.seen ? ago(x.seen) : esc(x.status) || (x.on == null ? "Status unbekannt" : "")) + "</td></tr>").join("") + "</tbody></table></div>" : '<div class="empty">Keine Geräte dieses Typs an der Site.</div>') + "</div>")
         + (phone() ? '<div class="card">' + (l.length ? l.map((x) => '<div class="item tap' + (x.on !== false ? "" : " dim") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><span class="dot ' + (x.on == null ? "n" : x.on ? "g" : "c") + '"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + stkB(x) + esc([x.model, x.ip, x.ver, x.type === "ap" && x.on && x.umax >= 0 ? "Auslastung " + x.umax + " %" : ""].filter(Boolean).join(" · ")) + '</div></div>' + kI(x.kn) + '<div class="tm num">' + (t === "ap" && x.on ? nf(x.clients) + " Clients<br>" : "") + (x.on ? dur(x.up) : x.seen ? ago(x.seen) : esc(x.status) || (x.on == null ? "Status unbekannt" : "")) + "</div></div>").join("") : '<div class="empty">Keine Geräte dieses Typs an der Site.</div>') + "</div>" : "")
@@ -5322,28 +5422,26 @@ function UI() {
       const inL = (l, id) => l.some((x) => x[0] === id), ok = inL(M[2], u[M[0]]) && inL(M[5], u[M[3]]) && u[M[0]] !== u[M[3]], few = m === "x" ? (dl.length ? "" : "Kein Gerät ist im neuen Central konfiguriert.") : M[2].length > 1 ? "" : m ? "Weniger als zwei Geräte sind im neuen Central konfiguriert." : "Dieses Konto hat nur eine Site.";
       let h = '<div class="card"><h2>Vergleichen</h2><div class="chips cfgp">' + chip("Sites", !m, "setUi('m','')") + chip("Geräte", m === "d", "setUi('m','d')") + chip("Gerät mit Site", m === "x", "setUi('m','x')") + "</div>" + (few ? '<div class="empty">' + few + "</div>"
         : '<div class="chips cfgp">' + sel(M[0], M[1], M[2]) + sel(M[3], M[4], M[5]) + '<button class="btn" ' + (ok ? G({ view: "cfgcmp", id: u[M[0]] + "|" + u[M[3]], title: "Vergleich" }) : "disabled") + ">Vergleichen</button></div>") + "</div>";
-      const kinds = [...new Set(d.rows.map((r) => r.ckind))], CT = { s: ["s", "an der Site"], g: ["g", "über Gerätegruppe"], d: ["d", "an einzelnen Geräten"], i: ["i", "von Global geerbt"], "": ["", "fehlt"] }, mk = (c) => '<i class="cfgm ' + CT[c][0] + '"></i>', nS = d.sites, wide = !phone(), C = wide ? d.cols.slice(0, 12) : [];
+      const kinds = [...new Set(d.rows.map((r) => r.ckind))], nS = d.sites, wide = !phone(), C = wide ? d.cols.slice(0, 12) : [];
       h += '<div class="card"><h2>Unterschiede zwischen Sites <span class="sub">' + nf(l.length) + "</span></h2>" + (d.rows.length > 8 ? '<div class="chips cfgp">' + sel("k", "Alle Profilarten", kinds.map((k) => [k, cfgK(k)])) + sel("ty", "Alle Gerätearten", [["ap", "Access Points"], ["switch", "Switches"], ["gateway", "Gateways"]]) + "</div>" : "");
       const head = (r, i) => !i || l[i - 1].ckind !== r.ckind, go1 = (r) => G({ view: "cfgprof", id: r.ckind + "|" + cfgN(r), title: cfgN(r) || cfgK(r.ckind) }), nm = (r) => (cfgN(r) ? esc(cfgN(r)) : "<span>Einstellungen</span>") + (r.loc ? ' <span class="badge">lokal</span>' : "");
       if (!l.length) h += '<div class="empty">' + (d.rows.length ? "Keine Profile für diesen Filter." : "Alle Sites haben dieselben Profile.") + "</div>";
-      else if (wide) h += "<div class='tw cfgt'><table><thead><tr><th>Profil</th>" + C.map((c, i) => '<th class="tap' + (u.c === i ? " on" : "") + '" onclick="setUi(\'c\',' + (u.c === i ? "null" : i) + ')"><b>' + esc(c[0].name) + "</b>" + (c.length > 1 ? " <span>+" + (c.length - 1) + "</span>" : "") + "</th>").join("") + "</tr></thead><tbody>" + l.slice(0, MAX).map((r, i) => (head(r, i) ? '<tr class="cfgh"><td>' + esc(cfgK(r.ckind)) + "</td>" + C.map(() => "<td></td>").join("") + "</tr>" : "") + '<tr class="tap"' + go1(r) + '><td class="nm">' + nm(r) + "</td>" + C.map((_, j) => '<td class="c">' + mk(r.c[j]) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+      else if (wide) h += cfgMx(C.map((c, i) => [esc(c[0].name) + (c.length > 1 ? " <span>+" + (c.length - 1) + "</span>" : ""), "", ' class="tap' + (u.c === i ? " on" : "") + '" onclick="setUi(\'c\',' + (u.c === i ? "null" : i) + ')"']),
+        l.slice(0, MAX).map((r, i) => (head(r, i) ? cfgKr(r.ckind, C.length) : "") + '<tr class="tap"' + go1(r) + '><td class="nm">' + nm(r) + "</td>" + C.map((_, j) => '<td class="c">' + cfgDot(r.c[j]) + "</td>").join("") + "</tr>").join(""));
       else h += l.slice(0, MAX).map((r, i) => { const n = r.c.reduce((s, c, j) => s + (c ? d.cols[j].length : 0), 0); return (head(r, i) ? '<div class="sec">' + esc(cfgK(r.ckind)) + "</div>" : "") + '<div class="item tap"' + go1(r) + '><div class="tx"><div class="tt">' + nm(r) + '</div></div><div class="tm num">' + n + " / " + nS + " Sites</div></div>"; }).join("");
-      if (l.length) h += (l.length > MAX ? '<div class="note">+ ' + (l.length - MAX) + " weitere, bitte filtern</div>" : "") + (wide && u.c != null && C[u.c] ? '<div class="note"><span>Gleich belegt:</span> ' + C[u.c].map((x) => esc(x.name)).join(", ") + "</div>" : "") + (wide ? (d.cols.length > C.length ? '<div class="note">+ ' + (d.cols.length - C.length) + " weitere Spalten. Einzelne Sites lassen sich oben vergleichen.</div>" : "") + '<div class="legend cfgl">' + ["s", "g", "d", "i", ""].map((c) => "<span>" + mk(c) + "<span>" + CT[c][1] + "</span></span>").join("") + "</div>" : "");
+      if (l.length) h += (l.length > MAX ? '<div class="note">+ ' + (l.length - MAX) + " weitere, bitte filtern</div>" : "") + (wide && u.c != null && C[u.c] ? '<div class="note"><span>Gleich belegt:</span> ' + C[u.c].map((x) => esc(x.name)).join(", ") + "</div>" : "") + (wide ? (d.cols.length > C.length ? '<div class="note">+ ' + (d.cols.length - C.length) + " weitere Spalten. Einzelne Sites lassen sich oben vergleichen.</div>" : "") + cfgLeg("an einzelnen Geräten") : "");
       h += "</div>";
       const fold = (id, t, n, l, r) => (l.length ? '<div class="card"><div class="item tap" data-exp="' + id + '"><div class="tx"><div class="tt">' + t + '</div></div><div class="tm num">' + nf(n) + ' ›</div></div><div class="exp" id="' + id + '">' + l.map((x) => '<div class="item"><div class="tx"><div class="tt">' + esc(cfgK(x.ckind)) + '</div></div><div class="tm">' + r(x) + "</div></div>").join("") + "</div></div>" : ""), pn = (n) => nf(n) + (n === 1 ? " Profil" : " Profile");
       h += '<div class="cols">' + fold("cfgS", "An allen Sites gleich", d.same, d.sameK, (x) => pn(x.n)) + fold("cfgD", "Nur an einzelnen Geräten", d.dev.reduce((s, x) => s + x.n, 0), d.dev, (x) => "<span>" + pn(x.n) + "</span> · <span>" + nf(x.d) + (x.d === 1 ? " Gerät" : " Geräte") + "</span>") + "</div>";
       h += '<div class="chips"><button class="btn" onclick="send(\'cfgreport\',{id:\'\'})">PDF-Bericht für alle Sites (Beta)</button></div>';
       return h + (d.noLoc ? '<div class="note">Lokale Profile waren nicht abrufbar. Angezeigt sind nur Profile aus der Bibliothek.</div>' : "") + '<div class="note">Gezeigt wird, was in Central zugeordnet ist. Welche Einstellung am Ende gilt, zeigt der Vergleich beim Antippen einer Profilart.' + (d.skip ? " Geräte, die nicht im neuen Central konfiguriert sind, fehlen in der Auswahl." : "") + "</div>";
     },
-    cfgcmp(d, v) {
-      const n = d.kinds.reduce((s, g) => s + g.a.length + g.b.length + g.x.length, 0); v.sub = n ? nf(n) + (n === 1 ? " Unterschied" : " Unterschiede") : "keine Unterschiede"; $("dSub").textContent = v.sub;
-      const side = (x, c) => '<div class="fact"><div class="l"><i class="cfgm ' + c + '"></i> <span>' + (x.lv === "site" ? "Site" : "Gerät") + '</span></div><div class="v">' + esc(x.name) + "</div>" + (x.lv === "dev" ? '<div class="fsub">' + esc([x.site, x.model].filter(Boolean).join(" · ")) + "</div>" : "") + "</div>";
-      const btn = '<div class="chips"><button class="btn" onclick="send(\'cfgreport\',{id:\'' + esc(d.a.id + "|" + d.b.id) + "'})\">PDF-Bericht erstellen (Beta)</button></div>";
-      let h = '<div class="facts cfg2">' + side(d.a, "a") + side(d.b, "b") + "</div>" + btn + (d.ds ? '<div class="note">An der Site zählen nur Profile, die für die Gerätefunktion dieses Geräts gelten.</div>' : "") + (d.mix ? '<div class="note">Die Geräte sind verschiedener Art. Viele Profile gelten darum nur für eines davon.</div>' : "");
-      const li = (l, t, c) => (l.length ? '<div class="cfgq"><i class="cfgm ' + c + '"></i> <span>' + t + "</span></div>" + l.slice(0, 12).map((x) => '<div class="cfge"><span>' + (cfgN(x) ? esc(cfgN(x)) : "Einstellungen") + "</span>" + (x.why === "fn" ? ' <span class="muted">andere Gerätefunktionen</span>' : ' <span class="muted">' + CFGL[x.lv] + "</span>" + (x.loc ? ' <span class="badge">lokal</span>' : "")) + "</div>").join("") + (l.length > 12 ? '<div class="note">+ ' + (l.length - 12) + " weitere</div>" : "") : "");
-      h += d.kinds.length ? '<div class="cols">' + d.kinds.map((g) => '<div class="card"><h2 class="tap"' + G({ view: "cfgkind", id: g.ckind + "|" + d.a.id + "|" + d.b.id, title: cfgK(g.ckind) }) + ">" + esc(cfgK(g.ckind)) + '<span class="sub">Inhalt vergleichen</span></h2>' + li(g.a, "nur " + esc(d.a.name), "a") + li(g.b, "nur " + esc(d.b.name), "b") + li(g.x, "an beiden, Inhalt kann abweichen", "x") + (g.same ? '<div class="note">' + nf(g.same) + (g.same === 1 ? " weiteres Profil ist gleich" : " weitere Profile sind gleich") + "</div>" : "") + "</div>").join("") + "</div>" : '<div class="card"><div class="empty">Beide haben dieselben Profile.</div></div>';
-      if (d.sameK.length) h += '<div class="card"><div class="item tap" data-exp="cfgE"><div class="tx"><div class="tt">Gleiche Profilarten</div></div><div class="tm num">' + nf(d.sameK.length) + ' ›</div></div><div class="exp" id="cfgE">' + d.sameK.map((x) => '<div class="item"><div class="tx"><div class="tt">' + esc(cfgK(x.ckind)) + '</div></div><div class="tm">' + nf(x.n) + (x.n === 1 ? " Profil" : " Profile") + "</div></div>").join("") + "</div></div>";
-      return h + (d.noLoc ? '<div class="note">Lokale Profile waren nicht abrufbar. Angezeigt sind nur Profile aus der Bibliothek.</div>' : "");
+    cfgcmp(d, v) {   // Punkte wie in der Übersicht, Einstellungen erst beim Antippen einer Zeile
+      const u = v.ui, n = d.rows.length - d.same, MAX = 300, l = d.rows.filter((r) => u.all || !r.eq), dv = d.a.lv === "dev" || d.b.lv === "dev", E = v.det && v.det.rid === v.rid ? v.det : (v.det = { rid: v.rid, o: {}, k: {} }); v.sub = n ? nf(n) + (n === 1 ? " Unterschied" : " Unterschiede") : "keine Unterschiede"; $("dSub").textContent = v.sub;
+      let h = '<div class="chips cfgp">' + chip("Nur Unterschiede", !u.all, "setUi('all','')") + chip("Auch gleiche Profile", !!u.all, "setUi('all',1)") + '<button class="btn" onclick="send(\'cfgreport\',{id:\'' + esc(d.a.id + "|" + d.b.id) + "'})\">PDF-Bericht erstellen (Beta)</button></div>";
+      const hd = (x) => [esc(x.name), x.lv === "dev" ? esc([x.site, x.model].filter(Boolean).join(" · ")) : "", ""];
+      h += '<div class="card">' + (l.length ? cfgMx([hd(d.a), hd(d.b)], l.slice(0, MAX).map((r, i) => { const q = d.rows.indexOf(r), on = E.o[q]; return (!i || l[i - 1].ckind !== r.ckind ? cfgKr(r.ckind, 2) : "") + '<tr class="tap' + (on ? " on" : "") + '" onclick="cfgOpen(' + q + ')"><td class="nm"><i class="cfgo"></i>' + (cfgN(r) ? esc(cfgN(r)) : "<span>Einstellungen</span>") + (r.loc ? ' <span class="badge">lokal</span>' : "") + (r.why ? '<div class="dd">' + (r.why === "fn" ? "andere Gerätefunktionen" : "Inhalt kann abweichen") + "</div>" : "") + "</td>" + r.c.map((c) => '<td class="c">' + cfgDot(c) + "</td>").join("") + "</tr>" + (on ? '<tr class="cfgd"><td colspan="3">' + cfgDet(d, r, E.k[r.ckind]) + "</td></tr>" : ""); }).join("")) + (l.length > MAX ? '<div class="note">+ ' + (l.length - MAX) + " weitere</div>" : "") + cfgLeg(dv ? "am Gerät" : "an einzelnen Geräten") : '<div class="empty">Beide haben dieselben Profile.</div>') + "</div>";
+      return h + (l.length ? '<div class="note">Antippen eines Profils zeigt, was darin steht und was abweicht.</div>' : "") + (d.ds ? '<div class="note">An der Site zählen nur Profile, die für die Gerätefunktion dieses Geräts gelten.</div>' : "") + (d.mix ? '<div class="note">Die Geräte sind verschiedener Art. Viele Profile gelten darum nur für eines davon.</div>' : "") + (d.noLoc ? '<div class="note">Lokale Profile waren nicht abrufbar. Angezeigt sind nur Profile aus der Bibliothek.</div>' : "");
     },
     cfgkind(d, v) {
       const two = d.s.length > 1, n = d.items.length + d.more; v.sub = two ? (n ? nf(n) + (n === 1 ? " Abweichung" : " Abweichungen") : "kein Unterschied") : d.s[0].name || "Global"; $("dSub").textContent = v.sub;
@@ -5356,6 +5454,35 @@ function UI() {
       let h = '<div class="cols"><div class="card"><h2>Zugeordnet <span class="sub">' + nf(l.length) + "</span></h2>" + l.slice(0, MAX).map((x) => { const on = x.lv === "site" || x.lv === "dev" || (x.loc && x.lv !== "other"); return '<div class="item' + (on ? ' tap"' + G({ view: "cfgkind", id: d.ckind + "|" + x.id, title: cfgK(d.ckind) }) : '"') + '><div class="tx"><div class="tt">' + (x.name ? esc(x.name) : "Global") + (x.loc ? ' <span class="badge">lokal</span>' : "") + '</div><div class="dd">' + (x.lv === "global" ? "" : "<span>" + CFGL[x.lv] + "</span> · ") + (x.site ? esc(x.site) + " · " : "") + fn(x.fn) + "</div></div>" + (on ? '<div class="tm">›</div>' : "") + "</div>"; }).join("") + (l.length > MAX ? '<div class="note">+ ' + (l.length - MAX) + " weitere</div>" : "") + "</div>";
       h += '<div class="card"><h2>Inhalt</h2>' + (d.f && d.f.length ? cfgTab(d.f) : '<div class="empty">' + (d.err ? "<span>Inhalt nicht abrufbar:</span> <span>" + esc(d.err) + "</span>" : d.lib ? "Central nennt keinen Inhalt." : "Lokal angelegt: Der Inhalt steht an jeder Ebene einzeln. Antippen zeigt ihn.") + "</div>") + "</div></div>";
       return h + '<div class="note">Kennwörter und Schlüssel werden nicht angezeigt.</div>';
+    },
+    ssidmap(d, v) {   // Access Points in Zeilen, SSIDs in Spalten. Die Spalte Radio nennt je Band die Sendeleistung, die SSID-Spalten nur Punkt und Herkunft. Bänder je SSID und Clients stehen auf der Seite des Access Points
+      const u = v.ui, ph = phone(), bs = d.bands, q = (u.q || "").toLowerCase(), cmp = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }), gs = [...new Set(d.list.map((x) => x.sg).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), G0 = gs.length > 0, so = u.sort || (G0 ? "g" : "name"), MAX = u.limit || 200;
+      const l = d.list.filter((x) => (!q || (x.name + " " + x.sg).toLowerCase().includes(q)) && (!u.g || x.sg === u.g)).sort((a, b) => (so === "g" ? !a.sg - !b.sg || a.sg.localeCompare(b.sg, undefined, { numeric: true }) : 0) || cmp(a, b));
+      // Gruppen einklappen: u.cl nennt die geschlossenen. Beim Suchen und bei einer gewählten Gruppe bleibt alles offen, sonst wären Treffer versteckt
+      const gk = [...new Set(d.list.map((x) => x.sg))], fold = so === "g" && G0 && !q && !u.g, cl = u.cl || {}, shut = (g) => fold && !!cl[g], vis = l.filter((x) => !shut(x.sg));
+      v.sm = gk; v.sub = vCnt(d.list.length, "Access Point", "Access Points") + (d.err ? "" : " · " + vCnt(d.cols.length, "SSID", "SSIDs")); $("dSub").textContent = v.sub;
+      if (!d.list.length) return '<div class="card"><div class="empty">Keine Geräte dieses Typs an der Site.</div></div>';
+      v.after = () => { const i = $("smQ"); if (i && document.activeElement !== i && u._focus) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
+      const bN = (b) => (b === "24" ? (2.4).toLocaleString(LOC) : b), rad = (x) => (!x.on ? "–" : bs.map((b) => { const r = x.pw.find((y) => y.b === b); return !r ? "" : "<small>" + (ph ? bN(b) : "<span>" + bandTxt(b) + "</span>") + " (<span>" + (r.off ? "aus" : r.p == null ? "–" : nf(r.p) + (ph ? "" : " dBm")) + "</span>)</small>"; }).join("") || "–");
+      const LV = ["Global", "Collection", "Site", "Gruppe", "Gerät"], src = (c) => (LV[c[3]] ? '<small class="src">' + LV[c[3]] + "</small>" : ""), cell = (x, i) => { const c = x.c.find((y) => y[0] === i); return x.none ? "–" : !c ? cfgDot("") : cfgDot(c[1] ? "s" : "d") + src(c); };
+      const top = '<div class="chips"><input class="search" id="smQ" placeholder="Suchen: Name, Gruppe …" value="' + esc(u.q || "") + '" oninput="stack[stack.length-1].ui.q=this.value;stack[stack.length-1].ui._focus=1;clearTimeout(window._qt);window._qt=setTimeout(()=>renderTopPub(),250)">'
+        + (gs.length > 1 ? '<select class="sel' + (u.g ? " on" : "") + '" onchange="setUi(\'g\',this.value)"><option value="">Alle Gruppen</option>' + gs.map((g) => '<option value="' + esc(g) + '"' + (g === u.g ? " selected" : "") + ">" + esc(g) + "</option>").join("") + "</select>" : "")
+        + (fold && gk.length > 1 ? (gk.every((g) => cl[g]) ? chip("Alle ausklappen", false, "smAll(0)") : chip("Alle einklappen", false, "smAll(1)")) : "") + (!G0 ? "" : '<span style="margin-left:auto;color:var(--t2);font-size:13px">Sortieren:</span>' + [["g", "Gruppe"], ["name", "Name"]].map((s) => chip(s[1], so === s[0], "setUi('sort','" + s[0] + "')")).join("")) + "</div>";
+      const W = [ph ? 114 : 180].concat(bs.length ? [ph ? 58 : 110] : [], d.cols.map(() => (ph ? 60 : 88))), st = ' style="min-width:' + W.reduce((s, x) => s + x, 0) + 'px"', cg = "<colgroup>" + W.map((w) => '<col style="width:' + w + 'px">').join("") + "</colgroup>";
+      const hd = "<tr><th>Access Point</th>" + (bs.length ? "<th><b>Radio</b>" + (ph ? "<small>GHz (dBm)</small>" : "") + "</th>" : "") + d.cols.map((c) => "<th><b>" + esc(c.ssid) + "</b><small>" + c.n + " / " + d.list.length + "</small></th>").join("") + "</tr>";
+      // Gruppenzeile. Eingeklappt nennt sie je SSID, wie viele Access Points der Gruppe sie ausstrahlen, und Ausfälle
+      const gRow = (g) => { const m = l.filter((x) => x.sg === g), c = shut(g), off = m.filter((x) => !x.on).length; return '<tr class="cfgh' + (fold ? " tap" + (c ? "" : " on") + '" onclick="smTog(' + gk.indexOf(g) + ")" : "") + '"><td>' + (fold ? '<i class="smo"></i>' : "") + (g ? esc(g) : "<span>Ohne Gruppe</span>") + ' <span class="smn">' + m.length + "</span>" + (c && off ? '<small class="smx">' + off + " offline</small>" : "") + "</td>"
+        + (bs.length ? "<td></td>" : "") + d.cols.map((_, j) => (c ? '<td class="c num">' + m.filter((x) => x.c.some((y) => y[0] === j && y[1])).length + " / " + m.length + "</td>" : "<td></td>")).join("") + "</tr>"; };
+      let nR = 0; const body = l.map((x, i) => { if (nR >= MAX) return ""; const h = so === "g" && G0 && (!i || l[i - 1].sg !== x.sg) ? gRow(x.sg) : ""; if (shut(x.sg)) return h; nR++; return h
+        + '<tr class="tap' + (x.on ? "" : " muted") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><td class="nm"><span class="dot ' + (x.on ? "g" : "c") + '"></span> ' + esc(x.name) + kI(x.kn)
+        + "</td>" + (bs.length ? '<td class="c num">' + rad(x) + "</td>" : "")
+        + d.cols.map((c, j) => '<td class="c">' + cell(x, j) + "</td>").join("") + "</tr>"; }).join("");
+      const any = d.list.some((x) => x.c.some((c) => c[3] >= 0)), no = d.list.some((x) => x.c.some((c) => c[3] < 0)), nN = d.list.filter((x) => x.none).length, lg = (c, t) => "<span>" + cfgDot(c) + "<span>" + t + "</span></span>";
+      return top + '<div class="card">' + (l.length ? '<div class="cfgt smt"><div class="cfgth"><table' + st + ">" + cg + "<thead>" + hd + '</thead></table></div><div class="tw" onscroll="this.previousElementSibling.scrollLeft=this.scrollLeft"><table' + st + ">" + cg + "<tbody>" + body + "</tbody></table></div></div>" : '<div class="empty">Keine Access Points für diese Auswahl.</div>')
+        + (vis.length > MAX ? '<div style="padding:10px 0"><button class="chip" onclick="setUi(\'limit\',' + (MAX + 300) + ')">Weitere anzeigen</button></div>' : "") + (d.cols.length ? '<div class="legend cfgl">' + lg("s", "strahlt aus") + lg("d", "eingerichtet, sendet gerade nicht") + lg("", "nicht vorhanden") + "</div>" : "") + "</div>"
+        + (d.err ? '<div class="note"><span>SSIDs nicht abrufbar:</span> <span>' + esc(d.err) + "</span></div>" : !d.cols.length ? '<div class="note">Central nennt für diese Site keine SSIDs.</div>' : '<div class="note">Unter „Radio“ steht je Band die Sendeleistung. Die Zahl unter der SSID nennt, wie viele Access Points sie ausstrahlen.</div>')
+        + (d.err || !d.cols.length ? "" : d.ferr ? '<div class="note"><span>Herkunft nicht abrufbar:</span> <span>' + esc(d.ferr) + "</span></div>" : (any ? '<div class="note">Unter dem Punkt steht, von welcher Ebene in Central der Access Point die SSID erbt: Global, Site Collection, Site oder Gerätegruppe. „Gerät“ heißt, sie ist direkt an ihm zugeordnet.</div>' : "") + (no ? '<div class="note">Wo keine Ebene steht, ließ sich die Herkunft nicht zuordnen, etwa weil der Access Point nicht im neuen Central konfiguriert ist.</div>' : ""))
+        + (nN && d.cols.length ? '<div class="note">„–“: Central nennt zu diesem Access Point keine SSIDs.</div>' : "") + (d.part ? '<div class="note">Die Liste aus Central ist unvollständig. Einzelne SSIDs können fehlen.</div>' : "");
     },
     timeline(d, v) {
       const u = v.ui, r = range(), K = u.k != null ? u.k : "adfc", ap = u.ap || "", apN = ap ? (d.devs.find((x) => x.id === ap) || {}).name || "" : "";
@@ -5807,7 +5934,7 @@ function wTiles(d) {
     ap: { label: "Access Points", ...dev(k.ap), url: wLink("devices", "Access Points", { type: "ap" }) },
     sw: { label: "Switches", ...dev(k.sw), url: wLink("devices", "Switches", { type: "switch" }) },
     gw: { label: "Gateways", ...dev(k.gw), url: wLink("devices", "Gateways", { type: "gateway" }) },
-    sites: { label: "Alle Sites", value: k.sites ? k.sites.ok : "–", of: k.sites ? k.sites.total : null, sub: !k.sites ? "nicht verfügbar" : k.sites.ok < k.sites.total ? k.sites.total - k.sites.ok + " mit Problemen" : "alle in Ordnung", dot: !k.sites ? WC.t3 : k.sites.crit ? WC.crit : k.sites.ok < k.sites.total ? WC.warn : WC.good, url: wLink("sites", tr("Alle Sites")) },
+    sites: { label: "Sites OK", value: k.sites ? k.sites.ok : "–", of: k.sites ? k.sites.total : null, sub: !k.sites ? "nicht verfügbar" : k.sites.ok < k.sites.total ? k.sites.total - k.sites.ok + " mit Problemen" : "alle in Ordnung", dot: !k.sites ? WC.t3 : k.sites.crit ? WC.crit : k.sites.ok < k.sites.total ? WC.warn : WC.good, url: wLink("sites", tr("Alle Sites")) },
     alarms: { label: "Offene Alarme", value: wNf(k.alarms), sub: k.alarms == null ? "nicht verfügbar" : k.crit ? k.crit + " kritisch" : k.alarms ? "keine kritischen" : "alles ruhig", dot: k.alarms == null ? WC.t3 : k.crit ? WC.crit : k.alarms ? WC.warn : WC.good, url: wLink("alarms", tr("Alarme")) },
     onb: { label: "Verbindungsfehler", value: d.onboarding.total == null ? "–" : wNf(k.fails), sub: d.onboarding.total == null ? "nicht verfügbar" : (k.fails ? "bei " + d.onboarding.clients + " Clients" : "keine · 24 h"), dot: d.onboarding.total == null ? WC.t3 : k.fails ? WC.warn : WC.good, url: wLink("events", "Events", { tab: "fail" }) },
     rf: { label: "Kanalauslastung", value: k.rf ? k.rf.avg + " %" : "–", sub: k.rf ? "Ø · max " + k.rf.max + " %" : "keine Daten", dot: !k.rf ? WC.t3 : k.rf.max >= 70 ? WC.crit : k.rf.max >= 50 ? WC.warn : WC.good, url: wLink("devices", "Access Points", { type: "ap", sort: "util" }) },
@@ -6192,9 +6319,13 @@ async function main() {
           await js(`toast(${JSON.stringify(tr(wA === "s" ? "Themen für den Bericht werden gesammelt …" : "PDF-Bericht wird erstellt …"))}, "")`);
           try { const G = await gatherReport(wA); if (wA === "s" && knownAsk(G)) { await js(`document.getElementById("toast").className="toast";go({ view: "interview", title: "Themen vor dem Bericht" })`); continue; } const p = makeReport(G); step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); }
           catch (e) { await js(`toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
+        } else if (ev.type === "cfgin") {   // Inhalt einer Profilart, im Vergleich aufgeklappt
+          const k = String(ev.k || ""); let r; front = true; try { r = toUI(await viewCfgKind(k + "|" + fromUI(String(ev.id || "")))); } catch (e) { r = { err: ANON ? aText(e.message) : e.message }; } front = false;
+          await js(`window.setCfgIn&&setCfgIn(${Number(ev.rid)},${JSON.stringify(k)},${JSON.stringify(r)})`);
         } else if (ev.type === "cfgreport") {
+          const full = ev.id ? await cfgReportAsk() : false; if (full === null) continue;
           await js(`toast(${JSON.stringify(tr("PDF-Bericht wird erstellt …"))}, "")`); front = true;
-          try { const p = await cfgReport(fromUI(String(ev.id || ""))); step("Bericht: " + p.split("/").pop()); await js(`document.getElementById("toast").className="toast"`); await QuickLook.present(p, true); }
+          try { const p = await cfgReport(fromUI(String(ev.id || "")), full); step("Bericht: " + p.split("/").pop()); await js(`document.getElementById("toast").className="toast"`); await QuickLook.present(p, true); }
           catch (e) { await js(`toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
           front = false;
         } else if (ev.type === "known") {
@@ -6254,6 +6385,38 @@ async function main() {
 // ------------------------- Übersetzungen (Deutsch → Englisch) --------
 const I18N = {
   dict: {
+    "SSIDs je Access Point": "SSIDs per access point",
+    "SSIDs je Access Point ›": "SSIDs per access point ›",
+    "Suchen: Name, Gruppe …": "Search: name, group …",
+    "Alle Gruppen": "All groups",
+    "Ohne Gruppe": "No group",
+    "Herkunft nicht abrufbar:": "Origin unavailable:",
+    "Unter dem Punkt steht, von welcher Ebene in Central der Access Point die SSID erbt: Global, Site Collection, Site oder Gerätegruppe. „Gerät“ heißt, sie ist direkt an ihm zugeordnet.": "Below the dot is the level in Central from which the access point inherits the SSID: Global, site collection, site or device group. “Device” means it is assigned directly to it.",
+    "Wo keine Ebene steht, ließ sich die Herkunft nicht zuordnen, etwa weil der Access Point nicht im neuen Central konfiguriert ist.": "Where no level is shown, the origin could not be determined, for example because the access point is not configured in new Central.",
+    "Alle einklappen": "Collapse all",
+    "Alle ausklappen": "Expand all",
+    "strahlt aus": "broadcasting",
+    "eingerichtet, sendet gerade nicht": "configured, not broadcasting right now",
+    "nicht vorhanden": "not present",
+    "SSIDs nicht abrufbar:": "SSIDs unavailable:",
+    "Central nennt für diese Site keine SSIDs.": "Central lists no SSIDs for this site.",
+    "Keine Access Points für diese Auswahl.": "No access points match this selection.",
+    "Unter „Radio“ steht je Band die Sendeleistung. Die Zahl unter der SSID nennt, wie viele Access Points sie ausstrahlen.": "“Radio” shows the transmit power per band. The number below the SSID shows how many access points broadcast it.",
+    "„–“: Central nennt zu diesem Access Point keine SSIDs.": "“–”: Central lists no SSIDs for this access point.",
+    "Die Liste aus Central ist unvollständig. Einzelne SSIDs können fehlen.": "The list from Central is incomplete. Some SSIDs may be missing.",
+    "Nur Unterschiede": "Differences only",
+    "Auch gleiche Profile": "Identical profiles too",
+    "am Gerät": "on the device",
+    "Unterschiede": "Differences",
+    "Ganze Profilart vergleichen": "Compare the whole profile type",
+    "Antippen eines Profils zeigt, was darin steht und was abweicht.": "Tap a profile to see its settings and what differs.",
+    "Kein Unterschied für die Site als Ganzes. Das Profil gilt dort nur für einen Teil der Geräte.": "No difference for the site as a whole. The profile only applies to some of its devices.",
+    "Central nennt dazu keinen Inhalt.": "Central returns no content for this.",
+    "Die Übersicht zeigt mit Punkten, welches Profil wo hängt. Mit Einstellungen folgen darunter die abweichenden Werte.": "The overview uses dots to show which profile is assigned where. With settings, the differing values follow below.",
+    "Nur Übersicht": "Overview only",
+    "Übersicht mit Einstellungen": "Overview with settings",
+    "Profile, die beide haben, stimmen im Inhalt überein.": "Profiles that both have are identical in content.",
+    "Einstellungen: wirksamer Stand laut Central, über alle Ebenen zusammengeführt. Kennwörter und Schlüssel werden nicht angezeigt und nicht verglichen.": "Settings: effective state according to Central, merged across all levels. Passwords and keys are neither shown nor compared.",
     "Gerät mit Site": "Device with site",
     "Gerät …": "Device …",
     "Site …": "Site …",
@@ -6264,17 +6427,14 @@ const I18N = {
     "Konfigurationsvergleich (Beta)": "Configuration comparison (beta)",
     "alle Sites": "all sites",
     "Überblick": "Overview",
-    "Eigene Profile": "Own profiles",
     "Gleiche Profile": "Identical profiles",
     "Inhalt kann abweichen": "content may differ",
     "Abweichende Einstellungen": "Differing settings",
     "Einstellung": "Setting",
     "Einstellungen sind nur für die ersten 25 Profilarten verglichen.": "Settings are compared for the first 25 profile types only.",
-    "Vorhanden an": "Present at",
-    "Fehlt an": "Missing at",
     "Gezeigt wird, was in Central zugeordnet ist.": "Shows what is assigned in Central.",
     "Konfigurationsvergleich": "Configuration comparison",
-    "Profile je Site und Gerät, Testversion": "Profiles per site and device, test version",
+    "Profile je Site und Gerät": "Profiles per site and device",
     "Vergleichen": "Compare",
     "Vergleich": "Comparison",
     "Weniger als zwei Geräte sind im neuen Central konfiguriert.": "Fewer than two devices are configured in new Central.",
@@ -6307,10 +6467,7 @@ const I18N = {
     "Die Geräte sind verschiedener Art. Viele Profile gelten darum nur für eines davon.": "The devices are of different types, so many profiles apply to only one of them.",
     "andere Gerätefunktionen": "different device functions",
     "alle Gerätefunktionen": "all device functions",
-    "Inhalt vergleichen": "Compare content",
-    "an beiden, Inhalt kann abweichen": "on both, content may differ",
     "Beide haben dieselben Profile.": "Both have the same profiles.",
-    "Gleiche Profilarten": "Identical profile types",
     "Der Inhalt ist an beiden gleich.": "The content is the same on both.",
     "Central nennt für beide keine Einträge.": "Central returns no entries for either.",
     "Central nennt hier keine Einträge.": "Central returns no entries here.",
@@ -8025,6 +8182,7 @@ const I18N = {
     ["^([\\d.,]+) Abweichung$", "", "$1 difference"],
     ["^([\\d.,]+) Abweichungen$", "", "$1 differences"],
     ["^\\+ (\\d+) weitere$","","+ $1 more"],
+    ["^\\+ (\\d+) weitere Spalten$","","+ $1 more columns"],
     ["^\\+ (\\d+) weitere, bitte filtern$", "", "+ $1 more, please filter"],
     ["^\\+ (\\d+) weitere Spalten\\. Einzelne Sites lassen sich oben vergleichen\\.$", "", "+ $1 more columns. Compare individual sites above."],
     ["^nur (.+)$", "", "only $1"],

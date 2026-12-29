@@ -4,6 +4,20 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.32.0 – 2026-12-29
+
+- Neu: „SSIDs je Access Point“ unter Devices → Access Points. Eine Tabelle zeigt auf einen Blick, welcher Access Point welche SSID ausstrahlt, dazu die Sendeleistung je Band
+- Unter jedem Punkt steht, ob die SSID von Global, Site oder Gruppe geerbt oder direkt am Gerät zugeordnet ist
+- Die Access Points sind nach Gerätegruppe geordnet, wahlweise nach Name. Gruppen lassen sich über das Dreieck einklappen, dann steht je SSID die Anzahl da. Antippen öffnet den Access Point
+- Die Kachel „Alle Sites“ heißt jetzt „Sites OK“, auch im Widget. Sie zählt die Sites ohne Probleme
+
+## 1.31.0 – 2026-12-29
+
+- Konfigurationsvergleich: Zwei Sites oder Geräte stehen jetzt mit denselben Punkten nebeneinander wie in der Übersicht aller Sites. Antippen eines Profils klappt auf, was darin steht und was abweicht
+- „Auch gleiche Profile“ zeigt zusätzlich alles, was übereinstimmt
+- Die Überschriften der Tabellen bleiben beim Blättern stehen
+- PDF-Bericht (Beta): ebenfalls mit Punkten. Die abweichenden Einstellungen kommen nur auf Wunsch dazu
+
 ## 1.30.0 – 2026-12-29
 
 - Neu: Konfigurationsvergleich unter Einstellungen → Verwaltung. Er zeigt, welche Konfigurationsprofile an welcher Site hängen, Unterschiede zuerst

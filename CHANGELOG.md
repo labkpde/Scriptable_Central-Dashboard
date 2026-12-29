@@ -4,6 +4,20 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.32.0 – 2026-12-29
+
+- New: “SSIDs per access point” under Devices → Access Points. One table shows which access point broadcasts which SSID, plus the transmit power per band
+- Below each dot you see whether the SSID is inherited from Global, site or group, or assigned directly to the device
+- Access points are arranged by device group, or by name if you prefer. Groups can be collapsed with the triangle and then show the count per SSID. Tap an access point to open it
+- The “All sites” tile is now called “Sites OK”, also in the widget. It counts the sites without problems
+
+## 1.31.0 – 2026-12-29
+
+- Configuration comparison: two sites or devices are now shown side by side with the same dots as in the overview of all sites. Tap a profile to expand its settings and see what differs
+- “Identical profiles too” also shows everything that matches
+- Table headings stay in place while you scroll
+- PDF report (beta): now uses the dots as well. Differing settings are only added if you ask for them
+
 ## 1.30.0 – 2026-12-29
 
 - New: configuration comparison under Settings → Administration. It shows which configuration profiles are assigned to which site, differences first
