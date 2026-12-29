@@ -4,6 +4,13 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.29.0 – 2026-12-29
+
+- New info icon on alarms, offline devices, in device and switch lists, on ports, port authentication and firmware: tap it to see why a problem still exists. The text comes from your known topics
+- Alarms show who deferred or cleared them in Central and for what reason. The filter “Handled in Central” collects them, and the report has its own section
+- Questions before the security report: switch port topics can be answered for all switches together or per switch. Each topic shows its details, e.g. notice text and neighbor per port; tap to open the port, device or alarm. Existing answers are taken over
+- iPhone: selection dialogs, e.g. for the PDF report, appear centered instead of as a narrow bubble
+
 ## 1.28.0 – 2026-12-28
 
 - Known topics: comments and review dates are now also stored in iCloud (Scriptable folder “Central Dashboard”), so iPad and iPhone share the same answers

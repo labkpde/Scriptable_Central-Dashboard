@@ -4,6 +4,13 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.29.0 – 2026-12-29
+
+- Neues Info-Symbol an Alarmen, Offline-Geräten, in Geräte- und Switch-Listen, an Ports, Port-Authentifizierung und Firmware: Antippen zeigt, warum ein Problem noch besteht. Der Text kommt aus deinen bekannten Themen
+- Alarme zeigen, wer sie in Central zurückgestellt oder erledigt hat und mit welchem Grund. Der Filter „In Central bearbeitet“ sammelt sie, der Bericht hat dafür einen eigenen Abschnitt
+- Fragen vor dem Security-Bericht: Themen zu Switch-Ports lassen sich für alle Switches zusammen oder je Switch beantworten. Jedes Thema zeigt die Einzelheiten, z. B. Hinweistext und Nachbar je Port, Antippen öffnet Port, Gerät oder Alarm. Vorhandene Antworten werden übernommen
+- iPhone: Auswahlfenster, z. B. für den PDF-Bericht, erscheinen mittig statt als schmale Sprechblase
+
 ## 1.28.0 – 2026-12-28
 
 - Bekannte Themen: Kommentare und Review-Daten liegen jetzt auch in iCloud (Scriptable-Ordner „Central Dashboard“). iPad und iPhone nutzen so dieselben Antworten

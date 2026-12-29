@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.28.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.29.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -22,10 +22,10 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 - **Firmware:** installed version and the version recommended by Central with the reason, for one or all sites. For CX switches there is a link to HPE's AOS-CX Feature Navigator.
 - **Subscriptions:** licenses per type with usage and all subscriptions with their expiry date. A notice appears on the overview if licenses expire within 90 days.
 - **RF:** channel plan per band, channel utilization over time and AirMatch changes.
-- **Alarms, insights and events:** with details and an event timeline, one tap away via the "Events" tile. In large networks client events appear as bars, and dragging across a period loads its events. For client alarms the dashboard can search for possibly affected clients.
+- **Alarms, insights and events:** with details and an event timeline, one tap away via the "Events" tile. In large networks client events appear as bars, and dragging across a period loads its events. For client alarms the dashboard can search for possibly affected clients. Alarms show who deferred or cleared them in Central and for what reason.
 - **Applications:** the most used applications of the site or of a client.
 - **PDF report:** the status report contains key figures, topology as an indented tree, devices, firmware and clients to pass on. The security report adds the devices with security updates and the port authentication.
-- **Known topics:** before the security report the dashboard asks which topics are already known. They get a comment and a review date and appear with the comment in every report until then. iPad and iPhone share the answers via iCloud.
+- **Known topics:** before the security report the dashboard asks which topics are already known. They get a comment and a review date and appear with the comment in every report until then. iPad and iPhone share the answers via iCloud. Switch port topics can be answered per switch, and an info icon shows the explanation right in the dashboard.
 - **Multiple tenants:** save several Central accounts with a name and switch with a tap.
 - **Widget:** shows the site overview. With the widget parameter `sites` (or `ampel`) it shows a traffic-light status of all sites instead.
 - **Demo mode with a guided tour:** runs on made-up test data, with no Central access needed.

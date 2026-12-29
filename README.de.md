@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.28.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.29.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -22,10 +22,10 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 - **Firmware:** installierte und von Central empfohlene Version mit Grund, für eine oder alle Sites. Bei CX-Switches gibt es einen Link zum AOS-CX Feature Navigator von HPE.
 - **Subscriptions:** Lizenzen je Typ mit Auslastung und alle Abonnements mit Ablaufdatum. Laufen Lizenzen in den nächsten 90 Tagen ab, erscheint ein Hinweis auf der Übersicht.
 - **Funk:** Kanalplan je Band, Kanalauslastung im Verlauf und Änderungen durch AirMatch.
-- **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste, direkt erreichbar über die Kachel „Events“. In großen Netzen erscheinen Client-Events als Balken, und Ziehen über einen Zeitraum lädt dessen Events nach. Bei Client-Alarmen sucht das Dashboard auf Wunsch mögliche betroffene Clients.
+- **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste, direkt erreichbar über die Kachel „Events“. In großen Netzen erscheinen Client-Events als Balken, und Ziehen über einen Zeitraum lädt dessen Events nach. Bei Client-Alarmen sucht das Dashboard auf Wunsch mögliche betroffene Clients. Alarme zeigen, wer sie in Central zurückgestellt oder erledigt hat und mit welchem Grund.
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
 - **PDF-Bericht:** Der Zustandsbericht enthält Kennzahlen, Topologie als eingerückten Baum, Geräte, Firmware und Clients zum Weitergeben. Der Security-Bericht ergänzt die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.
-- **Bekannte Themen:** Vor dem Security-Bericht fragt das Dashboard, welche Themen schon bekannt sind. Sie bekommen einen Kommentar und ein Review-Datum und stehen bis dahin mit Kommentar in jedem Bericht. iPad und iPhone teilen sich die Antworten über iCloud.
+- **Bekannte Themen:** Vor dem Security-Bericht fragt das Dashboard, welche Themen schon bekannt sind. Sie bekommen einen Kommentar und ein Review-Datum und stehen bis dahin mit Kommentar in jedem Bericht. iPad und iPhone teilen sich die Antworten über iCloud. Themen zu Switch-Ports lassen sich je Switch beantworten, und ein Info-Symbol zeigt die Erklärung auch direkt im Dashboard.
 - **Mehrere Tenants:** mehrere Central-Konten mit Namen speichern und per Antippen wechseln.
 - **Widget:** zeigt die Site-Übersicht. Mit dem Widget-Parameter `sites` (oder `ampel`) zeigt es stattdessen eine Ampel über alle Sites.
 - **Demo-Modus mit geführter Tour:** läuft mit erfundenen Testdaten, ganz ohne Central-Zugang.

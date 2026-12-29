@@ -25,9 +25,12 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.28.0";
+const VERSION = "1.29.0";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.29.0", date: "2026-12-29",
+    de: ["Neues Info-Symbol an Alarmen, Offline-Geräten, in Geräte- und Switch-Listen, an Ports, Port-Authentifizierung und Firmware: Antippen zeigt, warum ein Problem noch besteht. Der Text kommt aus deinen bekannten Themen", "Alarme zeigen, wer sie in Central zurückgestellt oder erledigt hat und mit welchem Grund. Der Filter „In Central bearbeitet“ sammelt sie, der Bericht hat dafür einen eigenen Abschnitt", "Fragen vor dem Security-Bericht: Themen zu Switch-Ports lassen sich für alle Switches zusammen oder je Switch beantworten. Jedes Thema zeigt die Einzelheiten, z. B. Hinweistext und Nachbar je Port, Antippen öffnet Port, Gerät oder Alarm. Vorhandene Antworten werden übernommen", "iPhone: Auswahlfenster, z. B. für den PDF-Bericht, erscheinen mittig statt als schmale Sprechblase"],
+    en: ["New info icon on alarms, offline devices, in device and switch lists, on ports, port authentication and firmware: tap it to see why a problem still exists. The text comes from your known topics", "Alarms show who deferred or cleared them in Central and for what reason. The filter “Handled in Central” collects them, and the report has its own section", "Questions before the security report: switch port topics can be answered for all switches together or per switch. Each topic shows its details, e.g. notice text and neighbor per port; tap to open the port, device or alarm. Existing answers are taken over", "iPhone: selection dialogs, e.g. for the PDF report, appear centered instead of as a narrow bubble"] },
   { v: "1.28.0", date: "2026-12-28",
     de: ["Bekannte Themen: Kommentare und Review-Daten liegen jetzt auch in iCloud (Scriptable-Ordner „Central Dashboard“). iPad und iPhone nutzen so dieselben Antworten", "Vorhandene Antworten werden übernommen. Je Thema gilt die neueste Antwort, ohne iCloud bleibt alles auf dem Gerät"],
     en: ["Known topics: comments and review dates are now also stored in iCloud (Scriptable folder “Central Dashboard”), so iPad and iPhone share the same answers", "Existing answers are taken over. The latest answer per topic applies; without iCloud everything stays on the device"] },
@@ -274,8 +277,9 @@ function demoFactory() {
   const alerts = [
     { key: "a1", name: "AP Offline", type: "AP_DOWN", summary: "Access point AP-Etage3-7 is offline", severity: "Critical", category: "Access Points", status: "Active", createdAt: iso(now - H), updatedAt: iso(now - H), deviceType: "ACCESS_POINT", siteId: "1001" },
     { key: "a2", name: "Switch Port Flapping", type: "PORT_FLAP", summary: "Interface 1/1/18 on SW-Halle is flapping", severity: "Minor", category: "Switches", status: "Active", createdAt: iso(now - 14 * H), updatedAt: iso(now - H), deviceType: "SWITCH", siteId: "1001" },
-    { key: "a3", name: "High Channel Utilization", type: "CHANNEL_UTIL", summary: "2.4 GHz utilization on AP-Etage1-3 above 70 %", severity: "Minor", category: "Access Points", status: "Cleared", createdAt: iso(now - 20 * H), updatedAt: iso(now - 18 * H), deviceType: "ACCESS_POINT", siteId: "1001" },
-    { key: "a4", name: "Roaming Latency", type: "ROAM_LATENCY", summary: "Wi-Fi clients' (3) roams on WLAN Corp.", severity: "Critical", category: "Clients", status: "Cleared", createdAt: iso(now - 7 * H), updatedAt: iso(now - 6 * H), deviceType: "", siteId: "1001", rootCause: ["Authentication server response is delayed for roams"], action: ["Check authentication server health"] }];
+    { key: "a3", name: "High Channel Utilization", type: "CHANNEL_UTIL", summary: "2.4 GHz utilization on AP-Etage1-3 above 70 %", severity: "Minor", category: "Access Points", status: "Cleared", clearedReason: "Alert is not important", updatedBy: "admin@example.com", createdAt: iso(now - 20 * H), updatedAt: iso(now - 18 * H), deviceType: "ACCESS_POINT", siteId: "1001" },
+    { key: "a4", name: "Roaming Latency", type: "ROAM_LATENCY", summary: "Wi-Fi clients' (3) roams on WLAN Corp.", severity: "Critical", category: "Clients", status: "Cleared", clearedReason: null, updatedBy: null, createdAt: iso(now - 7 * H), updatedAt: iso(now - 6 * H), deviceType: "", siteId: "1001", rootCause: ["Authentication server response is delayed for roams"], action: ["Check authentication server health"] },
+    { key: "a5", name: "Interface CRC Error", type: "CRC", summary: "CRC errors on interface 1/1/18 on SW-Halle", severity: "Minor", category: "LAN", status: "Deferred", updatedBy: "admin@example.com", createdAt: iso(now - 9 * H), updatedAt: iso(now - 3 * H), deviceType: "SWITCH", siteId: "1001" }];
   const ports = (sw) => {
     const n = sw._n, my = sw.siteId === "1001" ? (n === 48 ? aps.slice(0, 5) : aps.slice(5, 8)) : aps.filter((a) => a.siteId === sw.siteId), l = [];
     for (let i = 1; i <= n + 4; i++) {
@@ -484,16 +488,15 @@ const C_BASES = [["Deutschland 1", "de1"], ["Deutschland 2", "de2"], ["Deutschla
 function sleep(ms) { return new Promise((r) => Timer.schedule(ms, false, r)); }
 
 // ------------------------- Einrichtung -------------------------------
-// Auf dem iPad erscheinen Action-Sheets je nach Startart nicht (kein Anker) – das Script wartet dann unsichtbar.
-// Darum dort ein normales Alert, auf dem iPhone das gewohnte Sheet.
-function showSheet(a) { return Device.isPad() ? a.present() : a.presentSheet(); }
+// Auswahl immer als normales Alert, nie als Action-Sheet: Auf dem iPad erscheint das je nach Startart nicht (kein Anker) und das Script wartet unsichtbar.
+// Auf dem iPhone zeigt iOS 26 es als schmale, durchscheinende Sprechblase, die lange Texte und Schaltflächen abschneidet.
 const T0 = Date.now();
 function step(msg) { console.log(`[Start +${((Date.now() - T0) / 1000).toFixed(1)} s] ${msg}`); }
 async function pickSheet(title, msg, items, curIdx) {
   const a = new Alert(); a.title = tr(title); if (msg) a.message = tr(msg);
   items.forEach((x, i) => a.addAction((i === curIdx ? "✓ " : "") + tr(x.label)));
   a.addCancelAction(tr("Abbrechen"));
-  return showSheet(a);
+  return a.present();
 }
 async function info(title, msg) { const a = new Alert(); a.title = tr(title); a.message = tr(msg); a.addAction("OK"); await a.present(); }
 async function ask(title, msg, ok) { const a = new Alert(); a.title = tr(title); a.message = tr(msg); a.addAction(tr(ok)); a.addCancelAction(tr("Abbrechen")); return (await a.present()) === 0; }
@@ -888,21 +891,32 @@ async function alertPages(flt, sort) {
   }
   return out;
 }
+// Was jemand in Central zu einem Alarm hinterlegt hat. Belegt sind clearedReason und updatedBy (Doku). Eine Notiz nennt die Beschreibung der Liste nicht, sie wird nur gezeigt, wenn Central sie doch mitschickt
+const alNote = (a) => alTxt([].concat(pick(a, "notes", "note", "comments", "comment") || []).map((x) => (x && typeof x === "object" ? pick(x, "text", "note", "notes", "comment", "message") : x))).join(" · ").slice(0, 500);
+const AL_HUMAN = /problem was resolved|false positive|insufficient information|not important|^other$/i;   // Gründe, die Central beim Erledigen von Hand anbietet
+let alNt = { k: "", l: [] };   // von Hand bearbeitete Alarme mit genau einem Gerät, für die Port-Ansichten
+function portAl(sw, port) {
+  if (alNt.k !== TID + "|" + CONFIG.SITE_ID) return []; const n = escRe(String(port)), rx = new RegExp((/\//.test(port) ? "(?:^|[^\\d/])" : "(?:port|interface)\\s+") + n + "(?![\\d/])", "i");
+  return alNt.l.filter((a) => a.devs[0].id === sw && rx.test(a.reasons)).slice(0, 3).map(cExp);
+}
 const alTxt = (v) => [...new Set([v].flat(6).filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim()))].slice(0, 8);
 async function loadAlarms(sid, hours) {
   const base = `siteId eq '${sid}'`, cut = Date.now() - hours * 36e5;
-  // Aktive eigens abfragen: In der gemischten Liste können sie hinter vielen erledigten liegen
-  const [act, mix] = await Promise.all([alertPages(base + " and status eq 'Active'").catch((e) => e), alertPages(base, "createdAt desc").catch((e) => alertPages(base).catch(() => e))]);
+  // Aktive und zurückgestellte eigens abfragen: In der gemischten Liste können sie hinter vielen erledigten liegen
+  const [act, mix] = await Promise.all([alertPages(base + " and status in ('Active', 'Deferred')").catch((e) => (/\b(400|404|422)\b/.test(e.message) ? alertPages(base + " and status eq 'Active'") : Promise.reject(e))).catch((e) => e), alertPages(base, "createdAt desc").catch((e) => alertPages(base).catch(() => e))]);
   let l;
   if (Array.isArray(act) || Array.isArray(mix)) l = [].concat(Array.isArray(act) ? act : [], Array.isArray(mix) ? mix : []);
   else { if (!/\b(400|404|422)\b/.test(mix.message)) throw mix; try { l = await cSiteList("/network-notifications/v1/alerts?limit=100", sid); } catch (e) { throw mix; } }
   const keyOf = (a) => String(a.key || a.id || [a.name, a.type, a.createdAt, a.summary].join("|")), seen = new Set(); l = l.filter((a) => { const k = keyOf(a); if (seen.has(k)) return false; seen.add(k); return true; });
   const res = l.map((a, i) => {
     const st = String(a.status || ""), sv = String(a.severity || ""), hay = JSON.stringify(a), def = /defer/i.test(st), acked = def || /clear|resolv|closed/i.test(st), nm = String(a.name || a.type || "Alarm");
-    return { id: String(a.key || a.id || "a" + i), type: String(a.type || a.name || ""), title: /_/.test(nm) ? pretty(nm) : nm, group: a.category || "", sev: /crit|high/i.test(sv) ? "critical" : /major|minor|warn|medium/i.test(sv) ? "warn" : "info", sevRaw: sv, status: st, count: 1, acked, def,
+    const user = typeof a.updatedBy === "string" && !/^(system|null)?$/i.test(a.updatedBy.trim()) ? a.updatedBy.trim() : "", rsn = typeof a.clearedReason === "string" ? a.clearedReason.trim() : "", note = alNote(a);
+    return { id: String(a.key || a.id || "a" + i), type: String(a.type || a.name || ""), title: /_/.test(nm) ? pretty(nm) : nm, group: a.category || "", sev: /crit|high/i.test(sv) ? "critical" : /major|minor|warn|medium/i.test(sv) ? "warn" : "info", sevRaw: sv, status: st, count: 1, acked, def, user, rsn, note, until: def ? ms(pick(a, "deferUntil", "deferredUntil")) || 0 : 0, hand: def || !!note || (acked && (!!user || AL_HUMAN.test(rsn))),
       t: ms(a.updatedAt || a.createdAt), first: ms(a.createdAt), reasons: a.summary || "", cause: alTxt(a.rootCause || [].concat(a.action || []).map((x) => x && x.rootCause)), todo: alTxt([].concat(a.action || []).map((x) => (x && typeof x === "object" ? Object.keys(x).filter((k) => k !== "rootCause").map((k) => x[k]) : x))), devs: cache.devs.filter((d) => hay.includes('"' + d.id + '"') || (d.name.length > 2 && new RegExp("(^|[^\\w-])" + escRe(d.name) + "($|[^\\w-])").test(hay))).slice(0, 6).map((d) => ({ id: d.id, name: d.name })) };
   }).filter((a) => !a.acked || a.def || a.t >= cut).sort((x, y) => (x.acked - y.acked) || (y.t - x.t));
   res.forEach((a) => { const w = ANON && /\bWLAN\s+(.+?)\.?\s*(?:\n|$)/.exec(a.reasons); if (w && w[1].length > 2) aPseudo("ssid", w[1]); a.cq = !!a.first && alCli(a); if (a.cq) alSeen.set(a.id, a); });
+  const all = knownAll(); res.forEach((a) => (a.kn = [a.acked ? null : kExp("Kritischer Alarm", knownOf(all, alKey(a), { x: 1 })), a.hand ? cExp(a) : null].filter(Boolean)));
+  if (sid === CONFIG.SITE_ID) alNt = { k: TID + "|" + sid, l: res.filter((a) => a.hand && a.devs.length === 1) };
   return res;
 }
 
@@ -1186,6 +1200,7 @@ async function loadOverview() {
   const open = (alarms || []).filter((a) => !a.acked), nOpen = open.length, oth = await otherDevs(S).catch(() => ({ n: 0, list: [] }));
   if (sites) { const me = sites.find((x) => x.id === S); if (me) { if (alarms) { me.alarms = nOpen; me.crit = open.filter((a) => a.sev === "critical").length; } if (oth.n > 0 || cnt("bridge").total) me.mix = [[dl.filter((d) => d.type === "ap").length, "AP", "APs"], [dl.filter((d) => d.type === "switch").length, "Switch", "Switches"], [dl.filter((d) => d.type === "gateway").length, "Gateway", "Gateways"], [dl.filter((d) => d.type === "bridge").length, "5G Bridge", "5G Bridges"], [oth.n, "weiteres Gerät", "weitere Geräte"]].filter((x) => x[0]).map((x) => x[0] + " " + (x[0] === 1 ? x[1] : x[2])).join(", "); } }
   offline = offline.concat(oth.list.filter((x) => x.on === false).map((x) => ({ id: "", name: x.nb, type: "", model: [x.kind, x.model].filter(Boolean).join(" · "), seen: 0 })));   // Geräte nur aus dem Inventar
+  { const all = knownAll(); offline.forEach((x) => (x.kn = [kExp("Gerät offline", knownOf(all, offKey(x), { t: x.seen || 0 }))].filter(Boolean))); }
   // Zeitleiste der Übersicht: je halbe Stunde Anzahl und schwerste Stufe (0 neutral, 1 gut, 2 Warnung, 3 Fehler)
   const tN = 48, tT1 = Date.now(), tT0 = tT1 - 864e5, tBin = (l, t, lv) => { const m = {}; l.forEach((x) => { const i = Math.floor(((t(x) - tT0) / 864e5) * tN); if (i < 0 || i >= tN) return; const b = (m[i] = m[i] || [i, 0, 0]); b[1]++; lv(b, x); }); return Object.values(m); }, tMax = (f) => (b, x) => (b[2] = Math.max(b[2], f(x)));
   const tl = { t0: tT0, t1: tT1, n: tN, a: alarms ? tBin(alarms, (a) => a.t, tMax((a) => (a.sev === "critical" ? 3 : a.sev === "warn" ? 2 : 0))) : null, d: ev ? tBin(evs.filter((x) => !x.cli), (e) => e.t, tMax((e) => (e.tone === "bad" ? 3 : e.tone === "good" ? 1 : 2))) : null,
@@ -1198,7 +1213,7 @@ async function loadOverview() {
   return {
     site: siteInfo.name, org: siteInfo.org, t: Date.now(), refresh: refSec(), calls: apiCalls, favs, favKeys: favList().map((f) => f.k + ":" + f.id),
     kpi: { ap: cnt("ap"), sw: cnt("switch"), gw: cnt("gateway"), br: cnt("bridge"), wifi: clients ? cl.length : null, wired: wiredN, alarms: alarms ? nOpen : null, crit: open.filter((a) => a.sev === "critical").length, fails: onboarding.fails, rf: rfSummary(cache.devs), sites: sl ? { ok: sl.filter((x) => !x.L).length, total: sl.length, crit: sl.filter((x) => x.L === 2).length } : null },
-    cur: S, bands, ssids: count((c) => c.ssid), sig, oses: count((c) => c.os), aps, sws, offline, alarms: alarms ? alarms.slice(0, 20) : [], onboarding, hist, warn, sites: sl ? sl.slice(0, 12) : null, topo: topoLast(), tl, apps: appsLast(), fw: fwLast(), lic: subLast(), evn: many ? evnUi(24) : null, ports: portLast(), gws: dl.filter((d) => d.type === "gateway").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), brs: dl.filter((d) => d.type === "bridge").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), oths: oth.list.slice(0, 20).map((x) => ({ id: x.id, nb: x.nb, kind: x.kind, model: x.model, on: x.on })), ins: ins.slice(0, 6), insN: ins.length,
+    cur: S, bands, ssids: count((c) => c.ssid), sig, oses: count((c) => c.os), aps, sws, offline, alarms: alarms ? alarms.slice(0, 20) : [], alH: (alarms || []).filter((a) => a.hand && a.acked).slice(0, 20), onboarding, hist, warn, sites: sl ? sl.slice(0, 12) : null, topo: topoLast(), tl, apps: appsLast(), fw: fwLast(), lic: subLast(), evn: many ? evnUi(24) : null, ports: portLast(), gws: dl.filter((d) => d.type === "gateway").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), brs: dl.filter((d) => d.type === "bridge").map((n) => ({ id: n.id, name: n.name, on: n.on, seen: n.seen })), oths: oth.list.slice(0, 20).map((x) => ({ id: x.id, nb: x.nb, kind: x.kind, model: x.model, on: x.on })), ins: ins.slice(0, 6), insN: ins.length,
   };
 }
 function rfSummary(devs) {
@@ -1270,7 +1285,7 @@ async function clientPath(c, events) {
   return { noT: !nodes.length, nodes: out, links, root: R && R.id === top.id ? { how: R.how, port: R.port, ssid: tn && tn.upl ? tn.upl.ssid : "" } : null,
     ssid: c.ssid || (last && last.ssid) || "", band: c.band || (last && last.band) || "", ch: c.ch || (c.on && rad ? rad.ch : null), width: rad && (!c.ch || rad.ch === c.ch) ? rad.width : null, util: rad && !rad.off && rad.util.all != null ? Math.round(rad.util.all) : null };
 }
-async function viewDevices() { const list = (await loadDevs(CONFIG.SITE_ID)).map(devN); return { list, other: await otherDevs(CONFIG.SITE_ID).catch(() => null) }; }
+async function viewDevices() { const list = (await loadDevs(CONFIG.SITE_ID)).map(devN), all = knownAll(), fw = fwBy(); list.forEach((x) => (x.kn = devKn(all, x, 0, fw.get(x.id)))); return { list, other: await otherDevs(CONFIG.SITE_ID).catch(() => null) }; }
 
 // ---------- Switch-Ports ----------
 function speedOf(v) {   // Mbit/s; Central liefert je nach Switch Mbit/s, bit/s oder Text wie „10G“
@@ -1428,12 +1443,13 @@ async function viewSwitches() {
   const sl = cache.devs.filter((d) => d.type === "switch"), MAX = 20, ask0 = sl.filter((d) => d.on).slice(0, MAX), ports = [], res = {};
   const [ev] = await Promise.all([loadEvents(24, "SITE", S, S).catch(() => null)].concat(ask0.map(async (d) => { try { res[d.id] = await loadPorts(d, LEAN() ? "sum" : true); } catch (e) { res[d.id] = null; } })));
   ask0.forEach((d) => { if (res[d.id]) ports.push(...res[d.id].ports); });
-  const fl = {}; if (ev) ev.list.filter((e) => !e.cli && e.port && e.devId && isPortDown(e)).forEach((e) => { const k = e.devId + "|" + e.port; fl[k] = (fl[k] || 0) + 1; });
-  ports.forEach((p) => (p.flaps = fl[p.swId + "|" + p.id] || 0));
+  const fl = {}, flT = {}; if (ev) ev.list.filter((e) => !e.cli && e.port && e.devId && isPortDown(e)).forEach((e) => { const k = e.devId + "|" + e.port; fl[k] = (fl[k] || 0) + 1; flT[k] = Math.max(flT[k] || 0, e.t); });
+  ports.forEach((p) => { const k = p.swId + "|" + p.id; p.flaps = fl[k] || 0; p.flapT = flT[k] || 0; });
   const list = sl.map((d) => {
     const mine = ports.filter((p) => p.swId === d.id);
     return { id: d.id, name: d.name, model: d.model, stk: stkOf(d), on: d.on, ip: d.ip, ver: d.ver, seen: d.seen, up: d.up, poe: res[d.id] ? res[d.id].poe : null, pinf: res[d.id] ? res[d.id].info : null, poeEst: res[d.id] && !(res[d.id].poe && res[d.id].poe.draw) ? Math.round(mine.reduce((s, p) => s + (p.poeOn && p.poe == null && p.poeAp ? p.poeAp : 0), 0) * 10) / 10 : 0, poePorts: mine.filter((p) => p.poeOn).length, ports: mine.length, portsUp: mine.filter((p) => p.up).length, errPorts: mine.filter((p) => p.err).length, flaps: mine.reduce((s, p) => s + p.flaps, 0), hd: mine.filter((p) => p.duplex === false).length };
   }).sort((a, b) => (a.on - b.on) || a.name.localeCompare(b.name));
+  { const all = knownAll(), fw = fwBy(); list.forEach((x) => (x.kn = devKn(all, x, x.on && x.poe && x.poe.max ? x.poe.draw / x.poe.max : 0, fw.get(x.id)))); ports.forEach((p) => (p.kn = portKn(all, p, p.flaps))); }
   return { list, ports, portErr: ask0.length > 0 && !ports.length, flapErr: !ev, truncated: sl.filter((d) => d.on).length > MAX ? MAX : 0 };
 }
 async function devFind(id) {
@@ -1461,8 +1477,9 @@ async function viewDevice(id, span) {
   const d = await devFind(id), evP = devEvents(d, span);
   const base = { d: devN(d), span, cpu: d.cpu, mem: d.mem, extIp: d.extIp, watt: d.watt, reboot: d.reboot, group: d.group, role: d.role };
   if (d.type === "ap") Object.assign(base, await apDetail(d, span));
-  else if (d.type === "switch") { await loadClients(CONFIG.SITE_ID).catch(() => null); const p = await loadPorts(d, true).catch((e) => ({ _err: e.message })); Object.assign(base, p._err ? { ports: [], portErr: p._err } : { ports: p.ports, poeTotal: p.poe ? p.poe.draw : 0, members: await stackMembers(d, p.ports).catch(() => null) }); }
+  else if (d.type === "switch") { await loadClients(CONFIG.SITE_ID).catch(() => null); const p = await loadPorts(d, true).catch((e) => ({ _err: e.message })); Object.assign(base, p._err ? { ports: [], portErr: p._err } : { ports: p.ports, poeTotal: p.poe ? p.poe.draw : 0, poeMax: p.poe ? p.poe.max : 0, members: await stackMembers(d, p.ports).catch(() => null) }); }
   else if (d.type === "bridge") { base.info = await bridgeInfo(d); base.d = devN(d); }
+  { const all = knownAll(), pq = base.poeMax ? base.poeTotal / base.poeMax : 0; base.kn = devKn(all, base.d, pq, fwBy().get(d.id)); (base.ports || []).forEach((p) => (p.kn = portKn(all, p, 0))); }
   base.events = await evP; base.evFrom = (base.events && base.events.cut) || 0;
   return base;
 }
@@ -1489,7 +1506,8 @@ async function viewPort(id, span) {
   const [r, ev] = await Promise.all([loadPorts(d).catch(() => null), devEvents(d, span)]);
   const cur = r ? r.ports.find((p) => p.id === port) || null : null;
   const [traf] = await Promise.all([portTraf(d, port, spanH(span), cur).catch((e) => ({ pts: null, msg: e.message })), cur ? addPower([cur], 1) : null]);
-  return { span, port, traf, dev: { id: d.id, name: d.name, on: d.on, up: d.up }, evFrom: (ev && ev.cut) || 0, cur, clients: cache.clients.filter((c) => c.wired && c.apId === d.id && c.port === port), events: ev ? ev.filter((e) => e.port === port) : null };
+  const all = knownAll(), fl = (ev || []).filter((e) => e.port === port && isPortDown(e) && e.t > Date.now() - 864e5).length, kn = (cur ? portKn(all, cur, fl) : portAl(d.id, port)).concat(authKn(all, d.id, cur));
+  return { kn, span, port, traf, dev: { id: d.id, name: d.name, on: d.on, up: d.up }, evFrom: (ev && ev.cut) || 0, cur, clients: cache.clients.filter((c) => c.wired && c.apId === d.id && c.port === port), events: ev ? ev.filter((e) => e.port === port) : null };
 }
 async function viewSites() {
   const [l, devs] = await Promise.all([sitesRaw(), loadDevs(null).catch(() => null)]);
@@ -1622,7 +1640,7 @@ async function openView(v) {
     case "apps": return viewApps(span);
     case "sites": return viewSites();
     case "alarms": return viewAlarms();
-    case "firmware": return viewFirmware();
+    case "firmware": return viewFirmware().then((r) => { const all = knownAll(); return Object.assign({}, r, { list: r.list.map((x) => { const k = x.here && fwKn(all, x); return k ? Object.assign({}, x, { kn: [k] }) : x; }) }); });
     case "subs": return viewSubs();
     case "interview": return viewInterview();
     case "known": return viewKnown();
@@ -1780,7 +1798,7 @@ async function airBg() {
 const airTl = (t0, n) => { if (airOv.key !== topoKey() || !airOv.ev) return null; const m = {}; airOv.ev.forEach((e) => { const i = Math.floor(((e.t - t0) / 864e5) * n); if (i < 0 || i >= n) return; const b = (m[i] = m[i] || [i, 0, 0]); b[1]++; b[2] = Math.max(b[2], e.kind === "radar" ? 3 : e.kind === "noise" ? 2 : 0); }); return Object.values(m); };
 async function viewRf(id, span) {
   await loadDevs(CONFIG.SITE_ID); const radios = siteRadios(), base = { tab: id === "hist" ? "hist" : id === "air" ? "air" : "plan", span, radios };
-  const h = span === "7d" ? 168 : 24;
+  const h = span === "7d" ? 168 : 24, rs = rfSummary(cache.devs), rk = rs && rs.max >= 70 && kExp("Hohe Kanalauslastung", knownOf(knownAll(), "rf", { v: rs.max })); if (rk) base.kn = [rk];
   if (id === "hist") { const l = radios.filter((r) => !r.off && r.num != null).sort((a, b) => (b.util.all || 0) - (a.util.all || 0)); base.tr = await radTrends(l.slice(0, FUNK_MAX), h); base.all = l.length; }
   if (id === "air") base.air = await loadAir(h).catch((e) => ({ ev: null, err: e.message }));
   return base;
@@ -2568,15 +2586,29 @@ function authState() {
     ports.forEach((p) => { if (!p.k || p.v) return; const r = dir(d.id, p.id, p.upl); p.ku = (r ? r.up : p.upl) ? 1 : 0; if (r) p.ks = r.ty === "switch" || (r.ty !== "gateway" && p.ks) ? 1 : 0; if (r && r.nb) p.nb = r.nb; });
     return { id: d.id, name: d.name, model: d.model, stk: stkOf(d), on: d.on, prov: c ? c.prov : null, t: c ? c.t : 0, none: !!c && (!c.l || !c.l.length), err: L.err || "", wait: busy && (!L.done || L.done < authC.t0), ports };
   });
-  return { list, more: all.length - l.length, busy, err: authC.err, step: AUTH_MAX };
+  const kn = knownAll(), alle = [].concat(...list.map((x) => x.ports));
+  list.forEach((x) => (x.kn = { n: x.ports.some((p) => authFree(p) && p.a === "n" && p.up) ? authExp(kn, x, "n") : null, p: authExp(kn, x, "p") }));
+  const no = alle.length && !busy && !alle.some((p) => /[bxmwp]/.test(p.a)) ? kExp("Port-Authentifizierung", knownOf(kn, "authnone", { x: 1 })) : null;
+  return { kn: no ? [no] : [], list, more: all.length - l.length, busy, err: authC.err, step: AUTH_MAX };
 }
 async function viewAuth() { await loadDevs(CONFIG.SITE_ID); authFile(); if (authC.busy !== TID + "|" + CONFIG.SITE_ID) { authC.t0 = Date.now(); authRun(); } return authState(); }
+const authFree = (p) => !p.v && !(p.k && !(p.ks && p.up === false));   // kein Uplink und keine Stack-Verbindung
+const authK = (p) => (p.v ? "n" : !authFree(p) && p.a === "p" ? "n" : p.a);   // so zählt ein Port im Bericht
+// Erklärung zu den Ports eines Switches: n = ohne Authentifizierung, p = vorbereitet
+function authExp(all, x, a) {
+  if (a === "n") return kExp("Ports ohne Authentifizierung", knownOf(all, "authopen|" + x.id, { [x.id]: x.ports.filter((p) => authK(p) === "n").length }));
+  const pre = x.ports.filter((p) => authFree(p) && p.a === "p"); return pre.length ? kExp("Authentifizierung vorbereitet", knownOf(all, "authpre|" + x.id, Object.fromEntries(pre.map((p) => [x.id + "|" + p.id, 1])))) : null;
+}
+function authKn(all, id, cur) {   // für die Seite eines Ports, aus dem gemerkten Stand der Konfiguration
+  if (!cur || cur.uplink || cur.vsf || !["authopen", "authpre"].some((g) => all[g] || all[g + "|" + id])) return [];
+  try { authFile(); const x = authState().list.find((y) => y.id === id), p = x && x.ports.find((y) => y.id === cur.id); return p && authFree(p) && (p.a === "p" || (p.a === "n" && cur.up)) ? [authExp(all, x, p.a)].filter(Boolean) : []; } catch (e) { return []; }
+}
 function authMore() { authC.max += AUTH_MAX; if (!authC.busy) { authC.t0 = Date.now(); authRun(); } }
 // Zwei Vorlagen: "z" = Zustandsbericht, "s" = Security-Bericht (Zustandsbericht plus Sicherheitskapitel). Der Haken zeigt die letzte Wahl an dieser Site. null = abgebrochen
 async function reportAsk() {
   const K = "centraldash_report", id = (DEMO ? "demo" : TID) + "|" + CONFIG.SITE_ID, V = ["z", "s"]; let m = {}; try { m = JSON.parse(kcGet(K)) || {}; } catch (e) {}
   const last = m[id] === 0 ? "s" : m[id] === 1 ? "z" : m[id];   // bis 1.20: 0 = mit, 1 = ohne Port-Authentifizierung
-  const i = await pickSheet("PDF-Bericht erstellen", "Zustandsbericht: Geräte, Firmware, Topologie, Switches, Alarme und Clients.\n\nSecurity-Bericht: zusätzlich die Geräte mit Sicherheits-Updates und die Port-Authentifizierung. Vorher fragt das Dashboard, welche Themen schon bekannt sind.", [{ label: "Zustandsbericht" }, { label: "Security-Bericht" }], V.indexOf(last));
+  const i = await pickSheet("PDF-Bericht erstellen", "Der Security-Bericht enthält zusätzlich Sicherheits-Updates und Port-Authentifizierung. Vorher fragt das Dashboard nach bekannten Themen.", [{ label: "Zustandsbericht" }, { label: "Security-Bericht" }], V.indexOf(last));
   if (i < 0) return null; delete m[id]; m[id] = V[i]; Keychain.set(K, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-50)))); return V[i];
 }
 // Nirgends eingerichtet und alle Switches gelesen: Das Kapitel würde nur jeden Port als offen aufzählen
@@ -2591,8 +2623,8 @@ async function authReport(maxMs) {
     if (x.wait || x.err || !x.t || !x.ports.length) { out.late.push({ name: x.name }); return; }
     const n = { b: 0, x: 0, m: 0, w: 0, p: 0, n: 0, u: 0 }, up = { all: 0, sw: 0, auth: 0, vsf: 0 }; let act = 0, on = 0;
     x.ports.forEach((p) => {
-      if (p.v) { up.vsf++; n.n++; return; } if (p.k && !(p.ks && p.up === false)) { n[p.a === "p" ? "n" : p.a]++; if (!p.ks) up.all++; else up.sw++; if (/[bxmw]/.test(p.a)) up.auth++; return; }
-      n[p.a]++; if (p.up) on++; if (!/[pn]/.test(p.a)) return; if (p.up) act++;
+      n[authK(p)]++; if (p.v) { up.vsf++; return; } if (!authFree(p)) { if (!p.ks) up.all++; else up.sw++; if (/[bxmw]/.test(p.a)) up.auth++; return; }
+      if (p.up) on++; if (!/[pn]/.test(p.a)) return; if (p.up) act++;
       const e = { sw: x.name, si: out.list.length, id: p.id, up: !!p.up, dis: !!p.dis, nb: p.nb || ((cn[x.id + "|" + p.id] || []).length === 1 ? cn[x.id + "|" + p.id][0] : ""), sg: [...new Set([p.sg, p.mg])].filter(Boolean).join(", "), desc: p.desc || "", cli: p.cli ? p.cli.n : 0, prof: p.prof || (p.hint ? p.hint.prof : "") };
       if (p.a === "p") out.pre.push(e); else if (p.up) out.open.push(e);
     });
@@ -2628,7 +2660,7 @@ const knownJson = (m) => JSON.stringify(Object.fromEntries(Object.keys(m).sort()
 function knownDevice() { const p = fm.joinPath(fm.documentsDirectory(), KCP + "_device.txt"); let s = ""; try { if (fm.fileExists(p)) s = String(fm.readString(p)); } catch (e) {} if (!/^[a-z0-9]{8}$/.test(s)) { s = (Math.random().toString(36).slice(2) + "00000000").slice(0, 8); fm.writeString(p, s); } return s; }
 async function knownSync() {
   if (DEMO) { knC.cl = ""; return; }
-  const path = knownPath(), k0 = knSite(); let all = knownRaw(), cl = "ok", ic, dir;
+  const path = knownPath(), k0 = knSite(); let all, cl = "ok", ic, dir;
   try { ic = FileManager.iCloud(); dir = ic.joinPath(ic.documentsDirectory(), "Central Dashboard"); } catch (e) { console.log("iCloud: " + e.message); knC.cl = "off"; return; }
   try {
     const pre = ("known_" + ((/\/\/([^./]+)/.exec(CONFIG.API_BASE) || [])[1] || "x") + "_" + CONFIG.SITE_ID).replace(/[^\w-]/g, "-") + "_", own = pre + knownDevice() + ".json"; let mine = null;
@@ -2637,38 +2669,77 @@ async function knownSync() {
       const f = ic.joinPath(dir, n);
       try { if (!ic.fileExists(f) || !ic.isFileDownloaded(f)) await Promise.race([ic.downloadFileFromiCloud(f), sleep(8000).then(() => { throw new Error("Zeit"); })]); const s = ic.readString(f); JSON.parse(s); return s; } catch (e) { console.log("iCloud " + n + ": " + e.message); cl = "part"; return null; }
     }));
-    if (knSite() !== k0) return;
+    if (knSite() !== k0) return; all = knownRaw();   // erst jetzt lesen: Während des Wartens kann eine Antwort gespeichert worden sein
     txt.forEach((s, i) => { if (s == null) return; if (names[i] === own) mine = s; const m = knownRaw(s); Object.keys(m).forEach((k) => { if (!all[k] || (m[k].at || 0) > (all[k].at || 0)) all[k] = m[k]; }); });
     const js = knownJson(all); if (Object.keys(all).length || fm.fileExists(path)) fm.writeString(path, js);
     if (mine !== js && (mine != null || js !== "{}")) { if (!ic.fileExists(dir)) ic.createDirectory(dir, true); ic.writeString(ic.joinPath(dir, own), js); }
   } catch (e) { console.log("iCloud: " + e.message); cl = "off"; }
   knC.cl = cl;
 }
+// Themen, die je Switch beantwortet werden. Schlüssel „Thema|Switch“, Texte für mehrere Ports und für einen
+const KN_GRP = {
+  flap: ["Switch-Ports mit Link-Abbrüchen in 24 h", "Switch-Port mit Link-Abbrüchen in 24 h"], err: ["Switch-Ports mit Hinweis des Switches", "Switch-Port mit Hinweis des Switches"], dup: ["Switch-Ports im Halbduplex", "Switch-Port im Halbduplex"],
+  authpre: ["aktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet", "aktiver Port: Authentifizierung vorbereitet, aber nicht eingeschaltet"], authpre0: ["inaktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet", "inaktiver Port: Authentifizierung vorbereitet, aber nicht eingeschaltet"],
+  authopen: ["aktive Ports ohne Authentifizierung (ohne Uplinks)", "aktiver Port ohne Authentifizierung (ohne Uplinks)"],
+};
+const grpT = (g, n) => Number(n).toLocaleString(LANG === "en" ? "en-GB" : "de-DE") + " " + tr(KN_GRP[g][n === 1 ? 1 : 0]);
+const alKey = (a) => ["al", a.title].concat((a.devs || []).map((x) => String(x.id || x.name)).sort()).join("|"), offKey = (x) => "off|" + x.id + "|" + x.name;
+// Bis 1.28 galt eine Antwort für alle Switches zusammen. Sie wird einmalig auf die Switches verteilt, die sie damals umfasste
+function knownSplit(R) {
+  const all = knownRaw(), nm = {}; let ch = 0; [R.auth, R.sw].forEach((x) => ((x && x.list) || []).forEach((y) => (nm[y.id] = y.name)));
+  ["flap", "err", "dup", "authpre", "authopen"].forEach((g) => {
+    const e = all[g]; if (!e || e.del) return; const by = {}; Object.keys(e.m || {}).forEach((id) => { const s = id.split("|")[0]; (by[s] = by[s] || {})[id] = e.m[id]; }); if (!Object.keys(by).length) return;
+    Object.keys(by).forEach((s) => { const k = g + "|" + s, t = tr(KN_GRP[g][0]); if (!all[k] || (all[k].at || 0) < (e.at || 0)) all[k] = Object.assign({}, e, { m: by[s], t: (nm[s] || (devById(s) || {}).name || s) + ": " + t }); });
+    all[g] = { del: 1, at: (e.at || 0) + 1, r: e.r, x: e.x || e.r }; ch = 1;
+  });
+  if (ch) fm.writeString(knownPath(), knownJson(all));
+}
+// Erklärung zu einem Eintrag der Oberfläche. m = was der Eintrag betrifft, null = dazu gibt es keine Antwort
+function knownOf(all, k, m) {
+  const g = k.split("|")[0], e = all[k] || (KN_GRP[g] && all[g]); if (!e) return null;
+  const ids = Object.keys(m).filter((x) => !/^(v:.*|[tvx])$/.test(x)); if (ids.length && !ids.some((x) => (e.m || {})[x] != null)) return null;
+  const s = knownState(e, { k, m }); return { c: s.c, r: s.r, st: s.st, why: s.why || "" };
+}
+const kExp = (t, s) => (s ? Object.assign({ src: "k", t }, s) : null);   // aus den bekannten Themen
+const cExp = (a) => ({ src: "c", t: a.title, st: a.def ? "def" : a.acked ? "clr" : "", note: a.note, rsn: a.rsn, user: a.user, until: a.until, at: a.t });   // in Central hinterlegt
+const portKn = (all, p, flaps) => { const q = (g) => knownOf(all, g + "|" + p.swId, { [p.swId + "|" + p.id]: 1 }); return [p.err && kExp("Hinweis des Switches", q("err")), flaps > 0 && kExp("Link-Abbrüche", q("flap")), p.up && p.duplex === false && kExp("Halbduplex", q("dup"))].filter(Boolean).concat(portAl(p.swId, p.id)); };
+const fwKn = (all, x) => (!x ? null : x.kind === "sec" ? kExp("Sicherheits-Update", knownOf(all, fwTopic(x), Object.assign({ [String(x.id)]: 1 }, x.rec ? { ["v:" + x.rec]: 1 } : {}))) : x.kind === "fail" ? kExp("Firmware-Update fehlgeschlagen", knownOf(all, "fwfail", { [String(x.id)]: 1 })) : null);
+// Erklärungen zu einem Gerät, in Listen und auf der Geräteseite gleich. pq = belegter Anteil des PoE-Budgets, fw = Eintrag der Firmware-Liste
+const devKn = (all, d, pq, fw) => [d.on === false && kExp("Gerät offline", knownOf(all, offKey(d), { t: d.seen || 0 })), pq >= 0.75 && kExp("PoE-Budget", knownOf(all, "poe|" + d.id, { v: pq >= 0.9 ? 2 : 1 })), fwKn(all, fw)].filter(Boolean);
+const fwBy = () => new Map((fwList() || []).map((x) => [x.id, x]));
 // Die Punkte unter „Was Aufmerksamkeit braucht“. k = woran ein Thema wiedererkannt wird, m = Umfang, sec = Sicherheitsthema
 function repPoints(R) {
   const T = (s) => tr(s), LOC = LANG === "en" ? "en-GB" : "de-DE", o = R.ov, sw = R.sw, out = [], ids = (l) => Object.fromEntries(l.map((x) => [x, 1])), nf = (n) => Number(n).toLocaleString(LOC), W = (x) => (Math.round(x * 10) / 10).toLocaleString(LOC) + " W";
   const ago = (t) => { if (!t) return "–"; const m = Math.round((Date.now() - t) / 60000), x = m < 60 ? m + " min" : m < 2880 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + (LANG === "en" ? " days" : " Tagen"); return LANG === "en" ? x + " ago" : "vor " + x; };
-  const add = (k, tone, t, m, sec) => out.push({ k, tone, t, m: m || { x: 1 }, sec: !!sec }), DT = { ap: "Access Point", switch: "Switch", gateway: "Gateway", bridge: "5G Bridge" };
-  (o.offline || []).forEach((x) => add("off|" + x.id + "|" + x.name, "c", (DT[x.type] || "Gateway") + " " + x.name + " " + T("ist offline") + " (" + T("zuletzt gesehen") + " " + ago(x.seen) + ")", { t: x.seen || 0 }));
-  (o.alarms || []).filter((a) => a.sev === "critical" && !a.acked).slice(0, 5).forEach((a) => add(["al", a.title].concat((a.devs || []).map((x) => String(x.id || x.name)).sort()).join("|"), "c", T("Kritischer Alarm:") + " " + a.title + (a.devs && a.devs.length ? " (" + a.devs.map((x) => x.name).slice(0, 3).join(", ") + ")" : "")));
+  // l = Einzelheiten für die Fragen vor dem Bericht: v + id öffnen die Ansicht, err/nb/desc/x werden angezeigt
+  const PMAX = 200, dev = (x, ...i) => ({ v: x.id ? "device" : "", id: String(x.id || ""), t: x.name, x: i.filter(Boolean) }), prt = (id, p) => ({ v: "port", id: id + "|" + p.id, t: "Port " + p.id, err: p.err || "", nb: p.nb || "", desc: p.desc && p.desc !== p.nb ? p.desc : "", x: [p.flaps ? nf(p.flaps) + " " + T(p.flaps === 1 ? "Abbruch in 24 h" : "Abbrüche in 24 h") + (p.flapT ? ", " + T("zuletzt") + " " + ago(p.flapT) : "") : "", p.duplex === false && p.up ? T("Halbduplex") : "", !p.nb && p.cli ? nf(p.cli) + " " + T(p.cli === 1 ? "Client" : "Clients") : "", p.sg ? T("Server") + " " + p.sg : "", p.dis || p.disabled ? T("deaktiviert") : p.up ? T("aktiv") : T("inaktiv")].filter(Boolean) });
+  const add = (k, tone, t, m, sec, l) => out.push({ k, tone, t, m: m || { x: 1 }, sec: !!sec, l: (l || []).slice(0, PMAX) }), grp = (k, g, tone, sw, id, l, m, sec) => out.push({ k: k + "|" + id, g, sw, n: l.length, d: portSpans(l.map((p) => p.id)).join(", "), tone, t: sw + ": " + grpT(g, l.length), m, sec: !!sec, l: l.slice(0, PMAX).map((p) => prt(id, p)) }), DT = { ap: "Access Point", switch: "Switch", gateway: "Gateway", bridge: "5G Bridge" };
+  (o.offline || []).forEach((x) => add(offKey(x), "c", (DT[x.type] || "Gateway") + " " + x.name + " " + T("ist offline") + " (" + T("zuletzt gesehen") + " " + ago(x.seen) + ")", { t: x.seen || 0 }, 0, [dev(x, x.model, x.ip)]));
+  (o.alarms || []).filter((a) => a.sev === "critical" && !a.acked).slice(0, 5).forEach((a) => add(alKey(a), "c", T("Kritischer Alarm:") + " " + a.title + (a.devs && a.devs.length ? " (" + a.devs.map((x) => x.name).slice(0, 3).join(", ") + ")" : ""), null, 0, [{ v: "alarms", id: a.id, t: a.reasons || a.title, x: [T("seit") + " " + ago(a.first || a.t).replace(/^vor /, "").replace(/ ago$/, "")].concat((a.cause || []).slice(0, 2)) }]));
   if (sw) {
-    sw.list.filter((x) => x.on && x.poe && x.poe.max && x.poe.draw / x.poe.max >= 0.75).forEach((x) => { const c = x.poe.draw / x.poe.max >= 0.9; add("poe|" + x.id, c ? "c" : "w", T("PoE-Budget") + " " + x.name + ": " + Math.round((x.poe.draw / x.poe.max) * 100) + " % " + T("belegt") + " (" + W(x.poe.draw) + " " + T("von") + " " + W(x.poe.max) + ")", { v: c ? 2 : 1 }); });
-    const by = (k, l, t) => { if (l.length) add(k, "w", l.length + " " + T(t), ids(l.map((p) => p.swId + "|" + p.id))); };
-    by("flap", sw.ports.filter((p) => p.flaps > 0), "Switch-Ports mit Link-Abbrüchen in 24 h"); by("err", sw.ports.filter((p) => p.err), "Switch-Ports mit Hinweis des Switches"); by("dup", sw.ports.filter((p) => p.up && p.duplex === false), "Switch-Ports im Halbduplex");
+    sw.list.filter((x) => x.on && x.poe && x.poe.max && x.poe.draw / x.poe.max >= 0.75).forEach((x) => { const c = x.poe.draw / x.poe.max >= 0.9; add("poe|" + x.id, c ? "c" : "w", T("PoE-Budget") + " " + x.name + ": " + Math.round((x.poe.draw / x.poe.max) * 100) + " % " + T("belegt") + " (" + W(x.poe.draw) + " " + T("von") + " " + W(x.poe.max) + ")", { v: c ? 2 : 1 }, 0, [dev(x, x.model, x.poePorts ? nf(x.poePorts) + " " + T("Ports mit PoE") : "")]); });
+    const by = (k, l) => { const m = new Map(); l.forEach((p) => { if (!m.has(p.swId)) m.set(p.swId, []); m.get(p.swId).push(p); }); m.forEach((x, id) => grp(k, k, "w", x[0].sw, id, x, ids(x.map((p) => id + "|" + p.id)))); };
+    by("flap", sw.ports.filter((p) => p.flaps > 0)); by("err", sw.ports.filter((p) => p.err)); by("dup", sw.ports.filter((p) => p.up && p.duplex === false));
   }
   if (R.fw) {
     const g = new Map(); fwSec(R.fw).forEach((x) => { const k = fwTopic(x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
-    g.forEach((l, k) => { const v = [...new Set(l.map((x) => x.rec).filter(Boolean))]; add(k, "c", T("Sicherheits-Update empfohlen:") + " " + nf(l.length) + " × " + (DT[l[0].type] || "Gateway") + (l[0].model ? " " + l[0].model : "") + (v.length === 1 ? ", " + T("Version") + " " + v[0] : ""), Object.assign(ids(l.map((x) => String(x.id))), ids(v.map((x) => "v:" + x))), 1); });
-    const f = R.fw.list.filter((x) => x.kind === "fail"); if (f.length) add("fwfail", "c", nf(f.length) + " " + T(f.length === 1 ? "Gerät mit fehlgeschlagenem Firmware-Update" : "Geräte mit fehlgeschlagenem Firmware-Update"), ids(f.map((x) => String(x.id))));
+    g.forEach((l, k) => { const v = [...new Set(l.map((x) => x.rec).filter(Boolean))]; add(k, "c", T("Sicherheits-Update empfohlen:") + " " + nf(l.length) + " × " + (DT[l[0].type] || "Gateway") + (l[0].model ? " " + l[0].model : "") + (v.length === 1 ? ", " + T("Version") + " " + v[0] : ""), Object.assign(ids(l.map((x) => String(x.id))), ids(v.map((x) => "v:" + x))), 1, l.map((x) => dev(x, (x.ver || "–") + (x.rec ? " → " + x.rec : "")))); });
+    const f = R.fw.list.filter((x) => x.kind === "fail"); if (f.length) add("fwfail", "c", nf(f.length) + " " + T(f.length === 1 ? "Gerät mit fehlgeschlagenem Firmware-Update" : "Geräte mit fehlgeschlagenem Firmware-Update"), ids(f.map((x) => String(x.id))), 0, f.map((x) => dev(x, x.model, (x.ver || "–") + (x.rec ? " → " + x.rec : ""), x.st ? String(x.st).replace(/_/g, " ") : "")));
   }
   if (R.auth) {
-    const A = R.auth, pa = A.pre.filter((p) => p.up).length;
+    const A = R.auth;
     if (A.none) add("authnone", "w", T("Port-Authentifizierung ist an keinem Switch eingerichtet"), null, 1);
-    if (A.pre.length) add("authpre", pa ? "w" : "n", (pa || A.pre.length) + " " + T(pa ? "aktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet" : "inaktive Ports: Authentifizierung vorbereitet, aber nicht eingeschaltet"), ids(A.pre.map((p) => A.list[p.si].id + "|" + p.id)), 1);
-    if (A.open.length) add("authopen", "w", A.open.length + " " + T("aktive Ports ohne Authentifizierung (ohne Uplinks)"), Object.fromEntries(A.list.map((x) => [String(x.id), x.n.n]).filter((x) => x[1])), 1);   // Umfang = eingerichtete Ports, nicht die gerade aktiven: sonst wäre jeder eingesteckte Laptop eine Änderung
+    A.list.forEach((x, si) => { const l = A.pre.filter((p) => p.si === si), u = l.filter((p) => p.up); if (l.length) grp("authpre", u.length ? "authpre" : "authpre0", u.length ? "w" : "n", x.name, x.id, u.length ? u : l, ids(l.map((p) => x.id + "|" + p.id)), 1); });
+    A.list.forEach((x, si) => { const l = A.open.filter((p) => p.si === si); if (l.length) grp("authopen", "authopen", "w", x.name, x.id, l, { [String(x.id)]: x.n.n }, 1); });   // Umfang = eingerichtete Ports, nicht die gerade aktiven: sonst wäre jeder eingesteckte Laptop eine Änderung
   }
-  const rf = o.kpi.rf; if (rf && rf.max >= 70) add("rf", "w", T("Hohe Kanalauslastung: max.") + " " + rf.max + " %", { v: rf.max });
+  const rf = o.kpi.rf; if (rf && rf.max >= 70) add("rf", "w", T("Hohe Kanalauslastung: max.") + " " + rf.max + " %", { v: rf.max }, 0, [{ v: "", id: "", t: rf.maxAp, x: [rf.max + " %", nf(rf.busy) + " " + T("von") + " " + nf(rf.radios) + " " + T("Funkmodulen ab 50 %")] }]);
   return out;
+}
+// Für den Bericht: Switches mit gleicher Antwort zu einem Punkt zusammenfassen. Namen stehen dabei, wenn nicht alle Switches des Themas gemeint sind
+function repMerge(l) {
+  const out = [], all = {}; l.forEach((p) => { if (p.g) all[p.g] = (all[p.g] || 0) + 1; });
+  l.forEach((p) => { const x = p.g && p.n0.st !== "more" && out.find((y) => y.g === p.g && y.n0.st === p.n0.st && y.n0.c === p.n0.c && y.n0.r === p.n0.r); if (x) { x.sws.push(p.sw); x.n += p.n; } else out.push(Object.assign({}, p, p.g ? { sws: [p.sw] } : {})); });
+  out.forEach((p) => { if (p.g) { const s = p.sws; p.who = all[p.g] === s.length ? "" : s.slice(0, 4).join(", ") + (s.length > 4 ? " + " + (s.length - 4) : ""); p.t = (p.who ? p.who + ": " : "") + grpT(p.g, p.n); } }); return out;
 }
 const fwTopic = (x) => "fw|" + x.type + "|" + (x.model || "");
 // Stand eines Themens: "" = noch keine Antwort, "ok" = bekannt, "due" = Review fällig, "more" = Umfang gewachsen
@@ -2681,6 +2752,8 @@ function knownState(e, p) {
 }
 // Zuletzt gezeigte Themen: knC.R = gesammelte Berichtsdaten, l = [{ k, p }] in der Reihenfolge der Ansicht
 const knC = { key: "", R: null, l: [], cl: "" };
+// Antworten anderer Geräte einmal je Site im Hintergrund holen, damit die Erklärungen im Dashboard auch ohne Bericht aktuell sind
+let knBg = ""; function knownBg() { const k = knSite(); if (DEMO || knBg === k) return; knBg = k; knownSync().catch((e) => console.log("iCloud: " + e.message)); }
 const knSite = () => (DEMO ? "demo" : TID) + "|" + CONFIG.SITE_ID;
 function knownAsk(R) {   // true = es gibt Themen ohne gültige Antwort
   const all = knownAll(), seen = new Set(); knC.R = R; knC.key = knSite();
@@ -2688,12 +2761,12 @@ function knownAsk(R) {   // true = es gibt Themen ohne gültige Antwort
 }
 function viewInterview() {
   if (!knC.R || knC.key !== knSite()) throw new Error(tr("Bitte den Bericht neu starten."));
-  const all = knownAll(); return { ask: 1, cl: knC.cl, min: isoDay(new Date(Date.now() + 864e5)), def: inMonths(3), q: [1, 3, 6, 12].map((n) => [n, inMonths(n)]), list: knC.l.map((x, i) => Object.assign({ i, t: x.p.t, tone: x.p.tone, sec: x.p.sec }, knownState(all[x.k], x.p))) };
+  const all = knownAll(); return { ask: 1, cl: knC.cl, min: isoDay(new Date(Date.now() + 864e5)), def: inMonths(3), q: [1, 3, 6, 12].map((n) => [n, inMonths(n)]), list: knC.l.map((x, i) => Object.assign({ i, t: x.p.t, tone: x.p.tone, sec: x.p.sec, l: x.p.l }, x.p.g ? { g: x.p.g, sw: x.p.sw, n: x.p.n, d: x.p.d, gt: KN_GRP[x.p.g].map(tr) } : {}, knownState(all[x.k], x.p))) };
 }
 async function viewKnown() {
   await knownSync();
   const all = knownAll(); knC.R = null; knC.key = knSite(); knC.l = Object.keys(all).sort((a, b) => (all[a].r < all[b].r ? -1 : 1)).map((k) => ({ k, p: null }));
-  return { ask: 0, cl: knC.cl, min: isoDay(new Date(Date.now() + 864e5)), def: inMonths(3), q: [1, 3, 6, 12].map((n) => [n, inMonths(n)]), list: knC.l.map((x, i) => Object.assign({ i, t: all[x.k].t || x.k, tone: "n", sec: false }, knownState(all[x.k], null))) };
+  return { ask: 0, cl: knC.cl, min: isoDay(new Date(Date.now() + 864e5)), def: inMonths(3), q: [1, 3, 6, 12].map((n) => [n, inMonths(n)]), list: knC.l.map((x, i) => Object.assign({ i, t: all[x.k].t || x.k, tone: "n", sec: false }, KN_GRP[x.k.split("|")[0]] ? { g: x.k.split("|")[0], gt: KN_GRP[x.k.split("|")[0]].map(tr) } : {}, knownState(all[x.k], null))) };
 }
 // l = [{ i, on, c, r }] aus der Oberfläche; c = null heißt Kommentar unverändert
 async function knownSave(l) {
@@ -2742,11 +2815,11 @@ function pdfAuth(A, h) {
     });
     d.y -= 4;
   };
-  const list = (t, l) => { if (!l.length) return; head(t, nf(l.length) + " " + T(l.length === 1 ? "Port" : "Ports")); { para(T("An diesen Ports ist die Authentifizierung fast fertig eingerichtet. Es fehlt das Einschalten von 802.1X oder MAC-Auth, ein angeschlossenes Gerät muss sich deshalb nicht anmelden."), 8.5, MUT); h.note("authpre"); d.y -= 5; } if (l.length > MAX) { bySw(l); return; } table([{ t: "Switch", w: 2 }, { t: "Port", w: 0.9 }, { t: "Status", w: 1.1 }, { t: "Angeschlossen", w: 2.2 }, { t: "Port-Profil", w: 2 }, { t: "Servergruppe", w: 2.4 }], l.map((p) => [{ t: p.sw, tone: p.up ? "w" : "n" }, { t: p.id, bold: true }, st(p), dev(p), cut(p.prof), cut(p.sg)])); };
+  const list = (t, l) => { if (!l.length) return; head(t, nf(l.length) + " " + T(l.length === 1 ? "Port" : "Ports")); { para(T("An diesen Ports ist die Authentifizierung fast fertig eingerichtet. Es fehlt das Einschalten von 802.1X oder MAC-Auth, ein angeschlossenes Gerät muss sich deshalb nicht anmelden."), 8.5, MUT); h.notes("authpre"); d.y -= 5; } if (l.length > MAX) { bySw(l); return; } table([{ t: "Switch", w: 2 }, { t: "Port", w: 0.9 }, { t: "Status", w: 1.1 }, { t: "Angeschlossen", w: 2.2 }, { t: "Port-Profil", w: 2 }, { t: "Servergruppe", w: 2.4 }], l.map((p) => [{ t: p.sw, tone: p.up ? "w" : "n" }, { t: p.id, bold: true }, st(p), dev(p), cut(p.prof), cut(p.sg)])); };
   list("Vorbereitet, aber nicht eingeschaltet", A.pre);
   if (A.open.length) {
     const on = A.list.reduce((s, x) => s + x.on, 0), n = A.open.length, q = Math.round((n / on) * 100); head("Aktive Ports ohne Authentifizierung", nf(n) + " " + T("von") + " " + nf(on) + " " + T("aktiven Ports") + " (" + (q || "< 1") + " %)");
-    para(T("Je Switch zusammengefasst, die meisten offenen Ports zuerst. Uplinks und aktive Ports zu anderen Switches sind hier nicht aufgeführt. Einzelheiten zu jedem Port zeigt die Ansicht „Port-Authentifizierung“."), 8.5, MUT); h.note("authopen"); d.y -= 5; bySw(A.open, true);
+    para(T("Je Switch zusammengefasst, die meisten offenen Ports zuerst. Uplinks und aktive Ports zu anderen Switches sind hier nicht aufgeführt. Einzelheiten zu jedem Port zeigt die Ansicht „Port-Authentifizierung“."), 8.5, MUT); h.notes("authopen"); d.y -= 5; bySw(A.open, true);
   }
   if (A.classic.length) para(T("Nicht im neuen Central konfiguriert, Angaben nicht garantiert:") + " " + names(A.classic), 8, MUT);
   if (A.late.length) para(T("Nicht enthalten, weil die Konfiguration nicht vorlag:") + " " + names(A.late), 8, MUT);
@@ -2896,12 +2969,12 @@ function reportPdf(R) {
   d.y -= Math.ceil(tiles.length / 4) * (th + 8) + 4;
 
   // --- Was braucht Aufmerksamkeit --- offene Punkte zuerst, danach die bekannten mit Kommentar
-  const att = repPoints(R).map((p, i) => Object.assign({ n: (R.kn || [])[i] || { st: "" } }, p)), kno = att.filter((a) => a.n.st === "ok");
-  const note = (n, x) => { if (!n || !n.st) return; pdfLines(d, knownText(n), CW - x, 8.5).forEach((l) => { d.need(12); d.text(M + x, d.y, l, { size: 8.5, color: n.st === "ok" ? MUT : INK }); d.y -= 11.5; }); d.y -= 2; };
+  const att = repMerge(repPoints(R).map((p, i) => Object.assign({ n0: (R.kn || [])[i] || { st: "" } }, p))), kno = att.filter((a) => a.n0.st === "ok");
+  const note = (n, x, who) => { if (!n || !n.st) return; pdfLines(d, (who ? who + ": " : "") + knownText(n), CW - x, 8.5).forEach((l) => { d.need(12); d.text(M + x, d.y, l, { size: 8.5, color: n.st === "ok" ? MUT : INK }); d.y -= 11.5; }); d.y -= 2; };
   head("Was Aufmerksamkeit braucht", att.length ? att.length + " " + T(att.length === 1 ? "Punkt" : "Punkte") + (kno.length ? ", " + T("davon bekannt:") + " " + kno.length : "") : "");
   if (!att.length) { mark(M + 3.5, d.y + 3, "g"); d.text(M + 12, d.y, T("Keine Auffälligkeiten."), { size: 9.5 }); d.y -= 15; }
-  const attL = (l) => l.forEach((a) => { d.need(a.n.st ? 28 : 14); mark(M + 3.5, d.y + 3, a.tone); d.text(M + 12, d.y, a.t, { size: 9.5, max: CW - 12 }); d.y -= 14; note(a.n, 12); });
-  attL(att.filter((a) => a.n.st !== "ok")); if (kno.length) { d.need(46); if (kno.length < att.length) d.y -= 4; d.text(M, d.y, T("Bereits bekannt"), { size: 9, bold: true, color: MUT }); d.y -= 14; attL(kno); }
+  const attL = (l) => l.forEach((a) => { d.need(a.n0.st ? 28 : 14); mark(M + 3.5, d.y + 3, a.tone); d.text(M + 12, d.y, a.t, { size: 9.5, max: CW - 12 }); d.y -= 14; note(a.n0, 12); });
+  attL(att.filter((a) => a.n0.st !== "ok")); if (kno.length) { d.need(46); if (kno.length < att.length) d.y -= 4; d.text(M, d.y, T("Bereits bekannt"), { size: 9, bold: true, color: MUT }); d.y -= 14; attL(kno); }
 
   // --- Geräte ---
   head("Geräte offline", (o.offline || []).length + "");
@@ -2910,7 +2983,7 @@ function reportPdf(R) {
     o.offline.map((x) => [{ t: x.name, tone: "c" }, x.type === "ap" ? "Access Point" : x.type === "switch" ? "Switch" : "Gateway", x.model, x.ip, when(x.seen)]));
 
   // --- Firmware und Sicherheit ---
-  const H = { d, T, INK, MUT, LOC, mark, head, empty, table, para, note: (k) => note((att.find((a) => a.k === k) || {}).n, 0) };
+  const H = { d, T, INK, MUT, LOC, mark, head, empty, table, para, note: (k) => note((att.find((a) => a.k === k) || {}).n0, 0), notes: (g) => att.filter((a) => a.g && a.k.split("|")[0] === g).forEach((a) => note(a.n0, 0, a.who)) };
   if (R.fw) pdfFw(R.fw, H, R.secu);
   if (R.auth) pdfAuth(R.auth, H);
 
@@ -2944,7 +3017,12 @@ function reportPdf(R) {
   if (k.alarms == null) empty("Alarme nicht verfügbar.");
   else if (!opA.length) empty("Keine offenen Alarme.");
   else table([{ t: "Alarm", w: 3.2 }, { t: "Schwere", w: 1.3 }, { t: "Beschreibung", w: 4 }, { t: "Zuletzt", w: 2, r: 1 }],
-    opA.slice(0, 20).map((a) => [{ t: a.title, tone: a.sev === "critical" ? "c" : a.sev === "warn" ? "w" : "n" }, a.sev === "critical" ? T("kritisch") : a.sev === "warn" ? T("Warnung") : T("Info"), a.reasons || (a.devs || []).map((x) => x.name).join(", "), when(a.t)]));
+    opA.slice(0, 20).map((a) => [{ t: a.title, tone: a.sev === "critical" ? "c" : a.sev === "warn" ? "w" : "n" }, a.sev === "critical" ? T("kritisch") : a.sev === "warn" ? T("Warnung") : T("Info"), [a.reasons || (a.devs || []).map((x) => x.name).join(", "), a.note ? T("Notiz in Central:") + " " + a.note : ""].filter(Boolean).join(" · "), when(a.t)]));
+  if ((o.alH || []).length) {
+    head("In Central bearbeitete Alarme", T("zurückgestellt oder in 24 h von Hand erledigt"));
+    table([{ t: "Alarm", w: 2.6 }, { t: "Status", w: 1.6 }, { t: "Beschreibung", w: 3.2 }, { t: "Grund und Notiz in Central", w: 2.8 }, { t: "Bearbeitet von", w: 1.9 }],
+      o.alH.map((a) => [{ t: a.title, tone: "n" }, a.def ? T("zurückgestellt") + (a.until ? " " + T("bis") + " " + when(a.until) : "") : T("erledigt") + " " + when(a.t), a.reasons || (a.devs || []).map((x) => x.name).join(", "), [a.rsn ? T(a.rsn) : "", a.note].filter(Boolean).join(" · "), a.user]));
+  }
 
   // --- Clients ---
   head("Clients", nfx(k.wifi) + " " + T("WLAN-Clients verbunden"));
@@ -2973,7 +3051,7 @@ async function gatherReport(kind) {
   const ov = await loadOverview();
   const sw = ov.kpi.sw && ov.kpi.sw.total ? await viewSwitches().catch(() => null) : null;
   const topo = await topoLoad().catch(() => null), a0 = secu && ov.kpi.sw && ov.kpi.sw.total ? await authReport(45e3).catch(() => null) : null, auth = authNone(a0) ? { none: 1, list: [], pre: [], open: [], late: [], classic: [] } : a0;
-  return { ov, sw, topo, auth, fw: await fwReport().catch(() => null), secu };
+  const G = { ov, sw, topo, auth, fw: await fwReport().catch(() => null), secu }; knownSplit(G); return G;
 }
 // G = Ergebnis von gatherReport(). Kommentare zu bekannten Themen kommen in jeden Bericht
 function makeReport(G) {
@@ -3164,7 +3242,7 @@ header .sp{flex:1}
 .item .tt{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .dd{font-size:12.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .tm{font-size:12.5px;color:var(--t2);white-space:nowrap;text-align:right}
-.item.dim{opacity:.45}
+.item.dim>:not(.kni){opacity:.45}
 .badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--trk);color:var(--t2);white-space:nowrap}
 .badge.bad{background:rgba(220,60,61,.18);color:var(--badT)}.badge.ok{background:rgba(var(--goodRgb),.18);color:var(--okT)}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -3257,6 +3335,10 @@ tr.tap:active td{background:var(--hov)}
 @media (max-width:600px){.srow.wrapR{flex-wrap:wrap}.srow.wrapR .seg{width:calc(100% - 42px);margin-left:42px;box-sizing:border-box}.srow.wrapR .seg button{flex:1}.sgT{margin-left:6px}.sfoot{margin-left:6px;margin-right:6px}}
 .ivr{border-bottom:1px solid var(--line);padding:11px 0}.ivr:last-child{border-bottom:0}.ivh{display:flex;gap:10px;align-items:center}.ivh .tx{flex:1;min-width:0}.ivh .tt{white-space:normal;overflow-wrap:anywhere}.ivh .fsub{white-space:normal;overflow-wrap:anywhere;margin-top:3px}.ivw{color:var(--warn)}.ivs{position:static;z-index:auto;box-shadow:none;flex:none}.ivs button{min-height:36px}.ivf{margin:10px 0 2px 20px}.ivf textarea{width:100%;box-sizing:border-box;background:var(--ctl);color:var(--t1);border:0;border-radius:11px;padding:10px 12px;font:16px/1.35 -apple-system,system-ui;resize:vertical;margin-bottom:8px;-webkit-user-select:text;user-select:text}.ivf input[type=date]{background:var(--ctl);color:var(--t1);border:0;border-radius:11px;padding:0 12px;font:16px -apple-system,system-ui;min-height:36px}.ivl{font-size:14px;color:var(--t2)}.ivb{position:sticky;bottom:-20px;margin-bottom:-20px;padding:10px 0 20px;background:var(--bg);z-index:5}.ivb .btn{width:100%;min-height:46px;justify-content:center}
 @media (max-width:600px){.ivh{flex-wrap:wrap}.ivh .tx{flex:1 1 calc(100% - 30px)}.ivs{margin-left:20px;flex:1}.ivs button{flex:1}}
+.ivg{margin:8px 0 0 20px;padding-left:12px;border-left:2px solid var(--line)}.ivg .ivr:last-child{padding-bottom:2px}.ivgb{margin:8px 0 0 20px}.ivd{margin:8px 0 0 20px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.ivp{display:flex;align-items:center;gap:8px;width:100%;background:var(--card2);border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.35}.ivp .tx{flex:1;min-width:0;overflow-wrap:anywhere}.ivp .fsub{white-space:normal}.ive{color:var(--badT)}
+.kni{flex:none;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:22px;height:22px;margin:-4px 0 -4px 7px;padding:0;border:1.5px solid var(--acc);border-radius:50%;background:none;color:var(--acc);font:700 13px/1 Georgia,serif;position:relative}.kni::after{content:"";position:absolute;inset:-11px}.ach .kni{margin-left:0}.kni.due{border-color:var(--warn);color:var(--warnT,var(--warn))}
+.knp{display:none;position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:20px}.knp.on{display:flex}.knb{width:min(520px,100%);max-height:80vh;overflow-y:auto;background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 12px 40px var(--shd)}.knb .btn{width:100%;justify-content:center;margin-top:14px}
+.kne{padding:10px 0;border-bottom:1px solid var(--line)}.kne:last-of-type{border-bottom:0}.kne b{display:block;font-size:14px}.kne p{font-size:16px;line-height:1.4;margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.kne .fsub{white-space:normal}
 .ltx{font-size:15px;line-height:1.45;color:var(--t1)}
 .offbar{display:none;align-items:center;gap:8px;background:var(--hov);color:var(--t1);border-radius:10px;padding:8px 12px;font-size:13.5px;flex:none}.offbar.off{background:var(--warnbg)}.offbar .lt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sel{-webkit-appearance:none;appearance:none;background:var(--ctl);color:var(--t1);border:0;border-radius:18px;padding:8px 30px 8px 14px;font:600 14px -apple-system,system-ui;min-height:36px;max-width:220px;background-image:linear-gradient(45deg,transparent 50%,var(--t2) 50%),linear-gradient(135deg,var(--t2) 50%,transparent 50%);background-position:calc(100% - 16px) 15px,calc(100% - 11px) 15px;background-size:5px 5px;background-repeat:no-repeat}.sel.on{background-color:var(--acc);color:#fff}
@@ -3953,10 +4035,20 @@ function UI() {
   window.aDg = (o) => { topV().ui.dg = o ? 1 : 0; };
   window.aOne = (i) => { const v = topV(); v.ui.sw = v.data.list[i].id; renderTopPub(); $("dBody").scrollTop = 0; };
   window.showAuth = (d) => { const v = stack.find((x) => x.view === "auth"); if (!v || !v.data) return; v.data = d; if (v === topV()) renderTopPub(); };
-  const aDet = (x, p) => '<div class="apd"><div class="sec" style="margin-top:0">Port ' + esc(p.id) + '</div><div class="kvw">' + kv([
+  const aDet = (x, p) => '<div class="apd"><div class="sec" style="margin-top:0">Port ' + esc(p.id) + kI(aKn(x, p)) + '</div><div class="kvw">' + kv([
     ["Methode", aTxt(p) + (p.a === "p" ? ' <span class="muted">Server sind eingetragen, aber weder 802.1X noch MAC-Auth ist eingeschaltet.</span>' : p.off ? ' <span class="muted">Der Port hat eigene Einstellungen, darin ist weder 802.1X noch MAC-Auth eingeschaltet.</span>' : p.ref ? ' <span class="muted">Port verweist auf ein Profil oder einen Schalter, der nicht lesbar ist.</span>' : p.why === "l" ? ' <span class="muted">Dieser Port fehlt in der Port-Konfiguration von Central.</span>' : p.why === "d" ? ' <span class="muted">Die Beschreibung nennt eine Authentifizierung, die Port-Konfiguration in Central nicht.</span>' : p.why === "h" ? ' <span class="muted">Central ordnet dem Port kein Port-Profil zu, andere Angaben passen aber zu einem.</span>' : p.a === "u" ? ' <span class="muted">In Central ist nichts hinterlegt.</span>' : "")], p.hint ? [p.off ? "Weicht ab vom Port-Profil" : "Vermutetes Port-Profil", esc(p.hint.prof) + (p.hint.x || p.hint.m ? " · <span>" + AK[p.hint.x && p.hint.m ? "b" : p.hint.x ? "x" : "m"][0] + "</span>" : "")] : null,
     p.sg ? ["Server 802.1X", esc(p.sg)] : null, p.mg ? ["Server MAC-Auth", esc(p.mg)] : null, p.cl ? ["Cloud-Auth", "aktiv"] : null, p.lim ? ["Client-Limit", String(p.lim)] : null,
     p.prof ? ["Port-Profil", esc(p.prof)] : null, p.a === "u" && p.cfg ? ["In Central hinterlegt", "<span>" + { l: "Port nicht eingetragen", o: "Authentifizierung am Port ausdrücklich aus", e: "Port eingetragen, ohne Angabe zur Authentifizierung" }[p.cfg.s] + "</span>"] : null, p.via ? ["Interface-Profil", esc(p.via.prof)] : null, p.aaa ? ["AAA-Profil", esc(p.aaa)] : null, p.v ? ["Art", "Verbindung zwischen Stack-Mitgliedern (VSF)"] : p.k ? ["Art", p.ku ? "Uplink" : "Verbindung zu einem anderen Switch"] : null, p.up == null ? null : ["Status", p.dis ? "deaktiviert" : p.up ? "aktiv" : "inaktiv"], p.cli ? ["Verbundene Clients", p.cli.n + (p.cli.prof ? " · <span>Rolle</span> " + esc(p.cli.prof) : "")] : null, p.nb ? ["LLDP-Nachbar", esc(p.nb)] : null, p.desc ? ["Beschreibung am Switch", esc(p.desc)] : null].filter(Boolean)) + "</div>" + ((p.a === "u" || p.off) && p.cfg && p.cfg.k ? '<details class="adg"' + (topV().ui.dg ? " open" : "") + ' ontoggle="aDg(this.open)"><summary>Rohangaben aus Central</summary>' + (p.cfg.raw || []).map((r) => "<div><code>" + esc(r.k) + "</code> = <b>" + esc(r.prof || r.v) + "</b></div>").join("") + (p.cfg.cmp ? '<div><span>Vergleichsport</span> ' + esc(p.cfg.cmp.p) + ": <span>nur dort</span> <code>" + esc(p.cfg.cmp.da || "–") + "</code>, <span>nur hier</span> <code>" + esc(p.cfg.cmp.hier || "–") + "</code></div>" : "") + "<div><span>Felder:</span> <code>" + esc(p.cfg.k) + "</code></div></details>" : "") + '<div style="margin-top:10px"><button class="chip"' + G({ view: "port", id: x.id + "|" + p.id, title: "Port " + p.id }) + ">Port öffnen ›</button></div></div>";
+  // Erklärungen zu einem Problem: aus den bekannten Themen (src k) oder in Central am Alarm hinterlegt (src c). kI = Symbol zum Antippen, kCard = ausgeschrieben
+  const kRow = (x) => { const S = { def: "in Central zurückgestellt", clr: "in Central erledigt" }, day = (t) => new Date(t).toLocaleString(LOC, { dateStyle: "short", timeStyle: "short" });
+    return '<div class="kne"><b>' + esc(x.t) + "</b>" + (x.src === "c"
+      ? (x.note ? "<p>" + esc(x.note) + "</p>" : "") + (x.rsn ? '<div class="fsub"><span>Grund:</span> <span>' + esc(x.rsn) + "</span></div>" : "") + '<div class="fsub">' + [x.st ? "<span>" + S[x.st] + "</span>" + (x.st === "clr" ? " " + day(x.at) : x.until ? " <span>bis</span> " + day(x.until) : "") : "<span>Notiz aus Central</span>", x.user ? "<span>bearbeitet von</span> " + esc(x.user) : ""].filter(Boolean).join(" · ") + "</div>"
+      : "<p>" + (x.c ? esc(x.c) : "<span>Bekannt, ohne Kommentar</span>") + '</p><div class="fsub">' + (x.st === "due" ? '<span class="ivw">Review fällig seit</span> ' : "<span>Review am</span> ") + ivDay(x.r) + (x.st === "more" ? ' · <span class="ivw">' + esc(x.why) + "</span>" : "") + "</div>") + "</div>"; };
+  const kL = (l) => [].concat(l || []).filter(Boolean);
+  const kI = (l) => { l = kL(l); return l.length ? '<button class="kni' + (l.some((x) => /due|more/.test(x.st)) ? " due" : "") + '" aria-label="Erklärung anzeigen" data-kn="' + esc(JSON.stringify(l)) + '" onclick="event.stopPropagation();kPop(this)">i</button>' : ""; };
+  const kCard = (l) => (kL(l).length ? '<div class="card"><h2>Erklärung</h2>' + kL(l).map(kRow).join("") + "</div>" : "");
+  window.kPop = (e) => { const p = $("knP"); p.innerHTML = '<div class="knb" onclick="event.stopPropagation()">' + JSON.parse(e.dataset.kn).map(kRow).join("") + '<button class="btn" onclick="document.getElementById(\'knP\').classList.remove(\'on\')">Schließen</button></div>'; p.classList.add("on"); };
+  const aKn = (x, p) => { const c = aCls(p); return !x.kn ? null : c === "n" && p.up ? x.kn.n : c === "p" ? x.kn.p : null; };
   const toneDot = (t) => (t === "bad" ? "c" : t === "good" ? "g" : "n");
   const sevC = { critical: "c", warn: "w", info: "n" }, sevT = { critical: "Kritisch", warn: "Warnung", info: "Info" };
   const BRK = { isProvisioned: "In Central eingerichtet", deviceFunction: "Gerätefunktion", partNumber: "Teilenummer", deployment: "Betriebsart", configStatus: "Konfiguration", firmwareUpgradeStatus: "Firmware-Update", notes: "Notiz", ipv6: "IPv6-Adresse", tier: "Abonnement" };
@@ -3981,14 +4073,14 @@ function UI() {
   window.send = (type, extra) => { Q.push(Object.assign({ type }, extra || {})); if (type === "refresh") busy(true); };
   function go(v) {
     v.rid = ++rid; v.data = null; v.ui = v.ui || {}; if (v.span && v.span !== TR.span) { TR.span = v.span; TR.z = null; }
-    v.lspan = TR.span;
+    v.lspan = TR.span; const o = stack[stack.length - 1]; if (o) o._st = $("dBody").scrollTop;
     stack.push(v); $("detail").classList.add("in"); renderTop(); Q.push({ type: "open", view: v.view, id: v.id, rid: v.rid, span: TR.span });
   }
   window.go = go;
   window.back = () => {
     stack.pop(); if (!stack.length) { $("detail").classList.remove("in"); return; }
     const v = stack[stack.length - 1];
-    if (TIMEV[v.view] && (v.lspan !== TR.span)) { v.data = null; renderTop(); reloadTop(); } else renderTop();   // Zeitraum wurde unterwegs geändert
+    if (TIMEV[v.view] && (v.lspan !== TR.span)) { v.data = null; renderTop(); reloadTop(); } else { renderTop(); if (v.view === "interview") $("dBody").scrollTop = v._st || 0; }   // Zeitraum wurde unterwegs geändert
   };
   window.home = () => { stack.length = 0; $("detail").classList.remove("in"); };
   window.openSettings = () => { const t = stack[stack.length - 1]; if (t && t.view === "settings") return; go({ view: "settings", title: "Einstellungen" }); };
@@ -4075,8 +4167,8 @@ function UI() {
     // Alarme
     const al = d.alarms.filter((a) => !a.acked);
     $("oAlSub").textContent = k.alarms == null ? "" : nf(k.alarms) + " offen";
-    $("oAl").innerHTML = (k.alarms == null ? '<div class="empty">Alarme nicht verfügbar.</div>' : al.length ? al.map((a) => '<div class="item tap"' + G({ view: "alarms", title: "Alarme", ui: { open: a.id } }) + '><span class="dot ' + sevC[a.sev] + '"></span><div class="tx"><div class="tt">' + esc(a.title) + '</div><div class="dd">' + esc(a.reasons || a.group) + '</div></div><div class="tm">' + ago(a.t) + "</div></div>").join("") : '<div class="empty"><span class="dot g"></span> Keine offenen Alarme.</div>')
-      + (d.offline.length ? '<div class="sec">Offline-Geräte</div>' + d.offline.slice(0, 20).map((x) => '<div class="item' + (x.id ? ' tap"' + G({ view: "device", id: x.id, title: x.name }) : '"') + '><span class="dot c"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + esc([typeT[x.type], x.model].filter(Boolean).join(" · ")) + '</div></div><div class="tm">' + ago(x.seen) + "</div></div>").join("") : "");
+    $("oAl").innerHTML = (k.alarms == null ? '<div class="empty">Alarme nicht verfügbar.</div>' : al.length ? al.map((a) => '<div class="item tap"' + G({ view: "alarms", title: "Alarme", ui: { open: a.id } }) + '><span class="dot ' + sevC[a.sev] + '"></span><div class="tx"><div class="tt">' + esc(a.title) + '</div><div class="dd">' + esc(a.reasons || a.group) + '</div></div>' + kI(a.kn) + '<div class="tm">' + ago(a.t) + "</div></div>").join("") : '<div class="empty"><span class="dot g"></span> Keine offenen Alarme.</div>')
+      + (d.offline.length ? '<div class="sec">Offline-Geräte</div>' + d.offline.slice(0, 20).map((x) => '<div class="item' + (x.id ? ' tap"' + G({ view: "device", id: x.id, title: x.name }) : '"') + '><span class="dot c"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + esc([typeT[x.type], x.model].filter(Boolean).join(" · ")) + '</div></div>' + kI(x.kn) + '<div class="tm">' + ago(x.seen) + "</div></div>").join("") : "");
     // Insights: Karte nur, wenn es welche gibt. Sonst nutzt die Zeitleiste den Platz
     const ins = d.ins || [];
     $("oInsC").style.display = ins.length ? "" : "none"; drawApps(d.apps, ins.length);
@@ -4440,12 +4532,13 @@ function UI() {
       const tile = (c) => (n[c] || /[bxmn]/.test(c) ? '<div class="fact tap' + (u.f === c ? " asel" : "") + '" onclick="setUi(\'f\',\'' + (u.f === c ? "" : c) + '\')"><div class="l">' + swat(c) + " <span>" + AK[c][/[ks]/.test(c) ? 0 : 1] + '</span></div><div class="v num">' + nf(n[c]) + '</div><div class="fsub"><span>' + nf(act[c] || 0) + " aktiv</span></div></div>" : "");
       let h = '<div class="note anote"><span class="dot ' + (L.some((x) => x.t && x.prov !== true) ? "w" : "n") + '"></span><span>Die Angaben stammen aus der Konfiguration in Central. Garantiert sind sie nur bei Switches, die im neuen Central konfiguriert sind.</span></div>';
       if (d.err) h += '<div class="note anote"><span class="dot w"></span><span><span>Laden abgebrochen:</span> ' + esc(d.err) + "</span></div>";
+      h += kCard(d.kn);
       h += '<div class="facts">' + ["b", "x", "m", "w", "p", "n", "u", "k", "s"].map(tile).join("") + "</div>";
       if (u.sw) h += '<div class="chips"><button class="chip on" onclick="setUi(\'sw\',\'\')">' + esc((S[0] || {}).name || "") + ' ✕</button></div>';
       if (u.f) {   // Liste der Ports einer Art
         const l = [].concat(...S.map((x) => x.ports.filter((p) => aCls(p) === u.f && (!u.up || p.up)).map((p) => [x, p]))), MAX = u.all ? 9999 : 60;
         h += '<div class="card"><h2><span>' + AK[u.f][1] + '</span> <span class="sub">' + nf(l.length) + '</span></h2><div class="chips" style="margin-bottom:4px">' + chip("Nur aktive Ports", !!u.up, "setUi('up'," + (u.up ? 0 : 1) + ")") + chip("Alle Switches zeigen", false, "setUi('f','')") + "</div>"
-          + (l.slice(0, MAX).map(([x, p]) => '<div class="item tap"' + G({ view: "port", id: x.id + "|" + p.id, title: "Port " + p.id }) + ">" + swat(u.f) + '<div class="tx"><div class="tt">' + esc(x.name) + " · " + esc(p.id) + '</div><div class="dd">' + [u.f === "k" ? "<span>" + (p.ku ? "Uplink" : "Switch-Link") + "</span>" + (p.sfp ? " · SFP" : "") : "", p.sg || p.mg ? esc([...new Set([p.sg, p.mg])].filter(Boolean).join(", ")) : "", p.nb ? esc(p.nb) : "", p.desc ? esc(p.desc) : "", p.prof ? "<span>Profil</span> " + esc(p.prof) : "", p.off && p.hint ? "<span>weicht ab von</span> " + esc(p.hint.prof) : ""].filter(Boolean).join(" · ") + '</div></div><div class="tm">' + (p.up == null ? "" : p.dis ? "deaktiviert" : p.up ? "aktiv" : "inaktiv") + "</div></div>").join("") || '<div class="empty">Keine Ports dieser Art.</div>')
+          + (l.slice(0, MAX).map(([x, p]) => '<div class="item tap"' + G({ view: "port", id: x.id + "|" + p.id, title: "Port " + p.id }) + ">" + swat(u.f) + '<div class="tx"><div class="tt">' + esc(x.name) + " · " + esc(p.id) + '</div><div class="dd">' + [u.f === "k" ? "<span>" + (p.ku ? "Uplink" : "Switch-Link") + "</span>" + (p.sfp ? " · SFP" : "") : "", p.sg || p.mg ? esc([...new Set([p.sg, p.mg])].filter(Boolean).join(", ")) : "", p.nb ? esc(p.nb) : "", p.desc ? esc(p.desc) : "", p.prof ? "<span>Profil</span> " + esc(p.prof) : "", p.off && p.hint ? "<span>weicht ab von</span> " + esc(p.hint.prof) : ""].filter(Boolean).join(" · ") + '</div></div>' + kI(aKn(x, p)) + '<div class="tm">' + (p.up == null ? "" : p.dis ? "deaktiviert" : p.up ? "aktiv" : "inaktiv") + "</div></div>").join("") || '<div class="empty">Keine Ports dieser Art.</div>')
           + (l.length > MAX ? '<div class="item tap" onclick="setUi(\'all\',1)"><span class="link">Weitere zeigen</span></div>' : "") + "</div>";
         return h;
       }
@@ -4453,7 +4546,7 @@ function UI() {
       h += S.map((x) => {
         const s = u.sel && x.ports.find((p) => x.id + "|" + p.id === u.sel);
         const prov = !x.t ? "" : x.prov === true ? '<span class="badge ok">im neuen Central konfiguriert</span>' : x.prov === false ? '<span class="badge awn">nicht im neuen Central konfiguriert</span>' : '<span class="badge awn">Konfigurationsweg unbekannt</span>';
-        return '<div class="card acd"><div class="ach tap"' + (big ? G({ view: "device", id: x.id, title: x.name, ui: { tab: "ports" } }) : ' onclick="aOne(' + x.i + ')"') + '><b>' + esc(x.name) + "</b>" + stkB(x) + '<span class="muted">' + esc(x.model) + "</span>" + prov + '<span class="acs">' + aSum(x.ports) + "</span></div>"
+        return '<div class="card acd"><div class="ach tap"' + (big ? G({ view: "device", id: x.id, title: x.name, ui: { tab: "ports" } }) : ' onclick="aOne(' + x.i + ')"') + '><b>' + esc(x.name) + "</b>" + (x.kn ? kI([x.kn.n, x.kn.p]) : "") + stkB(x) + '<span class="muted">' + esc(x.model) + "</span>" + prov + '<span class="acs">' + aSum(x.ports) + "</span></div>"
           + (x.err ? '<div class="note"><span>Konfiguration nicht abrufbar:</span> ' + esc(x.err) + "</div>" : x.none && !x.wait ? '<div class="note">Central hat für diesen Switch keine Port-Konfiguration hinterlegt.</div>' : "")
           + (x.ports.length && big ? faceplate(x.ports, s ? s.id : "", [], s ? aDet(x, s) : "", aJack(x.i, x.ports, s)) : x.ports.length ? miniFace(x.ports, [], aCell(x.i, s ? s.id : "")) : x.wait ? '<div class="empty">Wird geladen …</div>' : '<div class="empty">Keine Ports bekannt.</div>') + (s && !(big && x.ports.some((p) => String(p.id).split("/")[0] !== String(x.ports[0].id).split("/")[0])) ? aDet(x, s) : "") + "</div>";
       }).join("");
@@ -4631,6 +4724,7 @@ function UI() {
       let h = '<div class="seg">' + [["plan", "Kanalplan"], ["hist", "Auslastung"], ["air", "AirMatch"]].map((t) => '<button class="' + (t[0] === tab ? "on" : "") + '" onclick="rfTab(\'' + t[0] + '\')">' + t[1] + "</button>").join("") + "</div>";
       if (!all.length) return h + '<div class="card"><div class="empty">Central meldet an dieser Site keine Funkmodule.</div></div>';
       const bands = bandChips(all.filter((x) => !x.off).map((x) => x.band), bf);
+      if (tab !== "air") h += kCard(d.kn);
       if (tab === "plan") {
         const wu = act.filter((x) => x.util.all != null), worst = wu.reduce((a, x) => (!a || x.util.all > a.util.all ? x : a), null), avg = wu.length ? Math.round(wu.reduce((s, x) => s + x.util.all, 0) / wu.length) : null, ns = act.filter((x) => x.noise != null), sh = act.filter((x) => act.some((a) => ovlap(a, x))).length;
         h += '<div class="facts">' + fact("Ø Auslastung", avg != null ? '<span class="dot ' + (avg >= 70 ? "c" : avg >= 50 ? "w" : "g") + '"></span> ' + avg + " %" : "–") + fact("Höchste Auslastung", worst ? Math.round(worst.util.all) + " % · " + esc(worst.ap) : "–", worst ? { view: "device", id: worst.apId, title: worst.ap, ui: { tab: "rf", band: worst.band } } : null)
@@ -4705,9 +4799,9 @@ function UI() {
           + (x.poe.max ? bar(pc, pcol(pc)) : '<div></div>') + '<div class="p num">' + W(x.poe.draw) + (x.poe.max ? '<small style="display:block;color:var(--t2);font-weight:500">von ' + W(x.poe.max) + "</small>" : "") + "</div></div>";
       }).join("") : '<div class="empty">' + (d.ports.some((p) => p.poeOn) ? "PoE ist an " + d.ports.filter((p) => p.poeOn).length + (d.ports.filter((p) => p.poeOn).length === 1 ? " Port" : " Ports") + " aktiv. Central liefert dafür keine Wattwerte." + (est ? " Die Access Points melden selbst " + W(est) + "." : "") : "Kein Switch meldet PoE.") + "</div>") + "</div>";
       const top = bad.slice().sort((a, b) => score(b) - score(a)).slice(0, 6);
-      h += '<div class="card"><h2>Auffällige Ports <span class="sub">antippen = Verlauf</span></h2>' + (d.portErr ? '<div class="empty">Ports nicht verfügbar.</div>' : top.length ? top.map((p) => '<div class="item tap"' + pg(p) + '><span class="dot ' + (p.flaps > 2 ? "c" : "w") + '"></span><div class="tx"><div class="tt">' + esc(p.sw) + " · " + esc(p.id) + '</div><div class="dd">' + esc(badTxt(p) + (p.nb ? " · " + p.nb : "")) + '</div></div><span class="chev"></span></div>').join("")
+      h += '<div class="card"><h2>Auffällige Ports <span class="sub">antippen = Verlauf</span></h2>' + (d.portErr ? '<div class="empty">Ports nicht verfügbar.</div>' : top.length ? top.map((p) => '<div class="item tap"' + pg(p) + '><span class="dot ' + (p.flaps > 2 ? "c" : "w") + '"></span><div class="tx"><div class="tt">' + esc(p.sw) + " · " + esc(p.id) + '</div><div class="dd">' + esc(badTxt(p) + (p.nb ? " · " + p.nb : "")) + '</div></div>' + kI(p.kn) + '<span class="chev"></span></div>').join("")
         + (bad.length > top.length ? '<div class="item tap" onclick="setTab(\'err\')"><div class="tx"><div class="tt link">Alle ' + bad.length + " auffälligen Ports ›</div></div></div>" : "") : '<div class="empty">Keine Hinweise und keine Link-Abbrüche.</div>') + "</div></div>";
-      h += '<div class="card"><h2>Switches <span class="sub">antippen = Details</span></h2>' + L.map((x) => '<div class="item tap' + (x.on ? "" : " dim") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><span class="dot ' + (x.on ? (x.errPorts || x.flaps ? "w" : "g") : "c") + '"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + stkB(x) + esc([x.model, x.ip, x.ver, x.on ? x.portsUp + " / " + x.ports + " Ports aktiv" : "offline · zuletzt " + ago(x.seen), x.errPorts ? x.errPorts + " mit Hinweis" : "", x.hd ? x.hd + "× Halbduplex" : ""].filter(Boolean).join(" · ")) + '</div></div><span class="chev"></span></div>').join("") + "</div>";
+      h += '<div class="card"><h2>Switches <span class="sub">antippen = Details</span></h2>' + L.map((x) => '<div class="item tap' + (x.on ? "" : " dim") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><span class="dot ' + (x.on ? (x.errPorts || x.flaps ? "w" : "g") : "c") + '"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + stkB(x) + esc([x.model, x.ip, x.ver, x.on ? x.portsUp + " / " + x.ports + " Ports aktiv" : "offline · zuletzt " + ago(x.seen), x.errPorts ? x.errPorts + " mit Hinweis" : "", x.hd ? x.hd + "× Halbduplex" : ""].filter(Boolean).join(" · ")) + '</div></div>' + kI(x.kn) + '<span class="chev"></span></div>').join("") + "</div>";
       // PoE
       const pp = d.ports.filter((p) => p.poeOn && (!u.sw || p.swId === u.sw)).sort((a, b) => (b.poe || b.poeAp || 0) - (a.poe || a.poeAp || 0)), pm = Math.max(1, ...pp.map((p) => p.poe || p.poeAp || 0));
       h += "<!--T:poe-->" + swChips() + '<div class="card"><h2>PoE-Verbraucher <span class="sub">' + pp.length + (pp.length === 1 ? " Port · " : " Ports · ") + (estS && !pp.some((p) => p.poe) ? "≈ " + W(estS) + " laut AP" : W(pp.reduce((s, p) => s + (p.poe || 0), 0) || on.filter((x) => !u.sw || x.id === u.sw).reduce((s, x) => s + ((x.poe && x.poe.draw) || 0), 0))) + "</span></h2>"
@@ -4716,9 +4810,9 @@ function UI() {
       const bl = bad.filter((p) => !u.sw || p.swId === u.sw).sort((a, b) => score(b) - score(a));
       h += "<!--T:err-->" + swChips() + '<div class="card"><h2>Auffällige Ports <span class="sub">Link-Abbrüche 24 h · Hinweise des Switches</span></h2>'
         + (d.portErr ? '<div class="empty">Ports nicht verfügbar.</div>' : !bl.length ? '<div class="empty">Keine Hinweise und keine Link-Abbrüche.</div>' : phone()
-          ? bl.map((p) => '<div class="item tap"' + pg(p) + '><span class="dot ' + (p.flaps > 2 ? "c" : "w") + '"></span><div class="tx"><div class="tt">' + esc(p.sw) + " · " + esc(p.id) + '</div><div class="dd">' + esc(badTxt(p) + (p.nb ? " · " + p.nb : "")) + '</div></div><span class="chev"></span></div>').join("")
+          ? bl.map((p) => '<div class="item tap"' + pg(p) + '><span class="dot ' + (p.flaps > 2 ? "c" : "w") + '"></span><div class="tx"><div class="tt">' + esc(p.sw) + " · " + esc(p.id) + '</div><div class="dd">' + esc(badTxt(p) + (p.nb ? " · " + p.nb : "")) + '</div></div>' + kI(p.kn) + '<span class="chev"></span></div>').join("")
           : "<div class='tw'><table><thead><tr><th>Switch</th><th>Port</th><th>Status</th><th>Nachbar</th><th class='r'>Link-Abbrüche</th><th>Hinweis</th></tr></thead><tbody>"
-            + bl.map((p) => '<tr class="tap"' + pg(p) + '><td class="nm">' + esc(p.sw) + '</td><td class="num"><b>' + esc(p.id) + "</b>" + (p.uplink ? ' <span class="badge">Uplink</span>' : "") + '</td><td><span class="dot ' + (p.up ? "g" : "n") + '"></span> ' + (p.disabled ? "deaktiviert" : p.up ? (p.speed ? spdTx(p.speed) : "aktiv") : "inaktiv") + '</td><td class="nm" style="max-width:220px">' + esc(p.nb || p.desc || "–") + '</td><td class="r num"' + (p.flaps ? ' style="color:var(--badT)"' : "") + ">" + nf(p.flaps) + '</td><td class="nm" style="max-width:260px">' + esc([p.err, p.duplex === false ? "Halbduplex" : ""].filter(Boolean).join(" · ") || "–") + "</td></tr>").join("") + "</tbody></table></div>")
+            + bl.map((p) => '<tr class="tap"' + pg(p) + '><td class="nm">' + esc(p.sw) + '</td><td class="num"><b>' + esc(p.id) + "</b>" + kI(p.kn) + (p.uplink ? ' <span class="badge">Uplink</span>' : "") + '</td><td><span class="dot ' + (p.up ? "g" : "n") + '"></span> ' + (p.disabled ? "deaktiviert" : p.up ? (p.speed ? spdTx(p.speed) : "aktiv") : "inaktiv") + '</td><td class="nm" style="max-width:220px">' + esc(p.nb || p.desc || "–") + '</td><td class="r num"' + (p.flaps ? ' style="color:var(--badT)"' : "") + ">" + nf(p.flaps) + '</td><td class="nm" style="max-width:260px">' + esc([p.err, p.duplex === false ? "Halbduplex" : ""].filter(Boolean).join(" · ") || "–") + "</td></tr>").join("") + "</tbody></table></div>")
         + '<div class="muted" style="font-size:12.5px;margin-top:8px">Link-Abbrüche stammen aus den Switch-Events der letzten 24 h. Port antippen zeigt den Verlauf.' + (d.truncated ? " Es wurden nur die Ports der ersten " + d.truncated + " Switches geladen." : "") + "</div></div>";
       return tabbed(h, v, [["ov", "Übersicht"], ["poe", "PoE (" + d.ports.filter((p) => p.poeOn).length + ")"], ["err", "Auffällig (" + bad.length + ")"]]);
     },
@@ -4737,8 +4831,8 @@ function UI() {
       v.sub = l.length === all.length ? all.filter((x) => x.on).length + " von " + all.length + " online" : l.length + " von " + all.length + " " + (t === "ap" ? "Access Points" : t === "switch" ? "Switches" : t === "bridge" ? "5G Bridges" : "Gateways"); $("dSub").textContent = v.sub;
       return '<div class="chips">' + [["ap", "Access Points"], ["switch", "Switches"], ["gateway", "Gateways"]].concat(d.list.some((y) => y.type === "bridge") ? [["bridge", "5G Bridges"]] : []).map((x) => chip(x[1] + " (" + d.list.filter((y) => y.type === x[0]).length + ")", t === x[0], "setUi('type','" + x[0] + "')")).join("") + (t === "switch" && all.length ? '<button class="chip"' + G({ view: "switches", title: "PoE & auffällige Ports" }) + ">PoE & auffällige Ports ›</button>" + '<button class="chip"' + G({ view: "auth", title: "Port-Authentifizierung" }) + ">Port-Authentifizierung ›</button>" : "") + '<button class="chip"' + G({ view: "topology", title: "Topologie" }) + ">Topologie ›</button>" + '<button class="chip"' + G({ view: "firmware", title: "Firmware" }) + ">Firmware ›</button></div>" + fH
         + (phone() ? "" : '<div class="card" style="padding-top:8px">' + (l.length ? "<div class='tw'><table><thead><tr><th>Name</th><th>Modell</th><th>IP</th><th>Firmware</th>" + (t === "ap" ? "<th class='r'>Clients</th><th class='r'>max. Auslastung</th>" : "") + "<th class='r'>Laufzeit / zuletzt</th></tr></thead><tbody>"
-        + l.map((x) => '<tr class="tap' + (x.on !== false ? "" : " muted") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><td class="nm"><span class="dot ' + (x.on == null ? "n" : x.on ? "g" : "c") + '"></span> ' + esc(x.name) + "</td><td>" + esc(x.model) + stkB(x) + '</td><td class="num">' + esc(x.ip || "–") + "</td><td>" + esc(x.ver || "–") + "</td>" + (t === "ap" ? '<td class="r num">' + (x.on ? nf(x.clients) : "–") + "</td>" + '<td class="r num">' + (x.on && x.umax >= 0 ? '<span style="color:' + (x.umax >= 50 ? "var(--warn)" : "var(--t2)") + '">' + x.umax + " %</span>" : "–") + "</td>" : "") + '<td class="r">' + (x.on ? dur(x.up) : x.seen ? ago(x.seen) : esc(x.status) || (x.on == null ? "Status unbekannt" : "")) + "</td></tr>").join("") + "</tbody></table></div>" : '<div class="empty">Keine Geräte dieses Typs an der Site.</div>') + "</div>")
-        + (phone() ? '<div class="card">' + (l.length ? l.map((x) => '<div class="item tap' + (x.on !== false ? "" : " dim") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><span class="dot ' + (x.on == null ? "n" : x.on ? "g" : "c") + '"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + stkB(x) + esc([x.model, x.ip, x.ver, x.type === "ap" && x.on && x.umax >= 0 ? "Auslastung " + x.umax + " %" : ""].filter(Boolean).join(" · ")) + '</div></div><div class="tm num">' + (t === "ap" && x.on ? nf(x.clients) + " Clients<br>" : "") + (x.on ? dur(x.up) : x.seen ? ago(x.seen) : esc(x.status) || (x.on == null ? "Status unbekannt" : "")) + "</div></div>").join("") : '<div class="empty">Keine Geräte dieses Typs an der Site.</div>') + "</div>" : "")
+        + l.map((x) => '<tr class="tap' + (x.on !== false ? "" : " muted") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><td class="nm"><span class="dot ' + (x.on == null ? "n" : x.on ? "g" : "c") + '"></span> ' + esc(x.name) + kI(x.kn) + "</td><td>" + esc(x.model) + stkB(x) + '</td><td class="num">' + esc(x.ip || "–") + "</td><td>" + esc(x.ver || "–") + "</td>" + (t === "ap" ? '<td class="r num">' + (x.on ? nf(x.clients) : "–") + "</td>" + '<td class="r num">' + (x.on && x.umax >= 0 ? '<span style="color:' + (x.umax >= 50 ? "var(--warn)" : "var(--t2)") + '">' + x.umax + " %</span>" : "–") + "</td>" : "") + '<td class="r">' + (x.on ? dur(x.up) : x.seen ? ago(x.seen) : esc(x.status) || (x.on == null ? "Status unbekannt" : "")) + "</td></tr>").join("") + "</tbody></table></div>" : '<div class="empty">Keine Geräte dieses Typs an der Site.</div>') + "</div>")
+        + (phone() ? '<div class="card">' + (l.length ? l.map((x) => '<div class="item tap' + (x.on !== false ? "" : " dim") + '"' + G({ view: "device", id: x.id, title: x.name }) + '><span class="dot ' + (x.on == null ? "n" : x.on ? "g" : "c") + '"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + stkB(x) + esc([x.model, x.ip, x.ver, x.type === "ap" && x.on && x.umax >= 0 ? "Auslastung " + x.umax + " %" : ""].filter(Boolean).join(" · ")) + '</div></div>' + kI(x.kn) + '<div class="tm num">' + (t === "ap" && x.on ? nf(x.clients) + " Clients<br>" : "") + (x.on ? dur(x.up) : x.seen ? ago(x.seen) : esc(x.status) || (x.on == null ? "Status unbekannt" : "")) + "</div></div>").join("") : '<div class="empty">Keine Geräte dieses Typs an der Site.</div>') + "</div>" : "")
         + otherCard(d.other);
     },
     topology(d0, v) {
@@ -4848,7 +4942,7 @@ function UI() {
       const r = range(), c = d.cur; v.sub = d.dev.name; $("dSub").textContent = v.sub;
       const ev = (d.events || []).filter((e) => e.t >= r.T0), tl = portTl(ev, r.T1, linkCtx(d.dev, c, d.evFrom, r)), inZ = ev.filter((e) => e.t >= r.t0 && e.t <= r.t1), downMs = tl.segs.filter((x) => x.down).reduce((s, x) => s + Math.max(0, Math.min(r.t1, x.t1) - Math.max(r.t0, x.t0)), 0);
       let h = '<div class="facts">' + fact("Status", c ? '<span class="dot ' + (c.disabled ? "n" : c.up ? "g" : "c") + '"></span> ' + (c.disabled ? "deaktiviert" : c.up ? "aktiv" + (c.speed ? " · " + spdTx(c.speed) : "") : "inaktiv") + (c.duplex === false ? " · Halbduplex" : "") : "–")
-        + fact("Switch", esc(d.dev.name), { view: "device", id: d.dev.id, title: d.dev.name, ui: { tab: "ports", port: d.port } }) + (c ? portFacts(c) : "") + "</div>";
+        + fact("Switch", esc(d.dev.name), { view: "device", id: d.dev.id, title: d.dev.name, ui: { tab: "ports", port: d.port } }) + (c ? portFacts(c) : "") + "</div>" + kCard(d.kn);
       if (c && c.err) h += '<div class="card"><h2><span class="dot w"></span> Hinweis des Switches</h2><div class="ltx">' + esc(c.err) + "</div>" + (c.errRaw ? '<div class="fsub" style="margin-top:6px;word-break:break-all"><span>Meldung in Central:</span> <code>' + esc(c.errRaw) + "</code></div>" : "") + "</div>";
       if (d.clients.length) h += '<div class="card"><h2>Clients an diesem Port <span class="sub">' + d.clients.length + "</span></h2>" + d.clients.map((x) => '<div class="item tap"' + G({ view: "client", id: x.mac, title: x.name }) + '><span class="dot g"></span><div class="tx"><div class="tt">' + esc(x.name) + '</div><div class="dd">' + esc([x.mfr, x.ip, x.vlan ? "VLAN " + x.vlan : ""].filter(Boolean).join(" · ")) + '</div></div><span class="chev"></span></div>').join("") + "</div>";
       h += trafCard(d.traf, r, { speed: c && c.up ? c.speed : 0 });
@@ -4870,18 +4964,18 @@ function UI() {
         + (d.watt != null ? fact("Leistungsaufnahme", d.watt.toLocaleString(LOC) + " W") : "") + (d.pwr && d.pwr.std ? fact("PoE-Standard", esc(d.pwr.std)) : d.pwr && d.pwr.raw ? fact("Stromversorgung", d.pwr.dc ? "Netzteil" : esc(d.pwr.raw)) : "") + (d.reboot ? fact("Letzter Neustart", esc(d.reboot)) : "") + (d.group ? fact("Gruppe", esc(d.group)) : "") + (d.role ? fact("Rolle", esc(d.role)) : "") + (d.extIp ? fact("Öffentliche IP", esc(d.extIp)) : "")
         + (d.upl && d.upl.kind && d.upl.kind !== "eth" ? fact("Uplink-Art", { wlan: "WLAN", cell: "Mobilfunk", mesh: "Mesh" }[d.upl.kind] + (d.upl.ssid ? '<div class="fsub">' + esc(d.upl.ssid) + "</div>" : "")) : "") + fact("Topologie", "Weg ins Internet", { view: "topology", title: "Topologie", ui: { sel: n.id } }) + fact("Zeitleiste", "Alle Ereignisse", { view: "timeline", title: "Ereignis-Zeitleiste", ui: { ap: n.id } })
         + (up ? fact("Uplink (LLDP)", esc(up.sw + " · " + up.port), { view: "port", id: up.swId + "|" + up.port, title: "Port " + up.port }) + fact("Uplink-Port", (up.speed ? spdTx(up.speed) : "–") + (up.duplex === false ? " · Halbduplex" : "") + (up.poe != null ? " · PoE " + up.poe.toLocaleString(LOC) + " W" : "")) : "")
-        + "</div>";
+        + "</div>" + kCard(d.kn);
       if (n.type === "bridge") h += '<div class="card"><h2>Weitere Angaben aus Central</h2>' + (d.info && d.info.length ? '<div class="facts">' + d.info.map(([k, x]) => fact(BRK[k] || esc(k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase())), typeof x === "object" ? new Date(x.t).toLocaleString(LOC, { dateStyle: "short", timeStyle: "short" }) : /^(yes|true)$/i.test(x) ? "ja" : /^(no|false)$/i.test(x) ? "nein" : esc(x.replace(/_/g, " ")))).join("") + "</div>" : '<div class="empty">Central nennt keine weiteren Angaben.</div>') + '<div class="note">Mobilfunkwerte wie Signal und Betreiber sind in der Schnittstelle von Central bisher nicht beschrieben.</div></div>';
       if (n.type === "ap") h += apBody(d, u); else if (d.ports) h += "<!--T:ports-->" + switchBody(d, u) + "<!--T:hist-->" + swHist(d);
       h += "<!--T:" + (/^(gateway|bridge)$/.test(n.type) ? "ov" : "ev") + '--><div class="card"><h2>Geräte-Events <span class="sub">' + spanTxt() + " · Antippen für Details</span></h2>" + rangeBar(lastHourPresets()) + (d.events == null ? '<div class="empty">Events nicht verfügbar.</div>' : eventList(d.events, "dev", u, "de")) + "</div>";
       return /^(gateway|bridge)$/.test(n.type) ? h.replace(/<!--T:\w+-->/g, "") : tabbed(h, v, n.type === "ap" ? [["ov", "Übersicht"], ["rf", "Funk"], ["cli", "SSIDs & Clients"], ["ev", "Events"]] : [["ov", "Übersicht"], ["ports", "Ports"], ["hist", "Verlauf"], ["ev", "Events"]]);
     },
     alarms(d, v) {
-      const u = v.ui, f = u.f || "open", l = d.list.filter((a) => f === "all" || (f === "open" ? !a.acked : a.sev === f));
+      const u = v.ui, f = u.f || "open", AF = (a, k) => k === "all" || (k === "open" ? !a.acked : k === "hand" ? a.hand : a.sev === k), l = d.list.filter((a) => AF(a, f));
       v.sub = l.length + (l.length === 1 ? " Alarm" : " Alarme") + " · 7 Tage"; $("dSub").textContent = v.sub;
       if (u.open && !u._did) { u._did = 1; v.after = () => { const el = document.getElementById("al_" + u.open); if (el) { el.classList.add("open"); el.previousElementSibling.scrollIntoView({ block: "center" }); } }; } else v.after = null;
-      return '<div class="chips">' + [["open", "Offen"], ["critical", "Kritisch"], ["warn", "Warnung"], ["info", "Info"], ["all", "Alle"]].map((x) => chip(x[1] + " (" + d.list.filter((a) => x[0] === "all" || (x[0] === "open" ? !a.acked : a.sev === x[0])).length + ")", f === x[0], "setUi('f','" + x[0] + "')")).join("") + "</div>"
-        + '<div class="card">' + (l.length ? l.map((a) => '<div class="item tap' + (a.acked ? " dim" : "") + '" data-exp="al_' + esc(a.id) + '"><span class="dot ' + sevC[a.sev] + '"></span><div class="tx"><div class="tt">' + esc(a.title) + (a.def ? ' <span class="badge">zurückgestellt</span>' : a.acked ? ' <span class="badge">erledigt</span>' : "") + '</div><div class="dd">' + esc(a.reasons || a.group) + '</div></div><div class="tm">' + dt(a.t) + "<br>" + ago(a.t) + '</div></div><div class="exp" id="al_' + esc(a.id) + '">' + alDet(a) + "</div>").join("") : '<div class="empty">Keine Alarme für diesen Filter.</div>') + "</div>"
+      return '<div class="chips">' + [["open", "Offen"], ["critical", "Kritisch"], ["warn", "Warnung"], ["info", "Info"], ["hand", "In Central bearbeitet"], ["all", "Alle"]].filter((x) => x[0] !== "hand" || d.list.some((a) => a.hand)).map((x) => chip(x[1] + " (" + d.list.filter((a) => AF(a, x[0])).length + ")", f === x[0], "setUi('f','" + x[0] + "')")).join("") + "</div>"
+        + '<div class="card">' + (l.length ? l.map((a) => '<div class="item tap' + (a.acked ? " dim" : "") + '" data-exp="al_' + esc(a.id) + '"><span class="dot ' + sevC[a.sev] + '"></span><div class="tx"><div class="tt">' + esc(a.title) + (a.def ? ' <span class="badge">zurückgestellt</span>' : a.acked ? ' <span class="badge">erledigt</span>' : "") + '</div><div class="dd">' + esc(a.reasons || a.group) + '</div></div>' + kI(a.kn) + '<div class="tm">' + dt(a.t) + "<br>" + ago(a.t) + '</div></div><div class="exp" id="al_' + esc(a.id) + '">' + alDet(a) + "</div>").join("") : '<div class="empty">Keine Alarme für diesen Filter.</div>') + "</div>"
         + '<div class="note">Offene Alarme bleiben hier stehen, auch wenn sie älter als 7 Tage sind. Bestätigen geht nur in Central, das Dashboard liest nur.</div>';
     },
     interview(d, v) { return ivView(d, v); },
@@ -4930,8 +5024,8 @@ function UI() {
       const one = (x) => (x.type === "ap" ? "Access Point" : x.type === "switch" ? "Switch" : x.type === "bridge" ? "5G Bridge" : "Gateway"), MAX = 100;
       h += '<div class="card fwl">' + (gs.length ? gs.map((a, i) => {
         const x = a[0], k = [x.type, x.model, x.ver, x.rec, x.kind].join("|"), solo = a.length === 1, op = !solo && u.open === k, K = FK[x.kind];
-        return '<div class="item' + (solo && !x.here ? '"' : solo ? ' tap"' + G({ view: "device", id: x.id, title: x.name }) : ' tap" onclick="fwOpen(' + esc(JSON.stringify(k)) + ')"') + '><span class="dot ' + K[1] + '"></span><div class="tx"><div class="tt">' + (solo ? esc(x.name) : (x.model ? esc(x.model) + " · " : "") + "<span>" + vCnt(a.length, one(x), FT[x.type]) + "</span>") + '</div><div class="dd">' + (solo ? [esc(x.model), u.all && x.site ? esc(x.site) : ""].filter(Boolean).map((z) => z + " · ").join("") : "") + '<span class="num">' + esc(x.ver || "–") + "</span>" + (x.rec && x.rec !== x.ver && x.kind !== "ok" ? ' <b>→</b> <span class="num fwr">' + esc(x.rec) + "</span>" : x.newer ? " · <span>empfohlen:</span> " + esc(x.rec) : "") + (solo && x.old ? " · <span>letzter Versuch fehlgeschlagen</span>" : solo && x.kind === "fail" && x.st ? " · " + esc(x.st.replace(/_/g, " ")) : "") + '</div></div><div class="tm">' + K[0] + '</div><span class="fwa">' + (solo ? (x.here ? "›" : "") : op ? "▾" : "▸") + "</span></div>"
-          + (op ? '<div class="fwd">' + a.slice().sort((p, q) => p.name.localeCompare(q.name, undefined, { numeric: true })).slice(0, MAX).map((y) => '<div class="item' + (y.here ? " tap" : "") + '"' + (y.here ? G({ view: "device", id: y.id, title: y.name }) : "") + '><div class="tx"><div class="tt">' + esc(y.name) + (y.n > 1 ? ' <span class="sbd">Stack · ' + y.n + "</span>" : "") + '</div><div class="dd">' + [u.all && y.site ? esc(y.site) : "", y.at ? "<span>zuletzt aktualisiert am</span> " + new Date(y.at).toLocaleDateString(LOC) : "", y.st && /^(run|fail)$/.test(y.kind) ? esc(y.st.replace(/_/g, " ")) : y.old ? "<span>letzter Versuch fehlgeschlagen</span>" : ""].filter(Boolean).join(" · ") + "</div></div>" + (y.here ? '<span class="fwa">›</span>' : "") + "</div>").join("") + (a.length > MAX ? '<div class="note">+ ' + (a.length - MAX) + " weitere</div>" : "") + "</div>" : "");
+        return '<div class="item' + (solo && !x.here ? '"' : solo ? ' tap"' + G({ view: "device", id: x.id, title: x.name }) : ' tap" onclick="fwOpen(' + esc(JSON.stringify(k)) + ')"') + '><span class="dot ' + K[1] + '"></span><div class="tx"><div class="tt">' + (solo ? esc(x.name) : (x.model ? esc(x.model) + " · " : "") + "<span>" + vCnt(a.length, one(x), FT[x.type]) + "</span>") + '</div><div class="dd">' + (solo ? [esc(x.model), u.all && x.site ? esc(x.site) : ""].filter(Boolean).map((z) => z + " · ").join("") : "") + '<span class="num">' + esc(x.ver || "–") + "</span>" + (x.rec && x.rec !== x.ver && x.kind !== "ok" ? ' <b>→</b> <span class="num fwr">' + esc(x.rec) + "</span>" : x.newer ? " · <span>empfohlen:</span> " + esc(x.rec) : "") + (solo && x.old ? " · <span>letzter Versuch fehlgeschlagen</span>" : solo && x.kind === "fail" && x.st ? " · " + esc(x.st.replace(/_/g, " ")) : "") + '</div></div><div class="tm">' + K[0] + '</div>' + kI((a.find((y) => y.kn) || {}).kn) + '<span class="fwa">' + (solo ? (x.here ? "›" : "") : op ? "▾" : "▸") + "</span></div>"
+          + (op ? '<div class="fwd">' + a.slice().sort((p, q) => p.name.localeCompare(q.name, undefined, { numeric: true })).slice(0, MAX).map((y) => '<div class="item' + (y.here ? " tap" : "") + '"' + (y.here ? G({ view: "device", id: y.id, title: y.name }) : "") + '><div class="tx"><div class="tt">' + esc(y.name) + (y.n > 1 ? ' <span class="sbd">Stack · ' + y.n + "</span>" : "") + '</div><div class="dd">' + [u.all && y.site ? esc(y.site) : "", y.at ? "<span>zuletzt aktualisiert am</span> " + new Date(y.at).toLocaleDateString(LOC) : "", y.st && /^(run|fail)$/.test(y.kind) ? esc(y.st.replace(/_/g, " ")) : y.old ? "<span>letzter Versuch fehlgeschlagen</span>" : ""].filter(Boolean).join(" · ") + "</div></div>" + kI(y.kn) + (y.here ? '<span class="fwa">›</span>' : "") + "</div>").join("") + (a.length > MAX ? '<div class="note">+ ' + (a.length - MAX) + " weitere</div>" : "") + "</div>" : "");
       }).join("") : '<div class="empty">Keine Geräte für diesen Filter.</div>') + "</div>";
       if (T.some((x) => x.type === "switch" && fwCx(x.model, x.ver))) h += '<div class="card fwn"><div class="item tap" onclick="fwNav()"><div class="tx"><div class="tt">AOS-CX Feature Navigator</div><div class="dd">Welche Funktionen ein CX-Modell mit welcher Version unterstützt. Modell und Version dort auswählen.</div></div><span class="fwa">↗</span></div></div>';
       return h + '<div class="note">' + (d.part ? "Angezeigt sind die installierten Versionen dieser Site." : "Empfehlung und Grund kommen von Central. „Aktuell“ heißt, dass Central keine neuere Version empfiehlt. Stacks zählen als ein Gerät." + (site.some((x) => x.kind === "fail" || x.old) ? " Ein fehlgeschlagenes Update zählt nur, solange die empfohlene Version noch aussteht." : "")) + "</div>";
@@ -5037,34 +5131,49 @@ function UI() {
   window.setAlc = (id, r) => { ALC[id] = r; alcDraw(id); };
   // Bekannte Themen: Fragen vor dem Security-Bericht und Verwaltung in den Einstellungen. Eingaben stehen in v.ui.e, bis der Knopf unten sie abschickt
   const ivTop = () => stack[stack.length - 1], ivE = (v, x) => (v.ui.e || (v.ui.e = {}))[x.i] || { on: x.st === "ok" || !v.data.ask, c: x.c || "", r: !x.r || (x.st === "due" && v.data.ask) ? v.data.def : x.r };
-  const ivPut = (i, o) => { const v = ivTop(), x = v.data.list[i]; v.ui.e = v.ui.e || {}; v.ui.e[i] = Object.assign({}, ivE(v, x), { ch: 1 }, o); return v; };
-  window.ivOn = (i, on) => { const v = ivTop(), x = v.data.list[i]; if (ivE(v, x).on === !!on) return on ? ivOpen(i) : undefined; ivPut(i, { on: !!on }); if (!on && v.data.ask && x.st !== "ok") v.ui.e[i].ch = 0; if (on) ivTop().ui.op = i; renderTop(); };
+  // i = ein Thema oder "g…" = alle Switches einer Gruppe
+  const ivIds = (i) => (typeof i === "string" ? ivTop().ui.gi[i] : [i]), ivPut = (i, o) => { const v = ivTop(); v.ui.e = v.ui.e || {}; ivIds(i).forEach((n) => { v.ui.e[n] = Object.assign({}, ivE(v, v.data.list[n]), { ch: 1 }, o); }); return v; };
+  window.ivOn = (i, on) => { const v = ivTop(), ids = ivIds(i), dif = ids.filter((n) => ivE(v, v.data.list[n]).on !== !!on); if (!dif.length) return on ? ivOpen(i) : undefined; dif.forEach((n) => { ivPut(n, { on: !!on }); if (!on && v.data.ask && v.data.list[n].st !== "ok") v.ui.e[n].ch = 0; }); if (on) v.ui.op = i; renderTop(); };
   window.ivOpen = (i) => { const v = ivTop(); v.ui.op = v.ui.op === i ? null : i; renderTop(); };
-  window.ivC = (i, t) => { ivPut(i, { c: t, cd: 1 }); ivTop().ui.last = i; };
+  window.ivMore = (i, on) => { const u = ivTop().ui; u.gx = Object.assign({}, u.gx, { [i]: !!on }); renderTop(); };
+  window.ivC = (i, t) => { ivPut(i, { c: t, cd: 1 }); ivTop().ui.last = ivIds(i)[0]; };
   window.ivR = (i, r, draw) => { ivPut(i, { r }); if (draw) renderTop(); };
   window.ivSame = (i) => { const v = ivTop(), l = v.ui.e[v.ui.last]; ivPut(i, { c: l.c, cd: 1, r: l.r }); renderTop(); };
   window.ivGo = () => { const v = ivTop(), e = v.ui.e || {}; if (v.ui.busy) return; v.ui.busy = 1; renderTop(); send("known", { ask: v.data.ask, l: Object.keys(e).filter((i) => e[i].ch).map((i) => ({ i: +i, on: e[i].on, c: e[i].cd ? e[i].c : null, r: e[i].r })) }); };
   window.ivDone = () => { const v = ivTop(); if (v && (v.view === "interview" || v.view === "known")) { v.ui.busy = 0; if (v.view === "interview") back(); else { v.ui.e = {}; v.ui.op = null; reloadTop(); } } };
   window.ivFail = () => { const v = ivTop(); if (v && v.ui.busy) { v.ui.busy = 0; renderTop(); } };
   const ivDay = (r) => { const p = String(r).split("-"); return p.length === 3 ? new Date(+p[0], p[1] - 1, +p[2], 12).toLocaleDateString(LOC, { day: "2-digit", month: "2-digit", year: "numeric" }) : "–"; };
-  const ivRow = (v, x) => {
-    const d = v.data, e = ivE(v, x), i = x.i, op = e.on && v.ui.op === i, last = v.ui.last != null && v.ui.last !== i && (v.ui.e || {})[v.ui.last];
+  // Einzelheiten zu einem Thema: drei Zeilen, der Rest auf Wunsch. Antippen öffnet Port, Gerät oder Alarm, die Antworten bleiben stehen
+  const ivDet = (v, x) => { const l = x.l || [], al = (v.ui.dx || {})[x.i]; return l.length ? '<div class="ivd">' + l.slice(0, al ? l.length : 3).map((p) => '<div class="ivp' + (p.v ? " tap\"" + G(p.v === "alarms" ? { view: "alarms", title: "Alarme", ui: { open: p.id } } : { view: p.v, id: p.id, title: p.t }) : '"') + '><div class="tx"><b>' + esc(p.t) + "</b>" + (p.err ? ' <span class="ive">' + esc(p.err) + "</span>" : "") + '<div class="fsub">' + [p.nb ? "<span>" + esc(p.nb) + "</span>" : "", p.desc ? "<span>" + esc(p.desc) + "</span>" : ""].concat((p.x || []).map((y) => "<span>" + esc(y) + "</span>")).filter(Boolean).join(" · ") + "</div></div>" + (p.v ? '<span class="chev"></span>' : "") + "</div>").join("") + (l.length > 3 ? chip(al ? "Weniger zeigen" : "Alle " + l.length + " zeigen", false, "ivAll(" + x.i + ")") : "") + "</div>" : ""; };
+  window.ivAll = (i) => { const u = ivTop().ui; u.dx = Object.assign({}, u.dx, { [i]: !(u.dx || {})[i] }); renderTop(); };
+  const ivRow = (v, x, sub) => {
+    const d = v.data, e = ivE(v, x), i = x.i, op = e.on && v.ui.op === i;
     const was = x.st === "due" ? "<span>Review fällig seit</span> " + ivDay(x.r) : x.st === "more" ? "<span>" + esc(x.why) + "</span>" : "";
-    return '<div class="ivr"><div class="ivh"><span class="dot ' + x.tone + '"></span><div class="tx"><div class="tt">' + esc(x.t) + "</div>" + (was ? '<div class="fsub ivw">' + was + "</div>" : "")
+    return '<div class="ivr"><div class="ivh"><span class="dot ' + x.tone + '"></span><div class="tx"><div class="tt">' + (sub && x.sw ? esc(x.sw) + " · <span>" + vCnt(x.n, "Port", "Ports") + "</span>" : esc(x.t)) + "</div>" + (x.d && x.l.length > 3 ? '<div class="fsub num">' + esc(x.d) + "</div>" : "") + (was ? '<div class="fsub ivw">' + was + "</div>" : "")
       + (e.on && !op ? '<div class="fsub tap" onclick="ivOpen(' + i + ')"><span class="ivc">' + (e.c ? esc(e.c) : "<span>ohne Kommentar</span>") + "</span> · <span>Review</span> " + ivDay(e.r) + " · <span>ändern</span></div>" : !e.on && x.c && x.st !== "ok" ? '<div class="fsub"><span>Bisheriger Kommentar:</span> <span class="ivc">' + esc(x.c) + "</span></div>" : "")
       + '</div><div class="seg ivs"><button class="' + (e.on ? "" : "on") + '" onclick="ivOn(' + i + ',0)">' + (d.ask ? "Offen" : "Löschen") + '</button><button class="' + (e.on ? "on" : "") + '" onclick="ivOn(' + i + ',1)">' + (d.ask ? "Bekannt" : "Behalten") + "</button></div></div>"
-      + (op ? '<div class="ivf"><textarea rows="2" maxlength="500" placeholder="Kommentar, z. B. Update ist für das nächste Wartungsfenster geplant" oninput="ivC(' + i + ',this.value)">' + esc(e.c) + '</textarea><div class="chips"><span class="ivl">Review</span><input type="date" min="' + d.min + '" value="' + esc(e.r) + '" onchange="ivR(' + i + ',this.value,1)">'
-        + d.q.map((q) => chip(q[0] === 12 ? "1 Jahr" : q[0] === 1 ? "1 Monat" : q[0] + " Monate", e.r === q[1], "ivR(" + i + ",'" + q[1] + "',1)")).join("") + (last && last.on && last.c && (last.c !== e.c || last.r !== e.r) ? chip("Kommentar von eben", false, "ivSame(" + i + ")") : "") + "</div></div>" : "") + "</div>";
+      + ivDet(v, x) + (op ? ivForm(v, i, e) : "") + "</div>";
+  };
+  const ivForm = (v, i, e) => { const d = v.data, q1 = typeof i === "string" ? "'" + i + "'" : i, last = v.ui.last != null && !ivIds(i).includes(v.ui.last) && (v.ui.e || {})[v.ui.last];
+    return '<div class="ivf"><textarea rows="2" maxlength="500" placeholder="Kommentar, z. B. Update ist für das nächste Wartungsfenster geplant" oninput="ivC(' + q1 + ',this.value)">' + esc(e.c) + '</textarea><div class="chips"><span class="ivl">Review</span><input type="date" min="' + d.min + '" value="' + esc(e.r) + '" onchange="ivR(' + q1 + ',this.value,1)">'
+      + d.q.map((q) => chip(q[0] === 12 ? "1 Jahr" : q[0] === 1 ? "1 Monat" : q[0] + " Monate", e.r === q[1], "ivR(" + q1 + ",'" + q[1] + "',1)")).join("") + (last && last.on && last.c && (last.c !== e.c || last.r !== e.r) ? chip("Kommentar von eben", false, "ivSame(" + q1 + ")") : "") + "</div></div>"; };
+  // Dasselbe Thema an mehreren Switches: eine Antwort für alle oder, aufgeklappt, je Switch
+  const ivGrp = (v, l, no) => {
+    const d = v.data, g = "g" + l[0].g + no, E = l.map((x) => ivE(v, x)), on = E.filter((e) => e.on).length, al = on === l.length, op = al && v.ui.op === g, mo = (v.ui.gx || {})[g] == null ? !!d.ask && !no && l.length <= 3 : v.ui.gx[g], sm = (k) => (E.every((e) => e[k] === E[0][k]) ? E[0][k] : ""), n = l[0].n == null ? null : l.reduce((s, x) => s + x.n, 0), gt = l[0].gt[0], e = { c: sm("c"), r: sm("r") };
+    (v.ui.gi = v.ui.gi || {})[g] = l.map((x) => x.i);
+    return '<div class="ivr"><div class="ivh"><span class="dot ' + l[0].tone + '"></span><div class="tx"><div class="tt">' + esc(n == null ? gt[0].toUpperCase() + gt.slice(1) : nf(n) + " " + gt) + '</div><div class="fsub"><span>' + l.length + " Switches</span>" + (on && !al ? " · <span>" + on + (d.ask ? " bekannt" : " behalten") + "</span>" : "") + (al && !op ? ' · <span class="tap" onclick="ivOpen(\'' + g + '\')">' + (e.c ? '<span class="ivc">' + esc(e.c) + "</span>" : E.some((x) => x.c) ? "<span>verschiedene Kommentare</span>" : "<span>ohne Kommentar</span>") + (e.r ? " · <span>Review</span> " + ivDay(e.r) : "") + " · <span>ändern</span></span>" : "") + "</div>"
+      + '</div><div class="seg ivs"><button class="' + (on ? "" : "on") + '" onclick="ivOn(\'' + g + '\',0)">' + (d.ask ? "Alle offen" : "Alle löschen") + '</button><button class="' + (al ? "on" : "") + '" onclick="ivOn(\'' + g + '\',1)">' + (d.ask ? "Alle bekannt" : "Alle behalten") + "</button></div></div>" + (op ? ivForm(v, g, e) : "")
+      + '<div class="ivgb">' + chip(mo ? "Switches ausblenden" : "Je Switch antworten", !!mo, "ivMore('" + g + "'," + (mo ? 0 : 1) + ")") + "</div>" + (mo ? '<div class="ivg">' + l.map((x) => ivRow(v, x, 1)).join("") + "</div>" : "") + "</div>";
   };
   const ivView = (d, v) => {
-    const card = (t, l, s) => (l.length ? '<div class="card"><h2>' + t + ' <span class="sub">' + (s || "") + "</span></h2>" + l.map((x) => ivRow(v, x)).join("") + "</div>" : ""), nw = d.list.filter((x) => x.st !== "ok"), ok = d.list.filter((x) => x.st === "ok");
+    const card = (t, l, s) => (l.length ? '<div class="card"><h2>' + t + ' <span class="sub">' + (s || "") + "</span></h2>" + ivRows(l, t) + "</div>" : ""), ivRows = (l, t) => l.map((x) => { const m = x.g ? l.filter((y) => y.g === x.g) : [x]; return m.length < 2 ? ivRow(v, x) : m[0] === x ? ivGrp(v, m, x.st === "ok" ? 1 : 0) : ""; }).join(""), nw = d.list.filter((x) => x.st !== "ok"), ok = d.list.filter((x) => x.st === "ok");
     const go = (t) => '<div class="ivb"><button class="btn pri"' + (v.ui.busy ? " disabled" : "") + ' onclick="ivGo()">' + (v.ui.busy ? "Einen Moment …" : t) + "</button></div>";
     const cl = d.cl === "off" ? '<div class="note">iCloud ist für Scriptable nicht verfügbar. Die Antworten liegen nur auf diesem Gerät.</div>' : d.cl === "part" ? '<div class="note">Antworten von einem anderen Gerät sind noch nicht aus iCloud geladen. Bitte gleich noch einmal öffnen.</div>' : d.cl === "ok" && !d.ask ? '<div class="note">Gespeichert in iCloud, im Scriptable-Ordner „Central Dashboard“. Deine anderen Geräte übernehmen die Antworten von dort.</div>' : "";
     if (!d.ask) return d.list.length ? '<div class="ltx">Diese Themen gelten bis zum Review-Datum als bekannt. Ihr Kommentar steht in jedem neuen Bericht dieser Site.</div>' + card("Review fällig", nw) + card("Bekannt", ok) + cl + go("Speichern") : '<div class="card"><div class="empty">Noch keine bekannten Themen. Beim Erstellen eines Security-Berichts fragt das Dashboard danach.</div></div>' + cl;
     return '<div class="ltx">Welche Themen sind dir schon bewusst? Bekannte Themen bekommen einen Kommentar und ein Review-Datum. Bis dahin steht der Kommentar in jedem neuen Bericht, ohne dass du erneut gefragt wirst.</div>'
       + card("Sicherheit", nw.filter((x) => x.sec)) + card("Weitere Punkte im Bericht", nw.filter((x) => !x.sec)) + card("Schon bekannt", ok, "keine Antwort nötig") + cl + go("Security-Bericht erstellen");
   };
-  const alDet = (a) => kv([["Beschreibung", lnk(a.reasons)], ["Mögliche Ursache", (a.cause || []).map(lnk).join("<br>")], ["Empfehlung", (a.todo || []).map(lnk).join("<br>")], ["Typ", a.type ? "<code>" + esc(a.type) + "</code>" : ""], ["Schwere", sevT[a.sev] + (a.sevRaw ? " (Central: " + esc(a.sevRaw) + ")" : "")], ["Status", esc(a.status)], ["Kategorie", esc(a.group)], ["Erstmals", dt(a.first)], ["Zuletzt", dt(a.t)], ["Geräte", a.devs.map((x) => '<span class="link"' + G({ view: "device", id: x.id, title: x.name }) + ">" + esc(x.name) + " ›</span>").join(", ")]]) + alcBox(a);
+  const alDet = (a) => kv([["Beschreibung", lnk(a.reasons)], ["Mögliche Ursache", (a.cause || []).map(lnk).join("<br>")], ["Empfehlung", (a.todo || []).map(lnk).join("<br>")], ["Typ", a.type ? "<code>" + esc(a.type) + "</code>" : ""], ["Schwere", sevT[a.sev] + (a.sevRaw ? " (Central: " + esc(a.sevRaw) + ")" : "")], ["Status", esc(a.status)], ["Zurückgestellt bis", a.until ? dt(a.until) : ""], ["Grund in Central", a.rsn ? "<span>" + esc(a.rsn) + "</span>" : ""], ["Notiz in Central", esc(a.note)], ["Bearbeitet von", a.acked ? esc(a.user) : ""], ["Kategorie", esc(a.group)], ["Erstmals", dt(a.first)], ["Zuletzt", dt(a.t)], ["Geräte", a.devs.map((x) => '<span class="link"' + G({ view: "device", id: x.id, title: x.name }) + ">" + esc(x.name) + " ›</span>").join(", ")]]) + alcBox(a);
   function apBody(d, u) {
     const bf = u.band || "", inB = (x) => !bf || x.band === bf, r = range();
     let h = '<!--T:rf--><div class="card"><h2>Funkmodule <span class="sub">Kanalauslastung nach Ursache</span></h2>' + bandChips(d.radios.map((x) => x.band), bf) + radioTable(d.radios.filter(inB)) + '<div style="padding-top:10px"><button class="chip"' + G({ view: "rf", title: "Funk" }) + ">Kanalplan der Site ›</button></div></div>" + apTrend(d, bf) + "<!--T:ov-->";
@@ -5097,10 +5206,10 @@ function UI() {
     const nos = [...new Set(ports.map((p) => (String(p.id).match(/^(\d+)\/\d+\/\d+$/) || [])[1] || "1"))], stk = nos.length > 1, mf = stk && nos.includes(String(u.mem)) ? String(u.mem) : "", tl = mf ? ports.filter((p) => String(p.id).startsWith(mf + "/")) : ports;
     const legend = '<div class="legend"><span><i class="fled g"></i>Link aktiv</span><span><i class="fled w"></i>Link aktiv, Hinweis</span><span><i class="fled"></i>inaktiv</span><span><i class="fled d"></i>deaktiviert</span><span>⚡ PoE</span><span class="muted">Port antippen = Details</span></div>';
     const stTx = (p) => (p.disabled ? "deaktiviert" : p.up ? (p.speed ? (p.speed >= 1000 ? (p.speed / 1000).toLocaleString(LOC) + " G" : p.speed + " M") : "aktiv") + (p.duplex === false ? " HD" : "") : "inaktiv");
-    let det = ""; if (s) det = '<div class="sec">Port ' + esc(s.id) + '</div><div class="facts">' + fact("Status", '<span class="dot ' + (s.up ? (s.err ? "w" : "g") : "n") + '"></span> ' + stTx(s)) + portFacts(s) + (s.err ? fact("Hinweis", esc(s.err)) : "") + '</div><div style="margin-top:10px"><button class="chip"' + G({ view: "port", id: d.d.id + "|" + s.id, title: "Port " + s.id }) + '>Port-Verlauf ›</button> <button class="chip" onclick="setUi(\'port\',\'\')">Alle Ports zeigen</button></div>';
+    let det = ""; if (s) det = '<div class="sec">Port ' + esc(s.id) + '</div><div class="facts">' + fact("Status", '<span class="dot ' + (s.up ? (s.err ? "w" : "g") : "n") + '"></span> ' + stTx(s)) + portFacts(s) + (s.err ? fact("Hinweis", esc(s.err)) : "") + '</div>' + kL(s.kn).map(kRow).join("") + '<div style="margin-top:10px"><button class="chip"' + G({ view: "port", id: d.d.id + "|" + s.id, title: "Port " + s.id }) + '>Port-Verlauf ›</button> <button class="chip" onclick="setUi(\'port\',\'\')">Alle Ports zeigen</button></div>';
     h += faceplate(ports, sel, d.members, det) + legend + (stk ? "" : det);
     if (!s) h += (stk ? '<div class="sec">Port-Liste</div><div class="chips" style="margin-bottom:6px">' + chip("Alle Mitglieder", !mf, "setUi('mem','')") + nos.map((n) => chip("Mitglied " + n, mf === n, "setUi('mem','" + n + "')")).join("") + "</div>" : "") + "<div class='tw'><table><thead><tr><th>Port</th><th>Status</th><th>VLAN</th><th>Beschreibung</th><th>LLDP-Nachbar / Client</th><th class='r'>PoE</th><th>Hinweis</th></tr></thead><tbody>"
-      + tl.map((p) => '<tr class="tap" onclick="setUi(\'port\',\'' + esc(p.id) + '\');const c=document.getElementById(\'chDet\');if(c)c.parentNode.scrollIntoView({block:\'nearest\'});else document.getElementById(\'dBody\').scrollTop=0"><td class="num"><b>' + esc(p.id) + "</b>" + (p.uplink ? ' <span class="badge">Uplink</span>' : "") + '</td><td><span class="dot ' + (p.disabled ? "n" : p.up ? (p.err ? "w" : "g") : "n") + '"></span> ' + stTx(p) + "</td><td>" + esc(p.usage || "–") + '</td><td class="nm" style="max-width:180px">' + esc(p.desc || "–") + '</td><td class="nm" style="max-width:240px">' + (p.nbName ? esc(p.nbName) + (p.nbPort ? '<br><span class="muted" style="font-size:12px">' + esc(p.nbPort) + "</span>" : "") : p.wired ? p.wired + (p.wired > 1 ? " Clients" : " Client") : "–") + '</td><td class="r num">' + poeTx(p) + (p.poeOn && p.poeStd ? '<br><span class="muted" style="font-size:12px">' + p.poeStd + "</span>" : "") + '</td><td class="nm" style="max-width:180px">' + (p.err ? '<span style="color:var(--badT)">' + esc(p.err) + "</span>" : "–") + "</td></tr>").join("") + "</tbody></table></div>";
+      + tl.map((p) => '<tr class="tap" onclick="setUi(\'port\',\'' + esc(p.id) + '\');const c=document.getElementById(\'chDet\');if(c)c.parentNode.scrollIntoView({block:\'nearest\'});else document.getElementById(\'dBody\').scrollTop=0"><td class="num"><b>' + esc(p.id) + "</b>" + (p.uplink ? ' <span class="badge">Uplink</span>' : "") + '</td><td><span class="dot ' + (p.disabled ? "n" : p.up ? (p.err ? "w" : "g") : "n") + '"></span> ' + stTx(p) + "</td><td>" + esc(p.usage || "–") + '</td><td class="nm" style="max-width:180px">' + esc(p.desc || "–") + '</td><td class="nm" style="max-width:240px">' + (p.nbName ? esc(p.nbName) + (p.nbPort ? '<br><span class="muted" style="font-size:12px">' + esc(p.nbPort) + "</span>" : "") : p.wired ? p.wired + (p.wired > 1 ? " Clients" : " Client") : "–") + '</td><td class="r num">' + poeTx(p) + (p.poeOn && p.poeStd ? '<br><span class="muted" style="font-size:12px">' + p.poeStd + "</span>" : "") + '</td><td class="nm" style="max-width:180px">' + (p.err ? '<span style="color:var(--badT)">' + esc(p.err) + "</span>" : "–") + kI(p.kn) + "</td></tr>").join("") + "</tbody></table></div>";
     return h + "</div>";
   }
   window.renderTopPub = renderTop;
@@ -5274,6 +5383,7 @@ function buildHtml() {
   </header>
   <div class="dbody" id="dBody"></div>
 </div>
+<div class="knp" id="knP" onclick="this.classList.remove('on')"></div>
 <div class="toast" id="toast"></div>
 <div class="tour" id="tour"></div>
 <div class="err" id="err"><div><h3>Laden fehlgeschlagen</h3><p id="errMsg"></p><button class="btn" onclick="hideErr();send('refresh')">Erneut versuchen</button> <button class="btn" onclick="hideErr();openSettings()">Einstellungen</button></div></div>
@@ -5787,6 +5897,7 @@ async function main() {
     if (appsC.push) { appsC.push = false; await js(`window.setApps&&setApps(${JSON.stringify(toUI(appsLast()))})`); }
     else if (calm && cache.t && topoC.key === topoKey() && !topoC.push && appsDue()) appsLoad();
     else if (calm && cache.t && !appsC.busy && appsC.key === topoKey() && airDue()) airBg();
+    if (cache.t) knownBg();
     if (subC.push) { subC.push = false; await js(`window.setLic&&setLic(${JSON.stringify(toUI(subLast()))})`); } else if (calm && cache.t && fwC.key === fwKey() && !fwC.busy && !fwC.push && subDue()) subLoad().catch(() => null); if (fwC.push) { fwC.push = false; await js(`window.setFw&&setFw(${JSON.stringify(fwLast())})`); }
     else if (calm && cache.t && topoC.key === topoKey() && !topoC.push && fwDue()) fwLoad();
     if (airOv.push) { airOv.push = false; const t0 = Date.now() - 864e5; await js(`window.setAir&&setAir(${JSON.stringify(airTl(t0, 48))})`); }   // nach der Topologie, ebenfalls im Hintergrund
@@ -6431,6 +6542,53 @@ const I18N = {
     "Zuletzt geflappt": "Last flapped",
     "RX- / TX-Fehler": "RX / TX errors",
     "HD": "HD",
+    "Switch-Port mit Link-Abbrüchen in 24 h": "switch port with link drops in 24 h",
+    "Switch-Port mit Hinweis des Switches": "switch port with a switch notice",
+    "Switch-Port im Halbduplex": "switch port in half duplex",
+    "aktiver Port: Authentifizierung vorbereitet, aber nicht eingeschaltet": "active port: authentication prepared but not switched on",
+    "inaktiver Port: Authentifizierung vorbereitet, aber nicht eingeschaltet": "inactive port: authentication prepared but not switched on",
+    "aktiver Port ohne Authentifizierung (ohne Uplinks)": "active port without authentication (excluding uplinks)",
+    "Kritischer Alarm": "Critical alarm",
+    "Gerät offline": "Device offline",
+    "Hohe Kanalauslastung": "High channel utilization",
+    "Ports ohne Authentifizierung": "Ports without authentication",
+    "Authentifizierung vorbereitet": "Authentication prepared",
+    "Sicherheits-Update": "Security update",
+    "Firmware-Update fehlgeschlagen": "Firmware update failed",
+    "Notiz in Central:": "Note in Central:",
+    "In Central bearbeitete Alarme": "Alarms handled in Central",
+    "zurückgestellt oder in 24 h von Hand erledigt": "deferred, or cleared manually in 24 h",
+    "Grund und Notiz in Central": "Reason and note in Central",
+    "Bearbeitet von": "Handled by",
+    "bearbeitet von": "handled by",
+    "bis": "until",
+    "in Central zurückgestellt": "deferred in Central",
+    "in Central erledigt": "cleared in Central",
+    "Grund:": "Reason:",
+    "Notiz aus Central": "Note from Central",
+    "Bekannt, ohne Kommentar": "Known, no comment",
+    "Erklärung": "Explanation",
+    "Erklärung anzeigen": "Show explanation",
+    "Schließen": "Close",
+    "In Central bearbeitet": "Handled in Central",
+    "Zurückgestellt bis": "Deferred until",
+    "Grund in Central": "Reason in Central",
+    "Notiz in Central": "Note in Central",
+    "verschiedene Kommentare": "different comments",
+    "Alle offen": "All open",
+    "Alle bekannt": "All known",
+    "Alle löschen": "Delete all",
+    "Alle behalten": "Keep all",
+    "Je Switch antworten": "Answer per switch",
+    "Switches ausblenden": "Hide switches",
+    "Abbruch in 24 h": "drop in 24 h",
+    "Abbrüche in 24 h": "drops in 24 h",
+    "zuletzt": "last",
+    "Server": "server",
+    "seit": "for",
+    "Ports mit PoE": "ports with PoE",
+    "Funkmodulen ab 50 %": "radios at 50 % or more",
+    "Weniger zeigen": "Show less",
     "Halbduplex": "half duplex",
     "Offen": "Open",
     "Kritisch": "Critical",
@@ -7110,7 +7268,7 @@ const I18N = {
     "Die Liste zeigt, wer zu dieser Zeit passende Events hatte.": "The list shows who had matching events at that time.",
     "Die SSID ließ sich nicht prüfen, die Events nennen keine.": "The SSID could not be checked because the events do not name one.",
     "Es gibt mehr Events, als geladen wurden.": "There are more events than were loaded.",
-    "Zustandsbericht: Geräte, Firmware, Topologie, Switches, Alarme und Clients.\n\nSecurity-Bericht: zusätzlich die Geräte mit Sicherheits-Updates und die Port-Authentifizierung. Vorher fragt das Dashboard, welche Themen schon bekannt sind.": "Status report: devices, firmware, topology, switches, alarms and clients.\n\nSecurity report: also the devices with security updates and the port authentication. Before that, the dashboard asks which topics are already known.",
+    "Der Security-Bericht enthält zusätzlich Sicherheits-Updates und Port-Authentifizierung. Vorher fragt das Dashboard nach bekannten Themen.": "The security report also covers security updates and port authentication. Before that, the dashboard asks about known topics.",
     "iCloud ist für Scriptable nicht verfügbar. Die Antworten liegen nur auf diesem Gerät.": "iCloud is not available to Scriptable. The answers are stored on this device only.",
     "Antworten von einem anderen Gerät sind noch nicht aus iCloud geladen. Bitte gleich noch einmal öffnen.": "Answers from another device have not been downloaded from iCloud yet. Please open this again in a moment.",
     "Gespeichert in iCloud, im Scriptable-Ordner „Central Dashboard“. Deine anderen Geräte übernehmen die Antworten von dort.": "Stored in iCloud, in the Scriptable folder “Central Dashboard”. Your other devices pick up the answers from there.",
@@ -7156,6 +7314,9 @@ const I18N = {
     "Security-Bericht erstellen": "Create security report"
   },
   rx: [
+    ["^Alle (\\d+) zeigen$","","Show all $1"],
+    ["^(\\d+) bekannt$","","$1 known"],
+    ["^(\\d+) behalten$","","$1 kept"],
     ["^Central nennt 1 betroffenen Client, aber nicht welche\\.$","","Central reports 1 affected client but not which one."],
     ["^Central nennt (\\d+) betroffene Clients, aber nicht welche\\.$","","Central reports $1 affected clients but not which ones."],
     ["^mind\\. ([\\d.,]+) Fehler · 24 h$","","at least $1 errors · 24 h"],
