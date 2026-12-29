@@ -25,9 +25,12 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.29.0";
+const VERSION = "1.30.0";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.30.0", date: "2026-12-29",
+    de: ["Neu: Konfigurationsvergleich unter Einstellungen → Verwaltung. Er zeigt, welche Konfigurationsprofile an welcher Site hängen, Unterschiede zuerst", "Zwei Sites, zwei Geräte oder ein Gerät mit einer Site lassen sich direkt vergleichen. Antippen einer Profilart zeigt, in welchen Einstellungen sie sich unterscheiden", "Zu jedem Vergleich und für alle Sites zusammen gibt es einen PDF-Bericht (Beta). Seine Darstellung wird noch überarbeitet", "Verglichen werden Geräte, die im neuen Central konfiguriert sind. Kennwörter und Schlüssel werden nie angezeigt"],
+    en: ["New: configuration comparison under Settings → Administration. It shows which configuration profiles are assigned to which site, differences first", "Compare two sites, two devices or a device with a site directly. Tap a profile type to see which settings differ", "A PDF report (beta) is available for each comparison and for all sites together. Its layout is still being revised", "Only devices configured in new Central are compared. Passwords and keys are never shown"] },
   { v: "1.29.0", date: "2026-12-29",
     de: ["Neues Info-Symbol an Alarmen, Offline-Geräten, in Geräte- und Switch-Listen, an Ports, Port-Authentifizierung und Firmware: Antippen zeigt, warum ein Problem noch besteht. Der Text kommt aus deinen bekannten Themen", "Alarme zeigen, wer sie in Central zurückgestellt oder erledigt hat und mit welchem Grund. Der Filter „In Central bearbeitet“ sammelt sie, der Bericht hat dafür einen eigenen Abschnitt", "Fragen vor dem Security-Bericht: Themen zu Switch-Ports lassen sich für alle Switches zusammen oder je Switch beantworten. Jedes Thema zeigt die Einzelheiten, z. B. Hinweistext und Nachbar je Port, Antippen öffnet Port, Gerät oder Alarm. Vorhandene Antworten werden übernommen", "iPhone: Auswahlfenster, z. B. für den PDF-Bericht, erscheinen mittig statt als schmale Sprechblase"],
     en: ["New info icon on alarms, offline devices, in device and switch lists, on ports, port authentication and firmware: tap it to see why a problem still exists. The text comes from your known topics", "Alarms show who deferred or cleared them in Central and for what reason. The filter “Handled in Central” collects them, and the report has its own section", "Questions before the security report: switch port topics can be answered for all switches together or per switch. Each topic shows its details, e.g. notice text and neighbor per port; tap to open the port, device or alarm. Existing answers are taken over", "iPhone: selection dialogs, e.g. for the PDF report, appear centered instead of as a narrow bubble"] },
@@ -329,8 +332,28 @@ function demoFactory() {
       return { devices: gw.map((d) => nd(d, "GATEWAY")).concat(sw.map((d) => nd(d, "ACCESS_SWITCH")), on.map((d) => nd(d, "CAMPUS_AP"))), links, isolatedDevicesCount: 0 };
     }
     if (/\/aps\/[^/]+$/.test(p)) return Object.assign({}, aps.find((a) => a.serialNumber === sn), { currentUplinkInuse: "Ethernet", meshRole: "", ports: [{ name: "eth0", portIndex: 0, isUplink: true, vlanMode: "TRUNK", nativeVlan: "1", allowedVlan: "1-4094", status: "Up" }], wlans: ["Corp", "Guest", "IoT"].map((s, i) => ({ wlanName: s, vlan: String([10, 20, 30][i]), status: "Enabled" })), negotiatedPower: "802.3at" });
+    // Konfigurationsvergleich: Zuordnungen, Ebenen und Inhalte einiger Profile
+    if (/\/network-config\/v1\//.test(p)) {
+      if (p.endsWith("/global")) return { scopeId: "100", id: "100", type: "org" };
+      if (p.endsWith("/sites")) return items(SITES.map((s) => ({ scopeId: s[0], id: s[0], scopeName: s[1], collectionId: null })));
+      return items(p.endsWith("/device-groups") ? [{ scopeId: "701", id: "701", scopeName: "Lager-Switches" }] : []);
+    }
+    if (/\/(config-assignments|scope-maps)$/.test(p)) {
+      const L = [["100", "GLOBAL", "CAMPUS_AP", "wlan-ssids/Corp"], ["100", "GLOBAL", "CAMPUS_AP", "wlan-ssids/Guest"], ["1001", "SITE", "CAMPUS_AP", "wlan-ssids/IoT"], ["1003", "SITE", "CAMPUS_AP", "wlan-ssids/IoT"], ["1002", "SITE", "CAMPUS_AP", "wlan-ssids/Lager-Scanner"], ["100", "GLOBAL", "ALL", "dns/DNS-Zentrale"], ["1003", "SITE", "ALL", "dns/DNS-Koeln"], ["100", "GLOBAL", "ACCESS_SWITCH", "layer2-vlan/10"], ["100", "GLOBAL", "ACCESS_SWITCH", "layer2-vlan/20"], ["1001", "SITE", "ACCESS_SWITCH", "layer2-vlan/30"], ["701", "DEVICE_COLLECTION", "ACCESS_SWITCH", "layer2-vlan/40"], ["100", "GLOBAL", "ACCESS_SWITCH", "sw-port-profiles/Arbeitsplatz"], ["100", "GLOBAL", "ACCESS_SWITCH", "sw-port-profiles/Uplink"], ["1001", "SITE", "ACCESS_SWITCH", "aaa-profile/Kabel-NAC"]],
+        loc = [["1002", "SITE", "ACCESS_SWITCH", "ntp"], ["1003", "SITE", "ACCESS_SWITCH", "ntp"], ["9001", "DEVICE", "ACCESS_SWITCH", "system-info"], ["9004", "DEVICE", "ACCESS_SWITCH", "system-info"]], nm = (x) => (SITES.find((s) => s[0] === x[0]) || [])[1] || (x[0] === "100" ? "Global" : "");
+      return p.endsWith("/scope-maps") ? { "scope-map": L.concat(loc).map((x) => ({ "scope-id": +x[0], "scope-name": nm(x), persona: x[2], resource: x[3] })) } : { "config-assignment": L.map((x) => ({ "scope-id": x[0], "scope-name": nm(x), "scope-type": x[1], "device-function": x[2], "profile-type": x[3].split("/")[0], "profile-instance": x[3].split("/")[1] })) };
+    }
+    const ck = (p.match(/\/network-config\/v1alpha1\/(wlan-ssids|dns|layer2-vlan|ntp|system-info)$/) || [])[1];
+    if (ck) {
+      const sc = (q.match(/scope-id=([^&]+)/) || [])[1] || "", sid = { 9001: "1001", 9003: "1002", 9004: "1003" }[sc] || sc, W = (ssid, vlan, x) => Object.assign({ ssid, enable: true, "vlan-name": vlan, opmode: "WPA3_ENTERPRISE", "rf-band": "BAND_ALL" }, x);
+      if (ck === "wlan-ssids") return { "wlan-ssid": [W("Corp", "10"), W("Guest", "20", { opmode: "OPEN", "client-isolation": true })].concat(!sc || /1001|1003/.test(sid) ? W("IoT", "30", { opmode: "WPA2_PERSONAL", "personal-security": { "wpa-passphrase": "demo" } }) : [], !sc || sid === "1002" ? W("Lager-Scanner", "40", { "rf-band": "5GHZ" }) : []) };
+      if (ck === "dns") return { profile: (sc ? [sid === "1003" ? "DNS-Koeln" : "DNS-Zentrale"] : ["DNS-Zentrale", "DNS-Koeln"]).map((name) => ({ name, "domain-name": "example.com", resolver: [{ priority: 1, ip: name === "DNS-Koeln" ? "10.3.0.53" : "10.0.0.53" }] })) };
+      if (ck === "layer2-vlan") return { "l2-vlan": [[10, "Clients"], [20, "Gaeste"]].concat(!sc || sid === "1001" ? [[30, "IoT"]] : [], !sc || sc === "9003" ? [[40, "Scanner"]] : []).map(([vlan, name]) => ({ vlan, name, enable: true })) };
+      if (ck === "ntp") return /1002|1003/.test(sid) ? { server: [{ address: sid === "1002" ? "10.2.0.1" : "10.3.0.1", iburst: true }], timezone: "Europe/Berlin" } : {};
+      return { hostname: (switches.find((s) => "9" + s.serialNumber.slice(-3) === sc) || {}).deviceName || "", location: "Technikraum" };
+    }
     // Konfiguration in Central: SW-Core mit Port-Profil und Angaben am Port, SW-Halle ist nicht im neuen Central konfiguriert
-    if (p.endsWith("/device-inventory")) return items(/siteId/.test(q) ? at(switches).map((s) => ({ serialNumber: s.serialNumber, deviceName: s.deviceName, siteId: s.siteId, model: s.model, status: s.status, deviceType: "SWITCH", stackId: s.stackId, scopeId: "9" + s.serialNumber.slice(-3), isProvisioned: s.serialNumber === "DEMOSW0002" ? "No" : "Yes" })) : []);
+    if (p.endsWith("/device-inventory")) return items(!/siteId/.test(q) ? switches.map((s) => ({ serialNumber: s.serialNumber, deviceName: s.deviceName, siteId: s.siteId, model: s.model, deviceType: "SWITCH", deviceFunction: "Access Switch", scopeId: "9" + s.serialNumber.slice(-3), deviceGroupId: s.siteId === "1002" ? "701" : null, isProvisioned: s.serialNumber === "DEMOSW0002" ? "No" : "Yes" })).concat(aps.map((a, i) => ({ serialNumber: a.serialNumber, deviceName: a.deviceName, siteId: a.siteId, model: a.model, deviceType: "ACCESS_POINT", deviceFunction: "Campus Access Point", scopeId: String(8001 + i), isProvisioned: "Yes" }))) : /siteId/.test(q) ? at(switches).map((s) => ({ serialNumber: s.serialNumber, deviceName: s.deviceName, siteId: s.siteId, model: s.model, status: s.status, deviceType: "SWITCH", stackId: s.stackId, scopeId: "9" + s.serialNumber.slice(-3), isProvisioned: s.serialNumber === "DEMOSW0002" ? "No" : "Yes" })) : []);
     if (/\/network-config\//.test(p)) {
       const sw = switches.find((s) => "9" + s.serialNumber.slice(-3) === (q.match(/scope-id=([^&]+)/) || [])[1]), k = p.split("/").pop(); if (!sw) return {};
       if (k === "sw-port-profiles") return { profile: [{ "profile-name": "Arbeitsplatz", "aaa-profile": "Kabel-NAC" }, { "profile-name": "Uplink" }] };
@@ -465,7 +488,7 @@ function aText(str) {
 function aWalk(v, key) {
   if (typeof v === "string") {
     if (!v) return v;
-    if (key === "ver" || key === "model") return v;   // Firmware sieht aus wie eine IP-Adresse
+    if (key === "ver" || key === "model" || key === "ckind" || key === "lv") return v;   // Firmware sieht aus wie eine IP-Adresse
     if (key === "serial") return aPseudo("sn", v);
     if (key === "subkey") return aPseudo("Abo", v);
     if (key === "ssid" && !/^\(/.test(v)) return anon.rev.has(v) ? v : aPseudo("ssid", v);   // auch fremde WLANs
@@ -593,7 +616,7 @@ function limHit(ra) {   // Sperre: Pause aus der Antwort, sonst ansteigend 2, 5,
 // Kurzzeit-Cache: mehrere Ansichten, die dieselbe Liste brauchen, lösen nur einen Aufruf aus
 const getCache = new Map(), getPending = new Map(), dbgSeen = {};
 // Gültigkeit: was sich selten ändert, gilt länger. „Aktualisieren“ fragt neu, außer bei Angaben mit 10 Minuten und mehr
-const ttlOf = (p) => (/\/device-inventory\?.*siteId/.test(p) ? 290e3 : /\/airmatch-(radios|history|rf|priority)|\/(device-inventory|insights|vlans|firmware-details)(\?|$)/.test(p) ? 900e3 : /-trends\?|\/(clients-usage|sites-health)\?|\/(topology|aps|switches|stack)\/[^?]+$|\/(interface-poe|wlans)(\?|$)/.test(p) ? 300e3 : /\/interfaces\?/.test(p) ? 120e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 110e3);
+const ttlOf = (p) => (/^\/network-config\/(v1\/|v1alpha1\/(config-assignments|scope-maps))/.test(p) ? 590e3 : /\/device-inventory\?.*siteId/.test(p) ? 290e3 : /\/airmatch-(radios|history|rf|priority)|\/(device-inventory|insights|vlans|firmware-details)(\?|$)/.test(p) ? 900e3 : /-trends\?|\/(clients-usage|sites-health)\?|\/(topology|aps|switches|stack)\/[^?]+$|\/(interface-poe|wlans)(\?|$)/.test(p) ? 300e3 : /\/interfaces\?/.test(p) ? 120e3 : /\/clients\/[^/?]+$/.test(p) ? 30e3 : 110e3);
 let freshAt = 0;   // Zeitpunkt des letzten „Aktualisieren“
 // Zeitraum bis jetzt: gleiche Länge zählt als gleiche Abfrage. Andere Zeiträume minutengenau
 function cKey(path) {
@@ -1642,6 +1665,10 @@ async function openView(v) {
     case "alarms": return viewAlarms();
     case "firmware": return viewFirmware().then((r) => { const all = knownAll(); return Object.assign({}, r, { list: r.list.map((x) => { const k = x.here && fwKn(all, x); return k ? Object.assign({}, x, { kn: [k] }) : x; }) }); });
     case "subs": return viewSubs();
+    case "config": return viewConfig();
+    case "cfgcmp": return viewCfgCmp(v.id);
+    case "cfgkind": return viewCfgKind(v.id);
+    case "cfgprof": return viewCfgProf(v.id);
     case "interview": return viewInterview();
     case "known": return viewKnown();
     case "insights": return viewInsights();
@@ -3062,6 +3089,228 @@ function makeReport(G) {
   fm.write(path, Data.fromBase64String(b64Bytes(pdf)));
   return path;
 }
+// ------------------------- Konfigurationsvergleich -------------------
+// Welche Konfigurationsprofile hängen an welcher Site, Gerätegruppe und welchem Gerät? (network-config, nur GET)
+// Eine Abfrage liefert alle Zuordnungen des Kontos (config-assignments). Lokale Profile stehen dort nicht, sie kommen aus scope-maps. Diese Abfrage
+// hat HPE abgekündigt: Fällt sie weg, fehlen nur die lokalen Profile. Inhalte werden erst beim Antippen gelesen.
+// Welche Profilart sich über die Ebenen ersetzt und welche sich ergänzt, nennt die API nicht. Darum steht hier, was zugeordnet ist, und der wirksame Stand kommt von Central
+const cfgFn = (v) => String(v == null ? "" : v).trim().toUpperCase().replace(/[\s-]+/g, "_");
+// Gerätefunktion → Geräteart: ap, switch, gateway, sonst "" (Bridge, IoT und Weiteres). ALL gilt für jede Art
+const cfgFnTy = (f) => (f === "ALL" ? "*" : /(^|_)AP$/.test(f) ? "ap" : /SWITCH$/.test(f) ? "switch" : /GW$|^VPNC$|_VPNC$/.test(f) ? "gateway" : "");
+const cfgDevTy = (x) => { const t = cfgFn(pick(x, "deviceType")); return /ACCESS_POINT|(^|_)AP$/.test(t) ? "ap" : /SWITCH/.test(t) ? "switch" : /GATEWAY|GW/.test(t) ? "gateway" : ""; };
+const cfgNum = (n) => /^\d+$/.test(n);
+const cfgNat = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+const cfgC = { key: "", t: 0, d: null };
+// Ebenen in Seiten zu 100. Beide Angaben sind hier Pflicht, darum nicht über cList, das den Versatz nur anhängt
+async function cfgPages(path) {
+  const o = []; for (let i = 0; i < 50; i++) { const r = await cGet(`${path}?limit=100&offset=${o.length}`), l = items(r); if (!l.length || (i && JSON.stringify(l[0]) === JSON.stringify(o[0]))) break; o.push(...l); const n = num(r.total); if (n ? o.length >= n : l.length < 100) break; }
+  return o;
+}
+async function cfgData() {
+  const V = "/network-config/v1", lst = (p) => cfgPages(`${V}/${p}`), id = (x) => String(pick(x, "scopeId", "scope-id") || ""), arr = (r, k) => (Array.isArray(r) ? r : (r && Array.isArray(r[k]) && r[k]) || items(r));
+  const soft = (p) => p.catch((e) => { if (e.lim) throw e; console.log("Konfiguration: " + e.message); return null; });
+  const [as, sm, gl, co, si, gr, inv] = await Promise.all([cGet(NC + "/config-assignments"), soft(cGet(NC + "/scope-maps")), soft(cGet(V + "/global")), soft(lst("site-collections")), lst("sites"), soft(lst("device-groups")), cList(`${NM}/device-inventory?limit=1000`)]);
+  const A = arr(as, "config-assignment"), M = sm ? arr(sm, "scope-map") : [], S = [], by = new Map(), num0 = new Map();
+  const put = (i, t, name, x) => { if (!i || by.has(i)) return by.get(i); const o = Object.assign({ id: i, t, name: String(name || "") }, x); by.set(i, o); S.push(o); const n = Number(i); num0.set(n, num0.has(n) ? null : o); return o; };
+  const g0 = gl && (items(gl)[0] || gl), glId = g0 ? String(pick(g0, "scopeId", "scope-id", "id") || "") : ""; if (glId) put(glId, "global", "");
+  (co || []).forEach((x) => put(id(x), "coll", pick(x, "scopeName", "scope-name")));
+  si.forEach((x) => put(id(x), "site", pick(x, "scopeName", "scope-name"), { coll: String(pick(x, "collectionId") || "") }));
+  const grp = new Map(); (gr || []).forEach((x) => { const o = put(id(x), "group", pick(x, "scopeName", "scope-name")); [id(x), String(pick(x, "id") || "")].forEach((k) => k && grp.set(k, o)); });
+  // Geräte: verglichen werden nur die, die im neuen Central konfiguriert sind. Stack-Mitglieder teilen sich eine Kennung
+  let skipN = 0; const LT = { GLOBAL: "global", ORG: "global", SITE_COLLECTION: "coll", SITE: "site", DEVICE_GROUP: "group", DEVICE_COLLECTION: "group", DEVICE: "dev" };
+  inv.forEach((x) => { if (!id(x) || !yn(pick(x, "isProvisioned"))) { skipN++; return; } const f = cfgFn(pick(x, "deviceFunction")), g = grp.get(String(pick(x, "deviceGroupId") || ""));
+    put(id(x), "dev", pick(x, "deviceName", "serialNumber"), { ty: cfgDevTy(x), fn: f, site: String(pick(x, "siteId") || ""), grp: g ? g.id : "", model: String(pick(x, "model") || ""), sn: String(pick(x, "serialNumber") || "") }); });
+  // scope-maps nennt die Kennung als Zahl. Sehr lange Kennungen verlieren dabei Stellen, dann entscheidet der gerundete Wert
+  const scope = (x) => { const v = pick(x, "scope-id", "scopeId"), s = String(v == null ? "" : v); return by.get(s) || (typeof v === "number" ? num0.get(v) : null) || put(s, LT[cfgFn(pick(x, "scope-type", "scopeType")).replace(/S$/, "")] || "other", pick(x, "scope-name", "scopeName"), { off: 1 }); };
+  // Zeile = Profil (Art + Name). at: Ebene → { lib: Funktionen aus der Bibliothek, loc: lokal angelegt }
+  const R = new Map(), row = (k, n) => { const q = k + "|" + n; if (!R.has(q)) R.set(q, { k, n, at: new Map() }); return R.get(q); }, at = (r, s) => { if (!r.at.has(s)) r.at.set(s, { lib: new Set(), loc: new Set() }); return r.at.get(s); };
+  A.forEach((x) => { const s = scope(x), k = String(pick(x, "profile-type", "profileType") || ""); if (s && k) at(row(k, String(pick(x, "profile-instance", "profileInstance") || "")), s).lib.add(cfgFn(pick(x, "device-function", "deviceFunction"))); });
+  M.forEach((x) => { const s = scope(x), q = String(pick(x, "resource") || "").replace(/^\/+/, ""), i = q.indexOf("/"), k = i < 0 ? q : q.slice(0, i), f = cfgFn(pick(x, "persona", "device-function")); if (!s || !k) return;
+    const a = at(row(k, i < 0 ? "" : q.slice(i + 1)), s); if (!a.lib.has(f)) a.loc.add(f); });
+  // Dasselbe Gerät auch ohne Bibliothekszuordnung: Funktionen, deren Schreibweise die Zuordnung kennt
+  const known = new Set(); R.forEach((r) => r.at.forEach((a) => [a.lib, a.loc].forEach((s) => s.forEach((f) => known.add(f)))));
+  const siteG = new Map(), siteD = new Map(); S.forEach((s) => { if (s.t !== "dev" || !s.site) return; if (!siteD.has(s.site)) siteD.set(s.site, []); siteD.get(s.site).push(s); if (s.grp) { if (!siteG.has(s.site)) siteG.set(s.site, new Set()); siteG.get(s.site).add(s.grp); } });
+  if (ANON) S.forEach((s) => { if (s.name.length > 1 || /\D/.test(s.name)) aPseudo(s.t === "dev" ? "infra:" + (s.ty || "") : s.t === "site" ? "site" : "Gruppe", s.name); if (s.sn) aPseudo("sn", s.sn); });
+  return { S, by, R, glId, known, siteG, siteD, skipN, noLoc: !sm, t: Date.now() };
+}
+async function cfgLoad(force) {
+  const k = DEMO ? "demo" : TID; if (cfgC.key === k && cfgC.d && !force && Date.now() - cfgC.t < 590e3 && cfgC.t >= freshAt) return cfgC.d;
+  const g = TGEN, d = await cfgData(); if (g !== TGEN) throw new Error("Tenant gewechselt");
+  Object.assign(cfgC, { key: k, t: Date.now(), d }); return d;
+}
+// Name eines Profils für die Oberfläche: reine Nummern (VLANs) bleiben auch im anonymen Modus lesbar
+const cfgNm = (n) => (!n ? {} : cfgNum(n) ? { vid: n } : { prof: n });
+const cfgLv = (s) => ({ lv: s.t, id: s.id, name: s.t === "global" ? "" : s.name || "–" });
+// Ebenen, von denen eine Site oder ein Gerät erbt, von oben nach unten
+function cfgChain(d, s) {
+  const o = [d.by.get(d.glId)], site = s.t === "dev" ? d.by.get(s.site) : s.t === "site" ? s : null;
+  if (site) o.push(d.by.get(site.coll), site); if (s.t === "dev") o.push(d.by.get(s.grp)); if (!o.includes(s)) o.push(s); return o.filter(Boolean);
+}
+// Gilt eine Funktion für das Gerät? Kennt die Zuordnung die Schreibweise aus dem Inventar nicht, zählt die Geräteart
+const cfgFits = (d, s) => (f) => s.t !== "dev" || f === "ALL" || (d.known.has(s.fn) ? f === s.fn : cfgFnTy(f) === s.ty);
+// q: Beim Vergleich eines Geräts mit einer Site zählt an der Site nur, was für die Gerätefunktion des Geräts gilt
+function cfgOf(d, s, q) {   // → Map Zeile → { lv: Ebenen, loc: lokale Ebenen, fn: Funktionen }
+  const o = new Map(), ch = cfgChain(d, s), fit = cfgFits(d, q || s);
+  d.R.forEach((r) => { let e = null; ch.forEach((c) => { const a = r.at.get(c); if (!a) return; const l = [...a.lib].filter(fit), q = [...a.loc].filter(fit); if (!l.length && !q.length) return; e = e || { lv: [], loc: [], fn: new Set() }; e.lv.push(c); if (q.length) e.loc.push(c.id); l.concat(q).forEach((f) => e.fn.add(f)); }); if (e) o.set(r, e); });
+  return o;
+}
+async function viewConfig() {
+  const d = await cfgLoad(), sites = d.S.filter((s) => s.t === "site"), rows = [], dev = new Map(); let same = 0; const sameK = new Map();
+  const tys = (r) => { const o = new Set(); r.at.forEach((a) => [a.lib, a.loc].forEach((s) => s.forEach((f) => o.add(cfgFnTy(f))))); return ["ap", "switch", "gateway"].filter((t) => o.has(t) || o.has("*")); };
+  d.R.forEach((r) => {
+    const ls = [...r.at.keys()], glob = ls.some((s) => s.t === "global"), mid = ls.filter((s) => /^(site|coll|group|other)$/.test(s.t)), dv = ls.filter((s) => s.t === "dev");
+    if (!mid.length && !glob) { const e = dev.get(r.k) || { ckind: r.k, n: 0, s: new Set() }; e.n++; dv.forEach((s) => e.s.add(s)); dev.set(r.k, e); return; }
+    // Belegung je Site: s = an der Site (oder ihrer Site Collection), g = über eine Gerätegruppe, d = an einzelnen Geräten, i = von Global geerbt, "" = fehlt
+    const ds = new Map(); dv.forEach((s) => s.site && ds.set(s.site, (ds.get(s.site) || 0) + 1));
+    const c = sites.map((s) => (r.at.has(s) || (s.coll && ls.some((x) => x.t === "coll" && x.id === s.coll)) ? "s" : mid.some((x) => x.t === "group" && (d.siteG.get(s.id) || new Set()).has(x.id)) ? "g" : ds.has(s.id) ? "d" : glob ? "i" : ""));
+    const loc = mid.some((s) => r.at.get(s).loc.size);
+    if (!loc && new Set(c).size < 2) { same++; sameK.set(r.k, (sameK.get(r.k) || 0) + 1); return; }
+    rows.push(Object.assign({ ckind: r.k, ty: tys(r), c, loc: loc ? 1 : 0, has: c.filter(Boolean).length, gl: glob ? 1 : 0 }, cfgNm(r.n)));
+  });
+  rows.sort((a, b) => cfgNat(a.ckind, b.ckind) || cfgNat(a.prof || a.vid || "", b.prof || b.vid || ""));
+  // Sites mit gleicher Belegung teilen sich eine Spalte. Die aktuelle Site steht vorn, danach die mit den meisten eigenen Profilen
+  const cols = new Map(); sites.forEach((s, i) => { const k = rows.map((r) => r.c[i] || "-").join(""); if (!cols.has(k)) cols.set(k, []); cols.get(k).push(i); });
+  const own = (g) => rows.reduce((n, r) => n + (/[sgd]/.test(r.c[g[0]]) ? 1 : 0), 0), cur = (g) => (g.some((i) => sites[i].id === CONFIG.SITE_ID) ? 1 : 0);
+  const cg = [...cols.values()].map((g) => g.sort((a, b) => (sites[b].id === CONFIG.SITE_ID) - (sites[a].id === CONFIG.SITE_ID) || cfgNat(sites[a].name, sites[b].name))).sort((a, b) => cur(b) - cur(a) || own(b) - own(a) || cfgNat(sites[a[0]].name, sites[b[0]].name));
+  rows.forEach((r) => { r.c = cg.map((g) => r.c[g[0]]); });
+  const sn = (id) => (d.by.get(id) || {}).name || "", ord = { ap: 0, switch: 1, gateway: 2, "": 3 };
+  return { t: cfgC.t, n: d.R.size, sites: sites.length, cols: cg.map((g) => g.map((i) => ({ id: sites[i].id, name: sites[i].name }))), rows, same, sameK: [...sameK].map(([ckind, n]) => ({ ckind, n })).sort((a, b) => cfgNat(a.ckind, b.ckind)),
+    dev: [...dev.values()].map((e) => ({ ckind: e.ckind, n: e.n, d: e.s.size })).sort((a, b) => b.d - a.d || cfgNat(a.ckind, b.ckind)), noLoc: d.noLoc ? 1 : 0, skip: d.skipN, cur: CONFIG.SITE_ID,
+    pickS: sites.map((s) => ({ id: s.id, name: s.name })).sort((a, b) => cfgNat(a.name, b.name)), pickD: d.S.filter((s) => s.t === "dev" && !s.off).map((s) => ({ id: s.id, name: s.name, ty: s.ty, site: sn(s.site), sid: s.site })).sort((a, b) => cfgNat(a.site, b.site) || ord[a.ty] - ord[b.ty] || cfgNat(a.name, b.name)) };
+}
+const cfgScope = (d, id) => { const s = d.by.get(String(id)); if (!s) throw new Error("Diese Site oder dieses Gerät ist nicht mehr vorhanden."); return s; };
+const cfgHead = (d, s) => ({ id: s.id, lv: s.t, name: s.name, ty: s.ty || "", model: s.model || "", site: s.t === "dev" ? (d.by.get(s.site) || {}).name || "" : "" });
+// Zwei Sites oder zwei Geräte: was nur an einer Seite hängt, was gleich heißt, aber lokal angelegt ist oder für andere Gerätefunktionen gilt
+async function viewCfgCmp(id) {
+  const d = await cfgLoad(), [a, b] = String(id).split("|").map((x) => cfgScope(d, x)), dev = a.t === "dev" ? a : b.t === "dev" ? b : null, A = cfgOf(d, a, dev && a.t !== "dev" ? dev : null), B = cfgOf(d, b, dev && b.t !== "dev" ? dev : null), K = new Map(); let same = 0;
+  const k = (r) => { if (!K.has(r.k)) K.set(r.k, { ckind: r.k, a: [], b: [], x: [], same: 0 }); return K.get(r.k); }, ent = (r, e) => Object.assign({ lv: e.lv[e.lv.length - 1].t, loc: e.loc.length ? 1 : 0 }, cfgNm(r.n)), eq = (p, q) => p.size === q.size && [...p].every((x) => q.has(x));
+  d.R.forEach((r) => { const p = A.get(r), q = B.get(r); if (!p && !q) return; const g = k(r);
+    if (!q) g.a.push(ent(r, p)); else if (!p) g.b.push(ent(r, q)); else if (p.loc.join() !== q.loc.join()) g.x.push(Object.assign(ent(r, p.loc.length ? p : q), { why: "loc" })); else if (a.t === b.t && a.t === "site" && !eq(p.fn, q.fn)) g.x.push(Object.assign(ent(r, p), { why: "fn" })); else { g.same++; same++; } });
+  const srt = (l) => l.sort((x, y) => cfgNat(x.prof || x.vid || "", y.prof || y.vid || "")), kinds = [...K.values()].filter((g) => g.a.length || g.b.length || g.x.length).sort((p, q) => cfgNat(p.ckind, q.ckind)); kinds.forEach((g) => { srt(g.a); srt(g.b); srt(g.x); });
+  return { a: cfgHead(d, a), b: cfgHead(d, b), kinds, same, sameK: [...K.values()].filter((g) => g.same && !kinds.includes(g)).map((g) => ({ ckind: g.ckind, n: g.same })).sort((p, q) => cfgNat(p.ckind, q.ckind)), noLoc: d.noLoc ? 1 : 0, mix: a.t === "dev" && b.t === "dev" && a.ty !== b.ty ? 1 : 0, ds: a.t !== b.t ? 1 : 0 };
+}
+// Einträge einer Profilart. Die Hülle der Antwort heißt je Art anders: Gesucht wird die Liste, deren Einträge die erwarteten Namen tragen. Ohne Namen ist die Antwort selbst der eine Eintrag
+async function cfgRead(kind, q, names) {
+  const obj = (x) => x && typeof x === "object" && !Array.isArray(x), has = (x) => Object.values(x).some((v) => v != null && typeof v !== "object" && names.has(String(v)));
+  const lists = (o, n, out) => { if (Array.isArray(o)) { if (o.some(obj)) out.push(o.filter(obj)); } else if (obj(o) && n < 3) Object.values(o).forEach((v) => lists(v, n + 1, out)); return out; };
+  const out = [], seen = new Set();
+  for (let i = 0; i < 20; i++) {
+    const r = await cGet(`${NC}/${encodeURIComponent(kind)}?${q}${i ? "&offset=" + out.length : ""}`), c = lists(r, 0, []), l = names.size ? c.find((x) => x.some(has)) || c[0] || [] : obj(r) && Object.keys(r).length ? (c.length === 1 && Object.keys(r).length === 1 && Array.isArray(Object.values(r)[0]) ? c[0] : [r]) : [];
+    const neu = l.filter((x) => { const s = JSON.stringify(x); return !seen.has(s) && seen.add(s); }); out.push(...neu); if (!names.size || !neu.length || (l.length % 10 && l.length % 16)) break;
+  }
+  // Feld mit dem Namen: das, in dem die meisten erwarteten Namen stehen
+  const sc = {}; out.forEach((x) => Object.keys(x).forEach((k) => { if (x[k] != null && typeof x[k] !== "object" && names.has(String(x[k]))) sc[k] = (sc[k] || 0) + 1; }));
+  const key = Object.keys(sc).sort((a, b) => sc[b] - sc[a] || /name|^id$/.test(b) - /name|^id$/.test(a))[0] || ["name", "profile-name", "id"].find((k) => out.length && out.every((x) => x[k] != null && typeof x[k] !== "object")) || "";
+  const m = new Map(); out.forEach((x, i) => { let n = key && x[key] != null ? String(x[key]) : ""; while (m.has(n)) n += " (" + (i + 1) + ")"; m.set(n, x); }); return { m, key };
+}
+// Kennwörter, Schlüssel und Zertifikatsinhalte werden nie angezeigt, auch nicht verschlüsselt
+const CFG_SEC = /passw|passphrase|phrase|secret|cipher|hash|token|communit|credential|private|psk|(^|[.\]-])(pin|pem|md5|sha\d*)($|[.\[])|(^|[.\]-])key(-string|-value|-data)?($|[.\[])|cert(ificate)?-(data|content|body)/i;
+function cfgFlat(o, skip) {
+  const out = new Map(), walk = (v, p, n) => {
+    if (out.size >= 400) return;
+    if (CFG_SEC.test(p)) { if (v != null && v !== "" && typeof v !== "boolean") { out.set(p, { sec: 1 }); return; } }
+    if (Array.isArray(v)) { if (!v.length) out.set(p, { v: "[]" }); else if (v.every((x) => x === null || typeof x !== "object")) out.set(p, { txt: v.slice().sort(cfgNat).join(", ") }); else v.forEach((x, i) => { const id = x && typeof x === "object" && pick(x, "name", "id", "index", "vlan", "address"); walk(x, p + "[" + (id != null && typeof id !== "object" && cfgNum(String(id)) ? id : i + 1) + "]", n + 1); }); return; }
+    if (v && typeof v === "object") { const k = Object.keys(v); if (!k.length) out.set(p, { v: "{}" }); else if (n < 8) k.forEach((x) => { if (n || x !== skip) walk(v[x], p ? p + "." + x : x, n + 1); }); return; }
+    out.set(p, typeof v === "string" && v !== "" && !cfgNum(v) ? { txt: v.length > 300 ? v.slice(0, 300) + "…" : v } : { v: v == null || v === "" ? "–" : String(v) });
+  };
+  walk(o, "", 0); return out;
+}
+const cfgCell = (x) => (x ? (x.txt != null ? { desc: x.txt } : x) : null);   // „desc“ wird im anonymen Modus ersetzt
+const cfgNames = (d, kind) => { const o = new Set(); d.R.forEach((r) => { if (r.k === kind && r.n) o.add(r.n); }); return o; };
+// Wirksamer Stand einer Profilart laut Central, für eine Ebene oder zwei im Vergleich: „Art|Kennung“ bzw. „Art|Kennung|Kennung“
+async function viewCfgKind(id) {
+  const [kind, a0, b0] = String(id).split("|"), d = await cfgLoad(), ss = [a0, b0].filter(Boolean).map((x) => cfgScope(d, x)), names = cfgNames(d, kind), dv = ss.find((s) => s.t === "dev"), fq = (s) => (dv && s.t !== "dev" && d.known.has(dv.fn) ? "&device-function=" + dv.fn : "");
+  const R = await Promise.all(ss.map((s) => cfgRead(kind, `view-type=LOCAL&scope-id=${encodeURIComponent(s.id)}${fq(s)}&effective=true`, names))), out = { ckind: kind, s: ss.map((s) => cfgHead(d, s)), items: [], same: 0, more: 0 };
+  // Je Seite genau ein Eintrag mit verschiedenen Namen, etwa zwei DNS-Profile: Feld für Feld nebeneinander statt „nur hier“
+  if (ss.length === 2 && R.every((r) => r.m.size === 1) && [...R[0].m.keys()][0] !== [...R[1].m.keys()][0]) R.forEach((r) => { const x = [...r.m.values()][0]; r.m = new Map([["", x]]); r.key = ""; });
+  const all = [...new Set([].concat(...R.map((r) => [...r.m.keys()])))].sort(cfgNat);
+  all.forEach((n) => {
+    const x = R.map((r) => (r.m.has(n) ? cfgFlat(r.m.get(n), r.key) : null)), it = cfgNm(n);
+    if (ss.length === 1) it.f = [...x[0]].map(([k, v]) => ({ k, a: cfgCell(v) }));
+    else if (!x[0] || !x[1]) { it.only = x[0] ? "a" : "b"; it.f = [...(x[0] || x[1])].map(([k, v]) => ({ k, a: cfgCell(v) })); }
+    else { const p = x.map((m) => JSON.stringify([...m].sort((u, v) => (u[0] < v[0] ? -1 : 1)))); if (p[0] === p[1]) { out.same++; return; } it.f = [...new Set([...x[0].keys(), ...x[1].keys()])].filter((k) => JSON.stringify(x[0].get(k)) !== JSON.stringify(x[1].get(k))).map((k) => ({ k, a: cfgCell(x[0].get(k)), b: cfgCell(x[1].get(k)) })); }
+    if (out.items.length < 100) out.items.push(it); else out.more++;
+  });
+  return out;
+}
+// Ein Profil: wo es hängt und, bei Bibliotheksprofilen, was darin steht. „Art|Name“
+async function viewCfgProf(id) {
+  const s = String(id), i = s.indexOf("|"), kind = s.slice(0, i), name = s.slice(i + 1), d = await cfgLoad(), r = d.R.get(kind + "|" + name); if (!r) throw new Error("Dieses Profil ist nicht mehr vorhanden.");
+  const ord = ["global", "coll", "site", "group", "dev", "other"], at = [...r.at].map(([q, a]) => Object.assign(cfgLv(q), { fn: [...new Set([...a.lib, ...a.loc])].sort(), loc: a.loc.size ? 1 : 0, lib: a.lib.size ? 1 : 0, site: q.t === "dev" ? (d.by.get(q.site) || {}).name || "" : "" })).sort((a, b) => ord.indexOf(a.lv) - ord.indexOf(b.lv) || cfgNat(a.name, b.name));
+  const out = Object.assign({ ckind: kind, at, lib: at.some((x) => x.lib) ? 1 : 0, f: null, err: "" }, cfgNm(name));
+  if (out.lib) try { const l = await cfgRead(kind, "view-type=LIBRARY", cfgNames(d, kind)), x = l.m.get(name) || (!name && [...l.m.values()][0]); if (x) out.f = [...cfgFlat(x, l.key)].map(([k, v]) => ({ k, a: cfgCell(v) })); } catch (e) { if (e.lim) throw e; out.err = e.message; }
+  return out;
+}
+
+// ---------- Bericht zum Konfigurationsvergleich ----------
+// id = „Kennung|Kennung“: zwei Sites oder Geräte samt abweichenden Einstellungen. Ohne id: Unterschiede zwischen allen Sites, nur aus den Zuordnungen
+const CFGR_MAX = 25;   // so viele Profilarten mit Inhalt, je zwei Abfragen
+const CFGR_LV = { global: "Global", coll: "Site Collection", site: "Site", group: "Gerätegruppe", dev: "Gerät", other: "andere Ebene" };
+const CFGR_UP = new Set("aaa acl ap api arc arp bfd bgp cdp dap dhcp dns dsm evpn gw gpid gpids id ids ip ipm ipsla l2 l3 lacp lldp mac mka mpls mvrp nae nd ntp ospfv2 ospfv3 pim ptp qos rip rrm snmp stp ubt udp ufd usb vlan vrrp vsf vsx vxlan wlan".split(" "));
+const cfgKind = (k) => String(k).split("-").map((w, i) => (w === "ssids" ? "SSIDs" : CFGR_UP.has(w) ? w.toUpperCase() : i ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");   // wie cfgK in der Oberfläche
+async function cfgGather(id) {
+  if (!id) return { all: await viewConfig() };
+  const cmp = await viewCfgCmp(id), l = cmp.kinds.slice(0, CFGR_MAX), kinds = [];
+  for (const g of l) { let c = null, err = ""; try { c = await viewCfgKind(g.ckind + "|" + id); } catch (e) { if (e.lim) throw e; err = e.message; } kinds.push(Object.assign({}, g, { c, err })); }
+  return { cmp: Object.assign({}, cmp, { kinds: kinds.concat(cmp.kinds.slice(CFGR_MAX)) }), cut: cmp.kinds.length > CFGR_MAX ? 1 : 0 };
+}
+function cfgPdf(G) {   // G ist bereits anonymisiert, falls der anonyme Modus an ist
+  const T = (s) => tr(s), d = pdfDoc(), M = d.M, CW = d.CW, LOC = LANG === "en" ? "en-GB" : "de-DE", INK = "#1d1d1f", MUT = "#6e6e73", LINE = "#d8d8dc", ACC = "#338ced";
+  const now = new Date().toLocaleString(LOC, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }), nf = (n) => Number(n).toLocaleString(LOC), nm = (x) => x.prof || x.vid || T("Einstellungen");
+  const para = (t, size, color, x = 0) => pdfLines(d, t, CW - x, size).forEach((l) => { d.need(size + 4); d.text(M + x, d.y, l, { size, color }); d.y -= size + 3.5; });
+  const head = (t, sub) => { d.need(80); d.y -= 14; d.text(M, d.y, t, { size: 12.5, bold: true, max: CW - 150 }); if (sub) d.text(M + CW, d.y, sub, { size: 8.5, color: MUT, align: "r" }); d.y -= 6; d.line(M, d.y, M + CW, d.y, LINE, 0.6); d.y -= 13; };
+  // Tabelle mit umbrechenden Zellen. Sehr lange Zellen laufen auf der nächsten Seite weiter
+  const table = (cols, rows) => {
+    const sum = cols.reduce((s, c) => s + c[1], 0), w = cols.map((c) => (c[1] / sum) * CW), xs = w.map((_, i) => M + w.slice(0, i).reduce((s, x) => s + x, 0));
+    const hdr = () => { cols.forEach((c, i) => d.text(xs[i], d.y, c[0], { size: 8, bold: true, color: MUT, max: w[i] - 8 })); d.y -= 5; d.line(M, d.y, M + CW, d.y, LINE, 0.5); d.y -= 11; };
+    d.need(40); hdr();
+    rows.forEach((r) => {
+      const c = r.map((t, i) => pdfLines(d, String(t == null || t === "" ? "–" : t), w[i] - 10, 8.5, i === 0)), n = Math.max(...c.map((l) => l.length));
+      if (n <= 40 && d.y - n * 11 < M + 30) { d.page(); hdr(); }
+      for (let k = 0; k < n; k++) { if (d.y < M + 30) { d.page(); hdr(); } c.forEach((l, i) => { if (l[k] != null) d.text(xs[i], d.y, l[k], { size: 8.5, bold: i === 0, color: i ? INK : "#3a3a3e" }); }); d.y -= 11; }
+      d.y += 6; d.line(M, d.y, M + CW, d.y, "#ececf0", 0.4); d.y -= 10.5;
+    });
+    d.y -= 2;
+  };
+  const C = G.cmp, title = T("Konfigurationsvergleich (Beta)"), what = C ? C.a.name + " – " + C.b.name : T("Alle Sites");
+  d.page(); d.rect(0, d.PH - 6, d.PW, 6, ACC);
+  d.text(M, d.y - 8, title, { size: 21, bold: true }); d.text(M + CW, d.y - 8, "HPE Aruba Networking Central", { size: 10, bold: true, color: ACC, align: "r" }); d.y -= 28;
+  para([G.org, what].filter(Boolean).join(" · "), 11.5, INK);
+  para(T("Erstellt am") + " " + now + (ANON ? " · " + T("anonymisiert") : "") + (DEMO ? " · " + T("Demo-Daten") : ""), 8.5, MUT);
+  if (C) {
+    const n = C.kinds.reduce((s, g) => s + g.a.length + g.b.length + g.x.length, 0), info = (x) => [T(x.lv === "site" ? "Site" : "Gerät"), x.site, x.model].filter(Boolean).join(" · ");
+    head(T("Überblick"), n ? T(nf(n) + (n === 1 ? " Unterschied" : " Unterschiede")) : T("keine Unterschiede"));
+    table([["", 1], [C.a.name, 1.5], [C.b.name, 1.5]], [[T("Art"), info(C.a), info(C.b)], [T("Eigene Profile"), nf(C.kinds.reduce((s, g) => s + g.a.length, 0)), nf(C.kinds.reduce((s, g) => s + g.b.length, 0))], [T("Gleiche Profile"), nf(C.same), nf(C.same)]]);
+    if (C.ds) para(T("An der Site zählen nur Profile, die für die Gerätefunktion dieses Geräts gelten."), 8.5, MUT);
+    if (C.mix) para(T("Die Geräte sind verschiedener Art. Viele Profile gelten darum nur für eines davon."), 8.5, MUT);
+    if (!C.kinds.length) para(T("Beide haben dieselben Profile."), 9.5, INK);
+    const cell = (x) => (!x ? T("nicht gesetzt") : x.sec ? T("nicht angezeigt") : x.desc != null ? x.desc : x.v === "true" ? T("ja") : x.v === "false" ? T("nein") : x.v === "[]" || x.v === "{}" ? T("leer") : x.v), lv = (x) => T(CFGR_LV[x.lv]) + (x.loc ? ", " + T("lokal") : "");
+    C.kinds.forEach((g) => {
+      head(cfgKind(g.ckind), g.same ? T(nf(g.same) + (g.same === 1 ? " weiteres Profil ist gleich" : " weitere Profile sind gleich")) : "");
+      table([[T("Profil"), 1], [C.a.name, 1], [C.b.name, 1]], g.a.map((x) => [nm(x), lv(x), T("fehlt")]).concat(g.b.map((x) => [nm(x), T("fehlt"), lv(x)]), g.x.map((x) => { const t = T(x.why === "fn" ? "andere Gerätefunktionen" : "Inhalt kann abweichen"); return [nm(x), t, t]; })));
+      if (g.err) { para(T("Inhalt nicht abrufbar:") + " " + g.err, 8.5, MUT); return; }
+      const f = []; if (g.c) g.c.items.forEach((x) => { if (!x.only) x.f.forEach((y) => f.push([(x.prof || x.vid ? nm(x) + ": " : "") + y.k, cell(y.a), cell(y.b)])); });
+      if (f.length) { d.need(60); d.y -= 2; d.text(M, d.y, T("Abweichende Einstellungen"), { size: 9.5, bold: true }); d.y -= 14; table([[T("Einstellung"), 1.2], [C.a.name, 1], [C.b.name, 1]], f.slice(0, 200)); if (f.length > 200) para(T("+ " + (f.length - 200) + " weitere"), 8.5, MUT); }
+    });
+    if (G.cut) para(T("Einstellungen sind nur für die ersten 25 Profilarten verglichen."), 8.5, MUT);
+    if (C.sameK.length) { head(T("Gleiche Profilarten"), ""); para(C.sameK.map((x) => cfgKind(x.ckind) + " (" + nf(x.n) + ")").join(", "), 9, INK); }
+  } else {
+    const A = G.all, S = (r, on) => { const l = []; r.c.forEach((c, i) => { if (!!c === on) A.cols[i].forEach((s) => l.push(s.name)); }); return l; }, max = 12, list = (l) => (!l.length ? "–" : l.length === A.sites ? T("alle Sites") : l.slice(0, max).join(", ") + (l.length > max ? " " + T("+ " + (l.length - max) + " weitere") : ""));
+    head(T("Unterschiede zwischen Sites"), nf(A.rows.length)); if (!A.rows.length) para(T("Alle Sites haben dieselben Profile."), 9.5, INK);
+    [...new Set(A.rows.map((r) => r.ckind))].forEach((k) => { d.need(74); d.text(M, d.y, cfgKind(k), { size: 10, bold: true }); d.y -= 15; table([[T("Profil"), 1.2], [T("Vorhanden an"), 1.6], [T("Fehlt an"), 1.6]], A.rows.filter((r) => r.ckind === k).map((r) => [nm(r) + (r.loc ? " (" + T("lokal") + ")" : ""), list(S(r, true)), list(S(r, false))])); d.y -= 6; });
+    if (A.sameK.length) { head(T("An allen Sites gleich"), nf(A.same)); para(A.sameK.map((x) => cfgKind(x.ckind) + " (" + nf(x.n) + ")").join(", "), 9, INK); }
+  }
+  d.need(50); d.y -= 10; if ((C || G.all).noLoc) para(T("Lokale Profile waren nicht abrufbar. Angezeigt sind nur Profile aus der Bibliothek."), 8, MUT);
+  para(T(C ? "Wirksamer Stand laut Central, über alle Ebenen zusammengeführt. Kennwörter und Schlüssel werden nicht angezeigt und nicht verglichen." : "Gezeigt wird, was in Central zugeordnet ist."), 8, MUT);
+  return d.build(title + " " + what, (x, i, n) => { x.line(M, M - 6, M + CW, M - 6, LINE, 0.5); x.text(M, M - 18, "Central Dashboard " + VERSION + " · " + title + " · " + now, { size: 7.5, color: MUT, max: CW - 80 }); x.text(M + CW, M - 18, T("Seite") + " " + i + " / " + n, { size: 7.5, color: MUT, align: "r" }); });
+}
+async function cfgReport(id) {
+  const g = TGEN, G0 = await cfgGather(id); if (g !== TGEN) throw new Error("Tenant gewechselt");
+  const G = toUI(Object.assign({ org: orgName() }, G0)), dt = new Date(), p2 = (n) => String(n).padStart(2, "0"), cl = (s) => String(s).replace(/[^\wÄÖÜäöüß-]+/g, "-").slice(0, 30);
+  const path = fm.joinPath(fm.temporaryDirectory(), (LANG === "en" ? "Configuration-comparison_" : "Konfigurationsvergleich_") + (G.cmp ? cl(G.cmp.a.name) + "_" + cl(G.cmp.b.name) : LANG === "en" ? "all-sites" : "alle-Sites") + "_" + dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()) + "_" + p2(dt.getHours()) + p2(dt.getMinutes()) + ".pdf");
+  fm.write(path, Data.fromBase64String(b64Bytes(cfgPdf(G)))); return path;
+}
+
 const CSS = `
 :root{--bg:#0e0e10;--card:#1a1a1d;--card2:#232327;--line:#2a2a2e;--t1:#efefef;--t2:#9c9c9c;--t3:#6e6e73;--ctl:#2a2a2e;--trk:#2c2c30;--hov:#232327;--deep:#151517;--dash:#3a3a3e;--warnbg:#3a2a10;--badT:#ff8a8b;--okT:#5fd872;--fT:#b9adf5;--spT:#c9c9cc;--shd:rgba(0,0,0,.5);color-scheme:dark;
 
@@ -3459,7 +3708,17 @@ input.search{background:var(--ctl);border:0;border-radius:11px;color:var(--t1);f
   .kpi .v{font-size:24px}
   header h1{font-size:20px}
   .grid .card .scroll{max-height:300px}
-}`;
+}
+.cfgp{margin-bottom:10px}.cfgp .btn:disabled{opacity:.4}
+.cfgm{display:inline-block;width:12px;height:12px;border-radius:50%;box-sizing:border-box;vertical-align:-1px;border:1.5px solid var(--t3);opacity:.45}
+.cfgm.s,.cfgm.g,.cfgm.d,.cfgm.i,.cfgm.a,.cfgm.b,.cfgm.x{opacity:1}.cfgm.s,.cfgm.a{background:var(--acc);border-color:var(--acc)}.cfgm.g{background:linear-gradient(90deg,var(--acc) 50%,transparent 50%);border-color:var(--acc)}.cfgm.d{border-color:var(--acc)}.cfgm.i{background:var(--t3)}
+.cfgm.b{background:var(--u4);border-color:var(--u4);border-radius:3px}.cfgm.x{border-color:var(--t2);background:linear-gradient(135deg,var(--acc) 50%,var(--u4) 50%)}
+.cfgt td.c,.cfgt th+th{text-align:center}.cfgt th+th{max-width:130px;overflow:hidden;text-overflow:ellipsis;color:var(--t1)}.cfgt th.on{color:var(--acc)}.cfgt td.nm,.cfgt th:first-child{position:sticky;left:0;background:var(--card);z-index:1}.cfgt .cfgh td{color:var(--t2);font-size:12.5px;font-weight:600;padding-top:14px}
+.cfgl{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 16px}.cfgl>span{display:inline-flex;align-items:center;gap:6px}
+.cfgq{font-size:13px;font-weight:600;color:var(--t2);margin:10px 0 2px;overflow-wrap:anywhere}.cfge{padding:4px 0 4px 18px;overflow-wrap:anywhere}
+.cfgv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 14px;font-size:14px}.cfgv.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}.cfgv>*{overflow-wrap:anywhere;min-width:0}.cfgv .k{color:var(--t2)}
+.cfg2{grid-template-columns:1fr 1fr}
+`;
 
 // Läuft in der WebView (wird als Text eingebettet – nur Browser-APIs verwenden)
 function UI() {
@@ -4268,6 +4527,14 @@ function UI() {
       return '<div class="item tap" data-exp="' + id + '"><span class="dot ' + toneDot(e.tone) + '"></span><div class="tx">' + head + '</div><div class="tm">' + hm(e.t) + "<br>" + ago(e.t) + '</div></div><div class="exp" id="' + id + '">' + det + "</div>";
     }).join("") + (list.length > (ui.limit || 200) ? '<div style="padding:10px 0"><button class="chip" onclick="setUi(\'limit\',' + ((ui.limit || 200) + 300) + ')">Weitere anzeigen</button></div>' : "");
   }
+  // Konfigurationsvergleich: Profilart lesbar („wlan-ssids“ → „WLAN SSIDs“), Name eines Profils, Ebene, Tabelle der Einstellungen
+  const CFGU = "aaa acl ap api arc arp bfd bgp cdp dap dhcp dns dsm evpn gw gpid gpids id ids ip ipm ipsla l2 l3 lacp lldp mac mka mpls mvrp nae nd ntp ospfv2 ospfv3 pim ptp qos rip rrm snmp ssids stp ubt udp ufd usb vlan vrrp vsf vsx vxlan wlan".split(" ");
+  const cfgK = (k) => String(k).split("-").map((w, i) => (w === "ssids" ? "SSIDs" : CFGU.indexOf(w) >= 0 ? w.toUpperCase() : i ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+  const cfgN = (x) => x.prof || x.vid || "", CFGL = { global: "Global", coll: "Site Collection", site: "Site", group: "Gerätegruppe", dev: "Gerät", other: "andere Ebene" };
+  const cfgTab = (f, hd) => {
+    const c = (x) => (!x ? '<span class="muted">nicht gesetzt</span>' : x.sec ? '<span class="muted">nicht angezeigt</span>' : x.desc != null ? esc(x.desc) : x.v === "true" ? "ja" : x.v === "false" ? "nein" : x.v === "[]" || x.v === "{}" ? '<span class="muted">leer</span>' : esc(x.v)), l = f.slice(0, 150);
+    return '<div class="cfgv' + (hd ? " two" : "") + '">' + (hd ? "<b></b>" + hd.map((x, i) => "<b><i class='cfgm " + "ab"[i] + "'></i> <span>" + esc(x) + "</span></b>").join("") : "") + l.map((x) => '<div class="k">' + esc(x.k) + "</div><div>" + c(x.a) + "</div>" + (hd ? "<div>" + c(x.b) + "</div>" : "")).join("") + "</div>" + (f.length > l.length ? '<div class="note">+ ' + (f.length - l.length) + " weitere</div>" : "");
+  };
   const chip = (label, on, js) => '<button class="chip' + (on ? " on" : "") + '" onclick="' + js + '">' + label + "</button>";
 
   // ---------- Zeitreihen-Diagramme (Linien, Punkte, Zeitleiste) mit Fadenkreuz ----------
@@ -4630,6 +4897,7 @@ function UI() {
         nav("eye", "#5e5ce6", "Bekannte Themen", "", "go({view:'known',title:'Bekannte Themen'})", "", "Kommentare und Review-Daten für die Berichte"),
         nav("layers", "#00a888", "Tenants", d.tenant, "go({view:'tenants',title:'Tenants'})", dis, "Central-Konten speichern und wechseln"),
         nav("receipt-text", "#00a888", "Subscriptions", d.lic ? (d.lic.iss ? d.lic.iss + (d.lic.iss === 1 ? " Hinweis" : " Hinweise") : d.lic.n ? d.lic.n + " aktiv" : "") : "", "go({view:'subs',title:'Subscriptions'})"),
+        nav("layers", "#5e5ce6", "Konfigurationsvergleich", "", "go({view:'config',title:'Konfigurationsvergleich'})", "", "Profile je Site und Gerät, Testversion"),
         nav("building-2", "#338ced", "Site", d.site, "sAct('site')", dis),
         nav("key-round", "#8e8e93", "Zugangsdaten ändern", "", "sAct('cred')", dis),
         nav("cloud", "#5ac8fa", "Central-Cluster", d.host, "sAct('base')", dis),
@@ -5043,6 +5311,51 @@ function UI() {
       d.blocks.forEach((b) => { if (b.tech) return; h += '<div class="card">' + (b.h ? "<h2>" + esc(b.h) + (b.rows ? ' <span class="sub">' + (b.rows.length + b.more) + "</span>" : "") + "</h2>" : "") + (b.txt ? '<div class="ltx">' + lnk(b.txt) + "</div>" : b.kv ? '<div class="kvw">' + kv(b.kv.map((x) => [x[0], lnk(x[1])])) + "</div>" : "<div class='tw'><table><thead><tr>" + b.cols.map((c) => "<th>" + esc(c) + "</th>").join("") + "</tr></thead><tbody>" + b.rows.map((r) => "<tr>" + r.map((c) => "<td>" + lnk(c || "–") + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>" + (b.more ? '<div class="note">' + b.more + " weitere Zeilen</div>" : "")) + "</div>"; });
       const te = d.blocks.find((b) => b.tech); if (te) h += '<div class="card"><div class="item tap" data-exp="insTe"><div class="tx"><div class="tt">Technische Angaben</div></div><div class="tm num">' + te.kv.length + ' ›</div></div><div class="exp" id="insTe"><div class="kvw">' + kv(te.kv.map((x) => [x[0], esc(x[1])])) + "</div></div></div>";
       return h + (d.blocks.length ? "" : '<div class="note">Central liefert zu diesem Insight keine weiteren Einzelheiten.</div>');
+    },
+    config(d, v) {
+      const u = v.ui, F = (r) => (!u.k || r.ckind === u.k) && (!u.ty || r.ty.indexOf(u.ty) >= 0), l = d.rows.filter(F), MAX = 200, sub = d.sites + (d.sites === 1 ? " Site" : " Sites") + " · " + nf(d.n) + (d.n === 1 ? " Profil" : " Profile"); v.sub = sub; $("dSub").textContent = sub;
+      const sel = (key, label, vals) => '<select class="sel' + (u[key] ? " on" : "") + '" onchange="setUi(\'' + key + '\',this.value)"><option value="">' + esc(label) + "</option>" + vals.map(([a, b]) => '<option value="' + esc(a) + '"' + (a === u[key] ? " selected" : "") + ">" + esc(b) + "</option>").join("") + "</select>";
+      // Vergleich: zwei Sites, zwei Geräte oder ein Gerät mit einer Site. Beim Gerät ist seine eigene Site vorgewählt
+      const m = u.m || "", dl = d.pickD.map((x) => [x.id, [x.site, x.name].filter(Boolean).join(" · ")]), sl = d.pickS.map((x) => [x.id, x.name]); if (!m && u.sa == null) u.sa = d.cur;
+      const M = { "": ["sa", "Erste Site …", sl, "sb", "Zweite Site …", sl], d: ["da", "Erstes Gerät …", dl, "db", "Zweites Gerät …", dl], x: ["xd", "Gerät …", dl, "xs", "Site …", sl] }[m];
+      if (m === "x" && u.xd && u.xd !== u._xd) { u._xd = u.xd; const g = d.pickD.find((x) => x.id === u.xd); if (!u.xs && g && sl.some((x) => x[0] === g.sid)) u.xs = g.sid; }
+      const inL = (l, id) => l.some((x) => x[0] === id), ok = inL(M[2], u[M[0]]) && inL(M[5], u[M[3]]) && u[M[0]] !== u[M[3]], few = m === "x" ? (dl.length ? "" : "Kein Gerät ist im neuen Central konfiguriert.") : M[2].length > 1 ? "" : m ? "Weniger als zwei Geräte sind im neuen Central konfiguriert." : "Dieses Konto hat nur eine Site.";
+      let h = '<div class="card"><h2>Vergleichen</h2><div class="chips cfgp">' + chip("Sites", !m, "setUi('m','')") + chip("Geräte", m === "d", "setUi('m','d')") + chip("Gerät mit Site", m === "x", "setUi('m','x')") + "</div>" + (few ? '<div class="empty">' + few + "</div>"
+        : '<div class="chips cfgp">' + sel(M[0], M[1], M[2]) + sel(M[3], M[4], M[5]) + '<button class="btn" ' + (ok ? G({ view: "cfgcmp", id: u[M[0]] + "|" + u[M[3]], title: "Vergleich" }) : "disabled") + ">Vergleichen</button></div>") + "</div>";
+      const kinds = [...new Set(d.rows.map((r) => r.ckind))], CT = { s: ["s", "an der Site"], g: ["g", "über Gerätegruppe"], d: ["d", "an einzelnen Geräten"], i: ["i", "von Global geerbt"], "": ["", "fehlt"] }, mk = (c) => '<i class="cfgm ' + CT[c][0] + '"></i>', nS = d.sites, wide = !phone(), C = wide ? d.cols.slice(0, 12) : [];
+      h += '<div class="card"><h2>Unterschiede zwischen Sites <span class="sub">' + nf(l.length) + "</span></h2>" + (d.rows.length > 8 ? '<div class="chips cfgp">' + sel("k", "Alle Profilarten", kinds.map((k) => [k, cfgK(k)])) + sel("ty", "Alle Gerätearten", [["ap", "Access Points"], ["switch", "Switches"], ["gateway", "Gateways"]]) + "</div>" : "");
+      const head = (r, i) => !i || l[i - 1].ckind !== r.ckind, go1 = (r) => G({ view: "cfgprof", id: r.ckind + "|" + cfgN(r), title: cfgN(r) || cfgK(r.ckind) }), nm = (r) => (cfgN(r) ? esc(cfgN(r)) : "<span>Einstellungen</span>") + (r.loc ? ' <span class="badge">lokal</span>' : "");
+      if (!l.length) h += '<div class="empty">' + (d.rows.length ? "Keine Profile für diesen Filter." : "Alle Sites haben dieselben Profile.") + "</div>";
+      else if (wide) h += "<div class='tw cfgt'><table><thead><tr><th>Profil</th>" + C.map((c, i) => '<th class="tap' + (u.c === i ? " on" : "") + '" onclick="setUi(\'c\',' + (u.c === i ? "null" : i) + ')"><b>' + esc(c[0].name) + "</b>" + (c.length > 1 ? " <span>+" + (c.length - 1) + "</span>" : "") + "</th>").join("") + "</tr></thead><tbody>" + l.slice(0, MAX).map((r, i) => (head(r, i) ? '<tr class="cfgh"><td>' + esc(cfgK(r.ckind)) + "</td>" + C.map(() => "<td></td>").join("") + "</tr>" : "") + '<tr class="tap"' + go1(r) + '><td class="nm">' + nm(r) + "</td>" + C.map((_, j) => '<td class="c">' + mk(r.c[j]) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+      else h += l.slice(0, MAX).map((r, i) => { const n = r.c.reduce((s, c, j) => s + (c ? d.cols[j].length : 0), 0); return (head(r, i) ? '<div class="sec">' + esc(cfgK(r.ckind)) + "</div>" : "") + '<div class="item tap"' + go1(r) + '><div class="tx"><div class="tt">' + nm(r) + '</div></div><div class="tm num">' + n + " / " + nS + " Sites</div></div>"; }).join("");
+      if (l.length) h += (l.length > MAX ? '<div class="note">+ ' + (l.length - MAX) + " weitere, bitte filtern</div>" : "") + (wide && u.c != null && C[u.c] ? '<div class="note"><span>Gleich belegt:</span> ' + C[u.c].map((x) => esc(x.name)).join(", ") + "</div>" : "") + (wide ? (d.cols.length > C.length ? '<div class="note">+ ' + (d.cols.length - C.length) + " weitere Spalten. Einzelne Sites lassen sich oben vergleichen.</div>" : "") + '<div class="legend cfgl">' + ["s", "g", "d", "i", ""].map((c) => "<span>" + mk(c) + "<span>" + CT[c][1] + "</span></span>").join("") + "</div>" : "");
+      h += "</div>";
+      const fold = (id, t, n, l, r) => (l.length ? '<div class="card"><div class="item tap" data-exp="' + id + '"><div class="tx"><div class="tt">' + t + '</div></div><div class="tm num">' + nf(n) + ' ›</div></div><div class="exp" id="' + id + '">' + l.map((x) => '<div class="item"><div class="tx"><div class="tt">' + esc(cfgK(x.ckind)) + '</div></div><div class="tm">' + r(x) + "</div></div>").join("") + "</div></div>" : ""), pn = (n) => nf(n) + (n === 1 ? " Profil" : " Profile");
+      h += '<div class="cols">' + fold("cfgS", "An allen Sites gleich", d.same, d.sameK, (x) => pn(x.n)) + fold("cfgD", "Nur an einzelnen Geräten", d.dev.reduce((s, x) => s + x.n, 0), d.dev, (x) => "<span>" + pn(x.n) + "</span> · <span>" + nf(x.d) + (x.d === 1 ? " Gerät" : " Geräte") + "</span>") + "</div>";
+      h += '<div class="chips"><button class="btn" onclick="send(\'cfgreport\',{id:\'\'})">PDF-Bericht für alle Sites (Beta)</button></div>';
+      return h + (d.noLoc ? '<div class="note">Lokale Profile waren nicht abrufbar. Angezeigt sind nur Profile aus der Bibliothek.</div>' : "") + '<div class="note">Gezeigt wird, was in Central zugeordnet ist. Welche Einstellung am Ende gilt, zeigt der Vergleich beim Antippen einer Profilart.' + (d.skip ? " Geräte, die nicht im neuen Central konfiguriert sind, fehlen in der Auswahl." : "") + "</div>";
+    },
+    cfgcmp(d, v) {
+      const n = d.kinds.reduce((s, g) => s + g.a.length + g.b.length + g.x.length, 0); v.sub = n ? nf(n) + (n === 1 ? " Unterschied" : " Unterschiede") : "keine Unterschiede"; $("dSub").textContent = v.sub;
+      const side = (x, c) => '<div class="fact"><div class="l"><i class="cfgm ' + c + '"></i> <span>' + (x.lv === "site" ? "Site" : "Gerät") + '</span></div><div class="v">' + esc(x.name) + "</div>" + (x.lv === "dev" ? '<div class="fsub">' + esc([x.site, x.model].filter(Boolean).join(" · ")) + "</div>" : "") + "</div>";
+      const btn = '<div class="chips"><button class="btn" onclick="send(\'cfgreport\',{id:\'' + esc(d.a.id + "|" + d.b.id) + "'})\">PDF-Bericht erstellen (Beta)</button></div>";
+      let h = '<div class="facts cfg2">' + side(d.a, "a") + side(d.b, "b") + "</div>" + btn + (d.ds ? '<div class="note">An der Site zählen nur Profile, die für die Gerätefunktion dieses Geräts gelten.</div>' : "") + (d.mix ? '<div class="note">Die Geräte sind verschiedener Art. Viele Profile gelten darum nur für eines davon.</div>' : "");
+      const li = (l, t, c) => (l.length ? '<div class="cfgq"><i class="cfgm ' + c + '"></i> <span>' + t + "</span></div>" + l.slice(0, 12).map((x) => '<div class="cfge"><span>' + (cfgN(x) ? esc(cfgN(x)) : "Einstellungen") + "</span>" + (x.why === "fn" ? ' <span class="muted">andere Gerätefunktionen</span>' : ' <span class="muted">' + CFGL[x.lv] + "</span>" + (x.loc ? ' <span class="badge">lokal</span>' : "")) + "</div>").join("") + (l.length > 12 ? '<div class="note">+ ' + (l.length - 12) + " weitere</div>" : "") : "");
+      h += d.kinds.length ? '<div class="cols">' + d.kinds.map((g) => '<div class="card"><h2 class="tap"' + G({ view: "cfgkind", id: g.ckind + "|" + d.a.id + "|" + d.b.id, title: cfgK(g.ckind) }) + ">" + esc(cfgK(g.ckind)) + '<span class="sub">Inhalt vergleichen</span></h2>' + li(g.a, "nur " + esc(d.a.name), "a") + li(g.b, "nur " + esc(d.b.name), "b") + li(g.x, "an beiden, Inhalt kann abweichen", "x") + (g.same ? '<div class="note">' + nf(g.same) + (g.same === 1 ? " weiteres Profil ist gleich" : " weitere Profile sind gleich") + "</div>" : "") + "</div>").join("") + "</div>" : '<div class="card"><div class="empty">Beide haben dieselben Profile.</div></div>';
+      if (d.sameK.length) h += '<div class="card"><div class="item tap" data-exp="cfgE"><div class="tx"><div class="tt">Gleiche Profilarten</div></div><div class="tm num">' + nf(d.sameK.length) + ' ›</div></div><div class="exp" id="cfgE">' + d.sameK.map((x) => '<div class="item"><div class="tx"><div class="tt">' + esc(cfgK(x.ckind)) + '</div></div><div class="tm">' + nf(x.n) + (x.n === 1 ? " Profil" : " Profile") + "</div></div>").join("") + "</div></div>";
+      return h + (d.noLoc ? '<div class="note">Lokale Profile waren nicht abrufbar. Angezeigt sind nur Profile aus der Bibliothek.</div>' : "");
+    },
+    cfgkind(d, v) {
+      const two = d.s.length > 1, n = d.items.length + d.more; v.sub = two ? (n ? nf(n) + (n === 1 ? " Abweichung" : " Abweichungen") : "kein Unterschied") : d.s[0].name || "Global"; $("dSub").textContent = v.sub;
+      let h = ""; if (!d.items.length) h = '<div class="card"><div class="empty">' + (two ? (d.same ? "Der Inhalt ist an beiden gleich." : "Central nennt für beide keine Einträge.") : "Central nennt hier keine Einträge.") + "</div></div>";
+      h += d.items.map((x) => '<div class="card"><h2>' + (cfgN(x) ? esc(cfgN(x)) : "Einstellungen") + (x.only ? '<span class="sub">nur ' + esc(d.s[x.only === "a" ? 0 : 1].name) + "</span>" : "") + "</h2>" + cfgTab(x.f, two && !x.only ? d.s.map((s) => s.name || "Global") : null) + "</div>").join("");
+      return h + (d.more ? '<div class="note">+ ' + d.more + " weitere</div>" : "") + (two && d.same && d.items.length ? '<div class="note">' + nf(d.same) + (d.same === 1 ? " Eintrag ist gleich" : " Einträge sind gleich") + "</div>" : "") + '<div class="note">Wirksamer Stand laut Central, über alle Ebenen zusammengeführt. Kennwörter und Schlüssel werden nicht angezeigt und nicht verglichen.</div>';
+    },
+    cfgprof(d, v) {
+      v.sub = cfgK(d.ckind); $("dSub").textContent = v.sub; const l = d.at, MAX = 100, all = 18, fn = (f) => (f.length >= all || f.indexOf("ALL") >= 0 ? "<span>alle Gerätefunktionen</span>" : esc(f.map((x) => x.replace(/_/g, " ")).join(", ")));
+      let h = '<div class="cols"><div class="card"><h2>Zugeordnet <span class="sub">' + nf(l.length) + "</span></h2>" + l.slice(0, MAX).map((x) => { const on = x.lv === "site" || x.lv === "dev" || (x.loc && x.lv !== "other"); return '<div class="item' + (on ? ' tap"' + G({ view: "cfgkind", id: d.ckind + "|" + x.id, title: cfgK(d.ckind) }) : '"') + '><div class="tx"><div class="tt">' + (x.name ? esc(x.name) : "Global") + (x.loc ? ' <span class="badge">lokal</span>' : "") + '</div><div class="dd">' + (x.lv === "global" ? "" : "<span>" + CFGL[x.lv] + "</span> · ") + (x.site ? esc(x.site) + " · " : "") + fn(x.fn) + "</div></div>" + (on ? '<div class="tm">›</div>' : "") + "</div>"; }).join("") + (l.length > MAX ? '<div class="note">+ ' + (l.length - MAX) + " weitere</div>" : "") + "</div>";
+      h += '<div class="card"><h2>Inhalt</h2>' + (d.f && d.f.length ? cfgTab(d.f) : '<div class="empty">' + (d.err ? "<span>Inhalt nicht abrufbar:</span> <span>" + esc(d.err) + "</span>" : d.lib ? "Central nennt keinen Inhalt." : "Lokal angelegt: Der Inhalt steht an jeder Ebene einzeln. Antippen zeigt ihn.") + "</div>") + "</div></div>";
+      return h + '<div class="note">Kennwörter und Schlüssel werden nicht angezeigt.</div>';
     },
     timeline(d, v) {
       const u = v.ui, r = range(), K = u.k != null ? u.k : "adfc", ap = u.ap || "", apN = ap ? (d.devs.find((x) => x.id === ap) || {}).name || "" : "";
@@ -5879,6 +6192,11 @@ async function main() {
           await js(`toast(${JSON.stringify(tr(wA === "s" ? "Themen für den Bericht werden gesammelt …" : "PDF-Bericht wird erstellt …"))}, "")`);
           try { const G = await gatherReport(wA); if (wA === "s" && knownAsk(G)) { await js(`document.getElementById("toast").className="toast";go({ view: "interview", title: "Themen vor dem Bericht" })`); continue; } const p = makeReport(G); step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); }
           catch (e) { await js(`toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
+        } else if (ev.type === "cfgreport") {
+          await js(`toast(${JSON.stringify(tr("PDF-Bericht wird erstellt …"))}, "")`); front = true;
+          try { const p = await cfgReport(fromUI(String(ev.id || ""))); step("Bericht: " + p.split("/").pop()); await js(`document.getElementById("toast").className="toast"`); await QuickLook.present(p, true); }
+          catch (e) { await js(`toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
+          front = false;
         } else if (ev.type === "known") {
           try {
             await knownSave(ev.l);
@@ -5936,6 +6254,78 @@ async function main() {
 // ------------------------- Übersetzungen (Deutsch → Englisch) --------
 const I18N = {
   dict: {
+    "Gerät mit Site": "Device with site",
+    "Gerät …": "Device …",
+    "Site …": "Site …",
+    "Kein Gerät ist im neuen Central konfiguriert.": "No device is configured in new Central.",
+    "An der Site zählen nur Profile, die für die Gerätefunktion dieses Geräts gelten.": "At the site, only profiles that apply to this device's function are counted.",
+    "PDF-Bericht für alle Sites (Beta)": "PDF report for all sites (beta)",
+    "PDF-Bericht erstellen (Beta)": "Create PDF report (beta)",
+    "Konfigurationsvergleich (Beta)": "Configuration comparison (beta)",
+    "alle Sites": "all sites",
+    "Überblick": "Overview",
+    "Eigene Profile": "Own profiles",
+    "Gleiche Profile": "Identical profiles",
+    "Inhalt kann abweichen": "content may differ",
+    "Abweichende Einstellungen": "Differing settings",
+    "Einstellung": "Setting",
+    "Einstellungen sind nur für die ersten 25 Profilarten verglichen.": "Settings are compared for the first 25 profile types only.",
+    "Vorhanden an": "Present at",
+    "Fehlt an": "Missing at",
+    "Gezeigt wird, was in Central zugeordnet ist.": "Shows what is assigned in Central.",
+    "Konfigurationsvergleich": "Configuration comparison",
+    "Profile je Site und Gerät, Testversion": "Profiles per site and device, test version",
+    "Vergleichen": "Compare",
+    "Vergleich": "Comparison",
+    "Weniger als zwei Geräte sind im neuen Central konfiguriert.": "Fewer than two devices are configured in new Central.",
+    "Dieses Konto hat nur eine Site.": "This account has only one site.",
+    "Erstes Gerät …": "First device …",
+    "Zweites Gerät …": "Second device …",
+    "Erste Site …": "First site …",
+    "Zweite Site …": "Second site …",
+    "an der Site": "at the site",
+    "über Gerätegruppe": "via device group",
+    "an einzelnen Geräten": "on individual devices",
+    "von Global geerbt": "inherited from Global",
+    "fehlt": "missing",
+    "Unterschiede zwischen Sites": "Differences between sites",
+    "Alle Profilarten": "All profile types",
+    "Alle Gerätearten": "All device types",
+    "lokal": "local",
+    "Keine Profile für diesen Filter.": "No profiles for this filter.",
+    "Alle Sites haben dieselben Profile.": "All sites have the same profiles.",
+    "Gleich belegt:": "Same profiles:",
+    "An allen Sites gleich": "Same at all sites",
+    "Nur an einzelnen Geräten": "On individual devices only",
+    "Lokale Profile waren nicht abrufbar. Angezeigt sind nur Profile aus der Bibliothek.": "Local profiles could not be retrieved. Only library profiles are shown.",
+    "Gezeigt wird, was in Central zugeordnet ist. Welche Einstellung am Ende gilt, zeigt der Vergleich beim Antippen einer Profilart.": "Shows what is assigned in Central. To see which setting finally applies, open a comparison and tap a profile type.",
+    "Gezeigt wird, was in Central zugeordnet ist. Welche Einstellung am Ende gilt, zeigt der Vergleich beim Antippen einer Profilart. Geräte, die nicht im neuen Central konfiguriert sind, fehlen in der Auswahl.": "Shows what is assigned in Central. To see which setting finally applies, open a comparison and tap a profile type. Devices not configured in new Central are not listed.",
+    "keine Unterschiede": "no differences",
+    "kein Unterschied": "no difference",
+    "Gerätegruppe": "Device group",
+    "andere Ebene": "other level",
+    "Die Geräte sind verschiedener Art. Viele Profile gelten darum nur für eines davon.": "The devices are of different types, so many profiles apply to only one of them.",
+    "andere Gerätefunktionen": "different device functions",
+    "alle Gerätefunktionen": "all device functions",
+    "Inhalt vergleichen": "Compare content",
+    "an beiden, Inhalt kann abweichen": "on both, content may differ",
+    "Beide haben dieselben Profile.": "Both have the same profiles.",
+    "Gleiche Profilarten": "Identical profile types",
+    "Der Inhalt ist an beiden gleich.": "The content is the same on both.",
+    "Central nennt für beide keine Einträge.": "Central returns no entries for either.",
+    "Central nennt hier keine Einträge.": "Central returns no entries here.",
+    "Wirksamer Stand laut Central, über alle Ebenen zusammengeführt. Kennwörter und Schlüssel werden nicht angezeigt und nicht verglichen.": "Effective state according to Central, merged across all levels. Passwords and keys are neither shown nor compared.",
+    "Zugeordnet": "Assigned",
+    "Inhalt": "Content",
+    "Inhalt nicht abrufbar:": "Content not available:",
+    "Central nennt keinen Inhalt.": "Central returns no content.",
+    "Lokal angelegt: Der Inhalt steht an jeder Ebene einzeln. Antippen zeigt ihn.": "Created locally: each level has its own content. Tap one to see it.",
+    "Kennwörter und Schlüssel werden nicht angezeigt.": "Passwords and keys are not shown.",
+    "nicht gesetzt": "not set",
+    "nicht angezeigt": "not shown",
+    "leer": "empty",
+    "Diese Site oder dieses Gerät ist nicht mehr vorhanden.": "This site or device no longer exists.",
+    "Dieses Profil ist nicht mehr vorhanden.": "This profile no longer exists.",
     "Signal (RSSI)": "Signal (RSSI)",
     "Kein Datenverkehr im Zeitraum.": "No traffic in this period.",
     "Tests ausgeblendet": "Tests hidden",
@@ -7627,6 +8017,21 @@ const I18N = {
     ["^(.+) auf „(.+)“( in VLAN (.+))?\\.$","","$1 on “$2”$3."],
     ["^Events nicht verfügbar: (.*)$","","Events not available: $1"],
     ["^Unbekannte Ansicht (.+)$","","Unknown view $1"],
+    ["^(\\d+) Sites? · ([\\d.,]+) Profile?$", "", "$1 site(s) · $2 profile(s)"],
+    ["^([\\d.,]+) Profil$", "", "$1 profile"],
+    ["^([\\d.,]+) Profile$", "", "$1 profiles"],
+    ["^([\\d.,]+) Unterschied$", "", "$1 difference"],
+    ["^([\\d.,]+) Unterschiede$", "", "$1 differences"],
+    ["^([\\d.,]+) Abweichung$", "", "$1 difference"],
+    ["^([\\d.,]+) Abweichungen$", "", "$1 differences"],
+    ["^\\+ (\\d+) weitere$","","+ $1 more"],
+    ["^\\+ (\\d+) weitere, bitte filtern$", "", "+ $1 more, please filter"],
+    ["^\\+ (\\d+) weitere Spalten\\. Einzelne Sites lassen sich oben vergleichen\\.$", "", "+ $1 more columns. Compare individual sites above."],
+    ["^nur (.+)$", "", "only $1"],
+    ["^([\\d.,]+) weiteres Profil ist gleich$", "", "$1 more profile is identical"],
+    ["^([\\d.,]+) weitere Profile sind gleich$", "", "$1 more profiles are identical"],
+    ["^([\\d.,]+) Eintrag ist gleich$", "", "$1 entry is identical"],
+    ["^([\\d.,]+) Einträge sind gleich$", "", "$1 entries are identical"],
     ["^(\\d+) Events$","","$1 events"],
     ["^(\\d+) Fehler$","","$1 errors"],
     ["^Fehler · (\\d+) Clients$","","Errors · $1 clients"]

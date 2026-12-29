@@ -4,6 +4,13 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.30.0 – 2026-12-29
+
+- Neu: Konfigurationsvergleich unter Einstellungen → Verwaltung. Er zeigt, welche Konfigurationsprofile an welcher Site hängen, Unterschiede zuerst
+- Zwei Sites, zwei Geräte oder ein Gerät mit einer Site lassen sich direkt vergleichen. Antippen einer Profilart zeigt, in welchen Einstellungen sie sich unterscheiden
+- Zu jedem Vergleich und für alle Sites zusammen gibt es einen PDF-Bericht (Beta). Seine Darstellung wird noch überarbeitet
+- Verglichen werden Geräte, die im neuen Central konfiguriert sind. Kennwörter und Schlüssel werden nie angezeigt
+
 ## 1.29.0 – 2026-12-29
 
 - Neues Info-Symbol an Alarmen, Offline-Geräten, in Geräte- und Switch-Listen, an Ports, Port-Authentifizierung und Firmware: Antippen zeigt, warum ein Problem noch besteht. Der Text kommt aus deinen bekannten Themen

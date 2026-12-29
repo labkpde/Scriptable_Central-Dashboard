@@ -4,6 +4,13 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.30.0 – 2026-12-29
+
+- New: configuration comparison under Settings → Administration. It shows which configuration profiles are assigned to which site, differences first
+- Compare two sites, two devices or a device with a site directly. Tap a profile type to see which settings differ
+- A PDF report (beta) is available for each comparison and for all sites together. Its layout is still being revised
+- Only devices configured in new Central are compared. Passwords and keys are never shown
+
 ## 1.29.0 – 2026-12-29
 
 - New info icon on alarms, offline devices, in device and switch lists, on ports, port authentication and firmware: tap it to see why a problem still exists. The text comes from your known topics

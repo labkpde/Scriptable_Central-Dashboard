@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.29.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.30.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -26,6 +26,7 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 - **Applications:** the most used applications of the site or of a client.
 - **PDF report:** the status report contains key figures, topology as an indented tree, devices, firmware and clients to pass on. The security report adds the devices with security updates and the port authentication.
 - **Known topics:** before the security report the dashboard asks which topics are already known. They get a comment and a review date and appear with the comment in every report until then. iPad and iPhone share the answers via iCloud. Switch port topics can be answered per switch, and an info icon shows the explanation right in the dashboard.
+- **Configuration comparison:** shows under Settings → Administration which configuration profiles are assigned to which site. Compare two sites, two devices or a device with a site directly, down to the settings that differ. The PDF report for it is still in beta.
 - **Multiple tenants:** save several Central accounts with a name and switch with a tap.
 - **Widget:** shows the site overview. With the widget parameter `sites` (or `ampel`) it shows a traffic-light status of all sites instead.
 - **Demo mode with a guided tour:** runs on made-up test data, with no Central access needed.
@@ -129,6 +130,7 @@ Central allows 10 API calls per second for the whole account. The dashboard spre
 - For 5G bridges the dashboard shows status, IP address, events and firmware. HPE does not document an interface for signal strength or mobile carrier.
 - For a client alarm, Central only gives the number of affected clients. The search for possibly affected clients is therefore an approximation.
 - Central returns at most 1,000 events per query. If a selected period contains more, the timeline does not list all of them. The bars still count the whole period.
+- The configuration comparison only covers devices configured in new Central. Its PDF report is in beta: the layout may still change, and it compares settings for at most 25 profile types.
 - Links to other switches only count if Central recognizes the neighbor. Please check the uplink ports in the PDF report by hand as well.
 
 ## License
