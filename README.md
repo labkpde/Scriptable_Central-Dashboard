@@ -4,7 +4,7 @@
 
 A monitoring dashboard for a site in HPE Aruba Networking Central that runs entirely on your iPhone or iPad in the [Scriptable](https://scriptable.app) app. It is optimized for the iPad Pro in landscape and also works on the iPhone and as a Home Screen widget.
 
-**Current version:** 1.32.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Current version:** 1.33.0 · [Changelog](CHANGELOG.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Overview in demo mode](images/overview-en.png)
 
@@ -24,7 +24,9 @@ A monitoring dashboard for a site in HPE Aruba Networking Central that runs enti
 - **RF:** channel plan per band, channel utilization over time and AirMatch changes.
 - **Alarms, insights and events:** with details and an event timeline, one tap away via the "Events" tile. In large networks client events appear as bars, and dragging across a period loads its events. For client alarms the dashboard can search for possibly affected clients. Alarms show who deferred or cleared them in Central and for what reason.
 - **Applications:** the most used applications of the site or of a client.
-- **PDF report:** the status report contains key figures, topology as an indented tree, devices, firmware and clients to pass on. The security report adds the devices with security updates and the port authentication.
+- **PDF report:** three presets (status report, security report and documentation) set the switches, then you choose each part individually: key figures and alerts, firmware, security updates, port authentication, optimization potential, switches and PoE, radio and clients. The dialog shows roughly how many requests to Central it will take. With several sites, “All sites” (beta) puts all of them into one PDF.
+- **Network documentation (beta):** a PDF for emergencies without access to Central: network plan of the switches with IP addresses and serial numbers, VLANs and IP networks, ports as a front view, WLANs and RADIUS servers, Cloud Auth policies and access points.
+- **Touch and hold to copy:** MAC address, IP address, name, serial number and other details on a client or device page, in lists and in the topology.
 - **Known topics:** before the security report the dashboard asks which topics are already known. They get a comment and a review date and appear with the comment in every report until then. iPad and iPhone share the answers via iCloud. Switch port topics can be answered per switch, and an info icon shows the explanation right in the dashboard.
 - **SSIDs per access point:** a table shows which access point broadcasts which SSID, from which level it inherits it and at what power it transmits on each band. Access points are arranged by device group, and groups can be collapsed.
 - **Configuration comparison:** shows under Settings → Administration which configuration profiles are assigned to which site. Compare two sites, two devices or a device with a site directly: dots show side by side which one has which profile, and tapping a profile shows the settings that differ. The PDF report for it is still in beta.
@@ -136,6 +138,7 @@ Central allows 10 API calls per second for the whole account. The dashboard spre
 - In the “SSIDs per access point” table, an SSID counts as broadcast if it is configured on the radio and the radio is running. Central does not report broadcasting directly. The origin is only shown for access points configured in new Central.
 - The configuration comparison only covers devices configured in new Central. Its PDF report is in beta: the layout may still change, and it compares settings for at most 25 profile types.
 - Links to other switches only count if Central recognizes the neighbor. Please check the uplink ports in the PDF report by hand as well.
+- The network documentation only shows what Central reports. IP network, gateway, DHCP and DNS servers may therefore be missing for some VLANs. Cloud Auth policies created in Classic Central may not be available.
 
 ## License
 
