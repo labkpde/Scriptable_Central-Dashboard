@@ -4,6 +4,20 @@
 
 Alle wichtigen Änderungen am Central Dashboard, die neueste Version zuerst. Das Skript zeigt dieselben Hinweise einmal nach einem Update und später unter Einstellungen.
 
+## 1.33.0 – 2026-12-31
+
+- Neu: Netzwerkdokumentation als PDF (Beta), zu finden unter „PDF-Bericht erstellen“. Seite 1 zeigt den Netzplan der Switches mit IP-Adressen, Seriennummern und den verbundenen Ports, bei Stacks die Seriennummer jedes Mitglieds
+- Dahinter stehen die Ports je Switch als Frontansicht mit Status, Geschwindigkeit und VLAN. Ein Schloss zeigt 802.1X oder MAC-Auth, wo die Konfiguration in Central es belegt
+- Auf Wunsch folgt unter jedem Switch eine Tabelle der LLDP-Geräte, die keine von Central verwalteten Switches sind
+- Dieselbe Dokumentation enthält das WLAN: alle WLANs mit Band, Sicherheit, VLAN und RADIUS-Servern, danach jeden Access Point in einer Zeile mit IP-Adresse, Seriennummer, Switch-Port und WLANs
+- Eine Übersicht der VLANs nennt IP-Netz, Gateway, DHCP- und DNS-Server, soweit Central sie liefert, zum Beispiel über VLAN-Interfaces oder DHCP-Events der Clients
+- Die Cloud-Auth-Richtlinien aus dem neuen Central stehen mit Bedingungen und Ergebnis darin: Anmeldeprofile, Regeln, Rolle und VLAN. Zu Static Tags nennt das PDF Namen und registrierte Geräte
+- „PDF-Bericht erstellen“ ist jetzt ein Dialog für alles: Die Vorlagen Zustandsbericht, Security-Bericht und Dokumentation stellen die Schalter ein, danach lässt sich jeder Teil einzeln wählen. Die letzte Wahl bleibt je Site gemerkt
+- Neuer Teil „Optimierungspotenzial“ mit den Insights von Central samt Empfehlungen. Die Dokumentation nennt jetzt auch die Firmware jedes Geräts
+- Der Dialog zeigt vorab, wie viele Abfragen es ungefähr werden
+- Bei mehreren Sites: „Alle Sites“ schreibt alle in ein PDF, mit einem Verzeichnis am Anfang (Beta)
+- Lange drücken kopiert: MAC-Adresse, IP-Adresse, Name, Seriennummer und andere Angaben auf der Seite eines Clients oder Geräts. In Listen und in der Topologie wählst du aus, was kopiert wird
+
 ## 1.32.0 – 2026-12-29
 
 - Neu: „SSIDs je Access Point“ unter Devices → Access Points. Eine Tabelle zeigt auf einen Blick, welcher Access Point welche SSID ausstrahlt, dazu die Sendeleistung je Band

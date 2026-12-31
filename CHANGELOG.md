@@ -4,6 +4,20 @@
 
 All notable changes to the Central Dashboard. The newest version comes first. The script shows the same notes once after an update and later under Settings.
 
+## 1.33.0 – 2026-12-31
+
+- New: network documentation as a PDF (beta), under “Create PDF report”. Page 1 shows the switch network plan with IP addresses, serial numbers and connected ports, for stacks the serial number of every member
+- The ports of each switch follow as a front view with status, speed and VLAN. A lock marks 802.1X or MAC auth where the configuration in Central verifies it
+- Optionally, a table under each switch lists the LLDP devices that are not switches managed by Central
+- The same document covers Wi-Fi: all WLANs with band, security, VLAN and RADIUS servers, then every access point on one line with IP address, serial number, switch port and WLANs
+- A VLAN overview shows IP network, gateway, DHCP and DNS servers as far as Central reports them, for example via VLAN interfaces or DHCP events of clients
+- Cloud Auth policies from new Central are listed with conditions and result: authentication profiles, rules, role and VLAN. For static tags the PDF lists names and registered devices
+- “Create PDF report” is now one dialog for everything: the presets status report, security report and documentation set the switches, then you can choose each part individually. The last choice is remembered per site
+- New part “Optimization potential” with the insights from Central including recommendations. The documentation now also lists the firmware of every device
+- The dialog shows in advance roughly how many requests it will take
+- With several sites: “All sites” puts all of them into one PDF with a list at the beginning (beta)
+- Touch and hold to copy: MAC address, IP address, name, serial number and other details on a client or device page. In lists and in the topology you choose what to copy
+
 ## 1.32.0 – 2026-12-29
 
 - New: “SSIDs per access point” under Devices → Access Points. One table shows which access point broadcasts which SSID, plus the transmit power per band

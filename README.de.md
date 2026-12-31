@@ -4,7 +4,7 @@
 
 Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vollständig auf dem iPhone oder iPad in der App [Scriptable](https://scriptable.app) läuft. Es ist für das iPad Pro im Querformat optimiert und funktioniert auch auf dem iPhone und als Home-Screen-Widget.
 
-**Aktuelle Version:** 1.32.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
+**Aktuelle Version:** 1.33.0 · [Änderungsprotokoll](CHANGELOG.de.md) · [Releases](https://github.com/labkpde/Scriptable_Central-Dashboard/releases)
 
 ![Übersicht im Demo-Modus](images/overview-de.png)
 
@@ -24,7 +24,9 @@ Ein Monitoring-Dashboard für eine Site in HPE Aruba Networking Central, das vol
 - **Funk:** Kanalplan je Band, Kanalauslastung im Verlauf und Änderungen durch AirMatch.
 - **Alarme, Insights und Events:** mit Details und einer Ereignis-Zeitleiste, direkt erreichbar über die Kachel „Events“. In großen Netzen erscheinen Client-Events als Balken, und Ziehen über einen Zeitraum lädt dessen Events nach. Bei Client-Alarmen sucht das Dashboard auf Wunsch mögliche betroffene Clients. Alarme zeigen, wer sie in Central zurückgestellt oder erledigt hat und mit welchem Grund.
 - **Applikationen:** die meistgenutzten Applikationen der Site oder eines Clients.
-- **PDF-Bericht:** Der Zustandsbericht enthält Kennzahlen, Topologie als eingerückten Baum, Geräte, Firmware und Clients zum Weitergeben. Der Security-Bericht ergänzt die Geräte mit Sicherheits-Updates und die Port-Authentifizierung.
+- **PDF-Bericht:** Drei Vorlagen (Zustandsbericht, Security-Bericht und Dokumentation) stellen die Schalter ein, danach wählst du jeden Teil einzeln: Kennzahlen und Alarme, Firmware, Sicherheits-Updates, Port-Authentifizierung, Optimierungspotenzial, Switches und PoE, Funk und Clients. Der Dialog zeigt, wie viele Abfragen an Central es ungefähr werden. Bei mehreren Sites schreibt „Alle Sites“ (Beta) alle in ein PDF.
+- **Netzwerkdokumentation (Beta):** ein PDF für den Notfall ohne Zugriff auf Central: Netzplan der Switches mit IP-Adressen und Seriennummern, VLANs und IP-Netze, Ports als Frontansicht, WLANs und RADIUS-Server, Cloud-Auth-Richtlinien und Access Points.
+- **Lange drücken kopiert:** MAC-Adresse, IP-Adresse, Name, Seriennummer und andere Angaben auf der Seite eines Clients oder Geräts, in Listen und in der Topologie.
 - **Bekannte Themen:** Vor dem Security-Bericht fragt das Dashboard, welche Themen schon bekannt sind. Sie bekommen einen Kommentar und ein Review-Datum und stehen bis dahin mit Kommentar in jedem Bericht. iPad und iPhone teilen sich die Antworten über iCloud. Themen zu Switch-Ports lassen sich je Switch beantworten, und ein Info-Symbol zeigt die Erklärung auch direkt im Dashboard.
 - **SSIDs je Access Point:** Eine Tabelle zeigt, welcher Access Point welche SSID ausstrahlt, von welcher Ebene er sie erbt und mit welcher Leistung er je Band sendet. Die Access Points sind nach Gerätegruppe geordnet, Gruppen lassen sich einklappen.
 - **Konfigurationsvergleich:** zeigt unter Einstellungen → Verwaltung, welche Konfigurationsprofile an welcher Site hängen. Zwei Sites, zwei Geräte oder ein Gerät mit einer Site lassen sich direkt vergleichen: Punkte zeigen nebeneinander, welche Seite welches Profil hat, Antippen zeigt die abweichenden Einstellungen. Der PDF-Bericht dazu ist noch Beta.
@@ -136,6 +138,7 @@ Central erlaubt 10 API-Aufrufe pro Sekunde für das ganze Konto. Das Dashboard v
 - In der Tabelle „SSIDs je Access Point“ gilt eine SSID als ausgestrahlt, wenn sie am Funkmodul eingerichtet ist und das Funkmodul läuft. Central meldet die Ausstrahlung nicht direkt. Die Herkunft steht nur bei Access Points, die im neuen Central konfiguriert sind.
 - Der Konfigurationsvergleich umfasst nur Geräte, die im neuen Central konfiguriert sind. Der PDF-Bericht dazu ist Beta: Seine Darstellung kann sich noch ändern, und Einstellungen vergleicht er für höchstens 25 Profilarten.
 - Verbindungen zu anderen Switches zählen nur, wenn Central die Gegenstelle erkennt. Bitte prüfe die Uplink-Ports im PDF-Bericht zusätzlich von Hand.
+- Die Netzwerkdokumentation zeigt nur, was Central liefert. IP-Netz, Gateway, DHCP- und DNS-Server können deshalb bei einzelnen VLANs fehlen. In Classic Central angelegte Cloud-Auth-Richtlinien sind möglicherweise nicht abrufbar.
 
 ## Lizenz
 

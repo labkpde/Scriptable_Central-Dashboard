@@ -25,9 +25,12 @@
    Nutzt das neue Central (…api.central.arubanetworks.com), nicht Classic Central.
    ===================================================================== */
 
-const VERSION = "1.32.0";
+const VERSION = "1.33.0";
 // Neueste Version zuerst. Wird nach einem Update einmal als „Was ist neu“ gezeigt.
 const RELEASE_NOTES = [
+  { v: "1.33.0", date: "2026-12-31",
+    de: ["Neu: Netzwerkdokumentation als PDF (Beta), zu finden unter „PDF-Bericht erstellen“. Seite 1 zeigt den Netzplan der Switches mit IP-Adressen, Seriennummern und den verbundenen Ports, bei Stacks die Seriennummer jedes Mitglieds", "Dahinter stehen die Ports je Switch als Frontansicht mit Status, Geschwindigkeit und VLAN. Ein Schloss zeigt 802.1X oder MAC-Auth, wo die Konfiguration in Central es belegt", "Auf Wunsch folgt unter jedem Switch eine Tabelle der LLDP-Geräte, die keine von Central verwalteten Switches sind", "Dieselbe Dokumentation enthält das WLAN: alle WLANs mit Band, Sicherheit, VLAN und RADIUS-Servern, danach jeden Access Point in einer Zeile mit IP-Adresse, Seriennummer, Switch-Port und WLANs", "Eine Übersicht der VLANs nennt IP-Netz, Gateway, DHCP- und DNS-Server, soweit Central sie liefert, zum Beispiel über VLAN-Interfaces oder DHCP-Events der Clients", "Die Cloud-Auth-Richtlinien aus dem neuen Central stehen mit Bedingungen und Ergebnis darin: Anmeldeprofile, Regeln, Rolle und VLAN. Zu Static Tags nennt das PDF Namen und registrierte Geräte", "„PDF-Bericht erstellen“ ist jetzt ein Dialog für alles: Die Vorlagen Zustandsbericht, Security-Bericht und Dokumentation stellen die Schalter ein, danach lässt sich jeder Teil einzeln wählen. Die letzte Wahl bleibt je Site gemerkt", "Neuer Teil „Optimierungspotenzial“ mit den Insights von Central samt Empfehlungen. Die Dokumentation nennt jetzt auch die Firmware jedes Geräts", "Der Dialog zeigt vorab, wie viele Abfragen es ungefähr werden", "Bei mehreren Sites: „Alle Sites“ schreibt alle in ein PDF, mit einem Verzeichnis am Anfang (Beta)", "Lange drücken kopiert: MAC-Adresse, IP-Adresse, Name, Seriennummer und andere Angaben auf der Seite eines Clients oder Geräts. In Listen und in der Topologie wählst du aus, was kopiert wird"],
+    en: ["New: network documentation as a PDF (beta), under “Create PDF report”. Page 1 shows the switch network plan with IP addresses, serial numbers and connected ports, for stacks the serial number of every member", "The ports of each switch follow as a front view with status, speed and VLAN. A lock marks 802.1X or MAC auth where the configuration in Central verifies it", "Optionally, a table under each switch lists the LLDP devices that are not switches managed by Central", "The same document covers Wi-Fi: all WLANs with band, security, VLAN and RADIUS servers, then every access point on one line with IP address, serial number, switch port and WLANs", "A VLAN overview shows IP network, gateway, DHCP and DNS servers as far as Central reports them, for example via VLAN interfaces or DHCP events of clients", "Cloud Auth policies from new Central are listed with conditions and result: authentication profiles, rules, role and VLAN. For static tags the PDF lists names and registered devices", "“Create PDF report” is now one dialog for everything: the presets status report, security report and documentation set the switches, then you can choose each part individually. The last choice is remembered per site", "New part “Optimization potential” with the insights from Central including recommendations. The documentation now also lists the firmware of every device", "The dialog shows in advance roughly how many requests it will take", "With several sites: “All sites” puts all of them into one PDF with a list at the beginning (beta)", "Touch and hold to copy: MAC address, IP address, name, serial number and other details on a client or device page. In lists and in the topology you choose what to copy"] },
   { v: "1.32.0", date: "2026-12-29",
     de: ["Neu: „SSIDs je Access Point“ unter Devices → Access Points. Eine Tabelle zeigt auf einen Blick, welcher Access Point welche SSID ausstrahlt, dazu die Sendeleistung je Band", "Unter jedem Punkt steht, ob die SSID von Global, Site oder Gruppe geerbt oder direkt am Gerät zugeordnet ist", "Die Access Points sind nach Gerätegruppe geordnet, wahlweise nach Name. Gruppen lassen sich über das Dreieck einklappen, dann steht je SSID die Anzahl da. Antippen öffnet den Access Point", "Die Kachel „Alle Sites“ heißt jetzt „Sites OK“, auch im Widget. Sie zählt die Sites ohne Probleme"],
     en: ["New: “SSIDs per access point” under Devices → Access Points. One table shows which access point broadcasts which SSID, plus the transmit power per band", "Below each dot you see whether the SSID is inherited from Global, site or group, or assigned directly to the device", "Access points are arranged by device group, or by name if you prefer. Groups can be collapsed with the triangle and then show the count per SSID. Tap an access point to open it", "The “All sites” tile is now called “Sites OK”, also in the widget. It counts the sites without problems"] },
@@ -249,7 +252,7 @@ function demoFactory() {
   });
   const mac = (p, i) => "02:00:5e:" + hex(p) + ":00:" + hex(i);
   const aps = [];
-  const addAp = (sn, name, siteId, i, on) => aps.push({ serialNumber: sn, id: sn, deviceName: name, model: i % 3 ? "655" : "635", status: on ? "ONLINE" : "OFFLINE", siteId, siteName: sName(siteId), macAddress: mac(1, i), ipv4: "10.0.0." + (10 + i), firmwareVersion: "10.7.1.0_91234", clientCount: 0, wlanCount: i < 4 ? 4 : 3, cpuUtilization: String(10 + i * 2), memoryUtilization: String(35 + i), powerConsumption: String(11 + i / 2), uptimeInMillis: on ? D * (i + 2) : 0, lastRebootReason: "Power Cycle", lastSeenAt: iso(on ? now : now - H), deviceGroupName: siteId === "1001" ? (i < 6 ? "Büro" : "Halle") : "Campus" });
+  const addAp = (sn, name, siteId, i, on) => aps.push({ serialNumber: sn, id: sn, deviceName: name, model: i % 3 ? "655" : "635", status: on ? "ONLINE" : "OFFLINE", siteId, siteName: sName(siteId), macAddress: mac(1, i), ipv4: "10.0.0." + (10 + i), subnetMask: "255.255.255.0", defaultGateway: "10.0.0.1 (DHCP)", firmwareVersion: "10.7.1.0_91234", clientCount: 0, wlanCount: i < 4 ? 4 : 3, cpuUtilization: String(10 + i * 2), memoryUtilization: String(35 + i), powerConsumption: String(11 + i / 2), uptimeInMillis: on ? D * (i + 2) : 0, lastRebootReason: "Power Cycle", lastSeenAt: iso(on ? now : now - H), deviceGroupName: siteId === "1001" ? (i < 6 ? "Büro" : "Halle") : "Campus" });
   for (let i = 1; i <= 8; i++) addAp("DEMOAP" + pad(i, 4), "AP-Etage" + Math.ceil(i / 3) + "-" + i, "1001", i, i !== 7);
   for (let i = 1; i <= 4; i++) addAp("DEMOAP" + pad(20 + i, 4), "AP-Lager-" + i, "1002", 20 + i, true);
   for (let i = 1; i <= 6; i++) addAp("DEMOAP" + pad(30 + i, 4), "AP-Koeln-" + i, "1003", 30 + i, i > 3);
@@ -268,16 +271,16 @@ function demoFactory() {
   for (let i = 0; i < 46; i++) {
     const a = online[i % online.length], b = i % 4 === 0 ? 0 : i % 9 === 0 ? 2 : 1, r = radios.find((x) => x.serialNumber === a.serialNumber && x.band === ["2.4 GHz", "5 GHz", "6 GHz"][b]);
     a.clientCount++; r.clientCount++;
-    clients.push({ clientName: (i % 5 ? "Geraet-" + pad(i) : ""), hostName: "", userName: i % 3 ? "" : "user" + i + "@example.com", macAddress: mac(16, i), ipv4: "10.1.0." + (20 + i), status: "Connected", type: "Wireless", clientConnectionType: "Wireless", wirelessBand: r.band, wirelessChannel: r.channel, snr: 48 - (i * 7) % 38, phyType: "802.11" + (b === 2 ? "be" : "ax"), wlanName: ["Corp", "Guest", "IoT"][i % 3], bssid: r.macAddress, connectedTo: a.deviceName, connectedDeviceSerial: a.serialNumber, connectedDeviceType: "ACCESS_POINT", role: ["employee", "guest", "iot"][i % 3], vlanId: String([10, 20, 30][i % 3]), keyManagement: ["WPA3-SAE", "OWE", "WPA2-PSK"][i % 3], clientOperatingSystem: OS[i % 4][0], clientManufacturer: OS[i % 4][1], clientCategory: OS[i % 4][2], connectedAt: iso(now - (i + 1) * 23 * MIN), lastSeenAt: iso(now - 20e3), siteId: "1001", siteName: "Hauptstandort" });
+    clients.push({ clientName: (i % 5 ? "Geraet-" + pad(i) : ""), hostName: "", userName: i % 3 ? "" : "user" + i + "@example.com", macAddress: mac(16, i), ipv4: "10.1." + [10, 20, 30][i % 3] + "." + (20 + i), status: "Connected", type: "Wireless", clientConnectionType: "Wireless", wirelessBand: r.band, wirelessChannel: r.channel, snr: 48 - (i * 7) % 38, phyType: "802.11" + (b === 2 ? "be" : "ax"), wlanName: ["Corp", "Guest", "IoT"][i % 3], bssid: r.macAddress, connectedTo: a.deviceName, connectedDeviceSerial: a.serialNumber, connectedDeviceType: "ACCESS_POINT", role: ["employee", "guest", "iot"][i % 3], vlanId: String([10, 20, 30][i % 3]), keyManagement: ["WPA3-SAE", "OWE", "WPA2-PSK"][i % 3], clientOperatingSystem: OS[i % 4][0], clientManufacturer: OS[i % 4][1], clientCategory: OS[i % 4][2], connectedAt: iso(now - (i + 1) * 23 * MIN), lastSeenAt: iso(now - 20e3), siteId: "1001", siteName: "Hauptstandort" });
   }
-  for (let i = 0; i < 9; i++) clients.push({ clientName: ["Drucker-1", "Kamera-1", "Kamera-2", "Kamera-3", "PC-Empfang", "Telefon-1", "Telefon-2", "Server-1", "NAS"][i], macAddress: mac(17, i), ipv4: "10.2.0." + (20 + i), status: "Connected", type: "Wired", clientConnectionType: "Wired", connectedTo: i < 5 ? "SW-Core" : "SW-Halle", connectedDeviceSerial: i < 5 ? "DEMOSW0001" : "DEMOSW0002", connectedDeviceType: "SWITCH", port: "1/1/" + (12 + i), switchName: i < 5 ? "SW-Core" : "SW-Halle", vlanId: "40", clientManufacturer: ["HP", "Axis", "Axis", "Axis", "Dell", "Yealink", "Yealink", "HPE", "Synology"][i], connectedAt: iso(now - D * (i + 1)), lastSeenAt: iso(now), siteId: "1001", siteName: "Hauptstandort" });
+  for (let i = 0; i < 9; i++) clients.push({ clientName: ["Drucker-1", "Kamera-1", "Kamera-2", "Kamera-3", "PC-Empfang", "Telefon-1", "Telefon-2", "Server-1", "NAS"][i], macAddress: mac(17, i), ipv4: "10.1.40." + (20 + i), status: "Connected", type: "Wired", clientConnectionType: "Wired", connectedTo: i < 5 ? "SW-Core" : "SW-Halle", connectedDeviceSerial: i < 5 ? "DEMOSW0001" : "DEMOSW0002", connectedDeviceType: "SWITCH", port: "1/1/" + (12 + i), switchName: i < 5 ? "SW-Core" : "SW-Halle", vlanId: "40", clientManufacturer: ["HP", "Axis", "Axis", "Axis", "Dell", "Yealink", "Yealink", "HPE", "Synology"][i], connectedAt: iso(now - D * (i + 1)), lastSeenAt: iso(now), siteId: "1001", siteName: "Hauptstandort" });
   const gone = { clientName: "Tablet-Lager", macAddress: mac(18, 1), ipv4: "", status: "Failed", type: "Wireless", clientConnectionType: "Wireless", wlanName: "Corp", connectedTo: "AP-Etage1-2", connectedDeviceSerial: "DEMOAP0002", connectedDeviceType: "ACCESS_POINT", clientOperatingSystem: "Android 15", clientManufacturer: "Zebra", lastSeenAt: iso(now - 9 * MIN), siteId: "1001", siteName: "Hauptstandort" };
-  const T = [["Client Associated", "Info", "Client associated"], ["Client DHCP Success", "Info", "IP address assigned"], ["Client Authentication Failed", "Major", "4-way handshake failure, wrong passphrase"], ["Client Roamed", "Info", "Client roamed to a better access point"], ["Client Disconnected", "Info", "Client left the network, reason code 3"], ["Client DHCP Failed", "Major", "No DHCP offer received"], ["Client DNS Failed", "Minor", "DNS server did not respond"]];
+  const T = [["Client Associated", "Info", "Client associated"], ["Client DHCP Acknowledge", "Info", "IP address assigned"], ["Client Authentication Failed", "Major", "4-way handshake failure, wrong passphrase"], ["Client Roamed", "Info", "Client roamed to a better access point"], ["Client Disconnected", "Info", "Client left the network, reason code 3"], ["Client DHCP Failed", "Major", "No DHCP offer received"], ["Client DNS Failed", "Minor", "DNS server did not respond"]];
   const events = [];
-  const cev = (c, t, a, x) => events.push({ eventId: "e" + events.length, eventName: x[0], category: "Clients", sourceType: "ACCESS_POINT", sourceName: a.deviceName, serialNumber: a.serialNumber, deviceMacAddress: a.macAddress, clientMacAddress: c.macAddress, bssid: "", description: x[2], reason: "", severity: x[1], timeAt: iso(t), _s: "1001" });
+  const cev = (c, t, a, x) => events.push({ eventId: x[0], eventIdentifier: "e" + events.length, eventName: x[0], category: "Clients", sourceType: "ACCESS_POINT", sourceName: a.deviceName, serialNumber: a.serialNumber, deviceMacAddress: a.macAddress, clientMacAddress: c.macAddress, bssid: "", description: x[2], reason: "", severity: x[1], timeAt: iso(t), _s: "1001" });
   for (let i = 0; i < 240; i++) cev(clients[(i * 5) % 46], now - 4 * MIN - i * 6 * MIN, online[(i * 3) % online.length], T[i % 29 === 7 ? 5 : i % 41 === 9 ? 6 : i % 23 === 5 ? 2 : [0, 1, 3, 4, 0, 1, 3, 1][i % 8]]);
   for (let i = 0; i < 6; i++) cev(gone, now - 9 * MIN - i * 2 * MIN, aps[1], T[2]);
-  const dev = (d, t, name, sev, desc, type) => events.push({ eventId: "e" + events.length, eventName: name, category: "Devices", sourceType: type, sourceName: d.deviceName, serialNumber: d.serialNumber, deviceMacAddress: d.macAddress, clientMacAddress: "", bssid: "", description: desc, reason: "", severity: sev, timeAt: iso(t), _s: d.siteId });
+  const dev = (d, t, name, sev, desc, type) => events.push({ eventId: name, eventIdentifier: "e" + events.length, eventName: name, category: "Devices", sourceType: type, sourceName: d.deviceName, serialNumber: d.serialNumber, deviceMacAddress: d.macAddress, clientMacAddress: "", bssid: "", description: desc, reason: "", severity: sev, timeAt: iso(t), _s: d.siteId });
   dev(aps[6], now - H, "AP Offline", "Critical", "Access point lost connection to Central", "ACCESS_POINT");
   dev(aps[0], now - 5 * H, "AP Rebooted", "Major", "Power cycle", "ACCESS_POINT"); dev(aps[0], now - 5 * H + 4 * MIN, "AP Online", "Info", "Access point connected", "ACCESS_POINT");
   dev(aps[2], now - 2 * H, "Channel Changed", "Info", "Radio 5 GHz changed channel from 36 to 52", "ACCESS_POINT");
@@ -305,13 +308,17 @@ function demoFactory() {
     const sn = (p.match(/\/(?:aps|switches|gateways)\/([^/]+)/) || [])[1];
     if (p.endsWith("/sites-health")) return items(sites);
     if (p.endsWith("/aps")) return items(at(aps));
-    if (p.endsWith("/wlans")) return items(["Corp", "Guest", "IoT"].concat((aps.find((a) => a.serialNumber === sn) || {}).wlanCount > 3 ? ["Veranstaltung"] : []).map((s, i) => ({ wlanName: s, band: ["2.4 GHz, 5 GHz, 6 GHz", "5 GHz", "2.4 GHz", "5 GHz, 6 GHz"][i], security: ["WPA3-SAE", "OWE", "WPA2-PSK", "OWE"][i], vlan: String([10, 20, 30, 20][i]), status: "Enabled", clientCount: clients.filter((c) => c.wlanName === s && c.connectedDeviceSerial === sn).length })));
+    if (p.endsWith("/wlans")) return items(["Corp", "Guest", "IoT"].concat(!sn || (aps.find((a) => a.serialNumber === sn) || {}).wlanCount > 3 ? ["Veranstaltung"] : []).map((s, i) => ({ wlanName: s, band: ["2.4 GHz, 5 GHz, 6 GHz", "5 GHz", "2.4 GHz", "5 GHz, 6 GHz"][i], security: ["WPA3-Enterprise", "OWE", "WPA2-PSK", "OWE"][i], vlan: String([10, 20, 30, 20][i]), status: "Enabled", clientCount: clients.filter((c) => c.wlanName === s && c.connectedDeviceSerial === sn).length })));
     if (p.endsWith("/bssids")) return items([].concat(...at(aps).map((a) => [["Corp", [1, 0, 2]], ["Guest", [0]], ["IoT", [1]]].concat(a.wlanCount > 3 ? [["Veranstaltung", [0, 2]]] : []).reduce((l, w, n) => l.concat(w[1].map((r) => ({ serialNumber: a.serialNumber, deviceName: a.deviceName, macAddress: a.macAddress, siteId: a.siteId, siteName: a.siteName, radioNumber: r, radioMacAddress: mac([3, 2, 4][r], aps.indexOf(a)), bssid: mac(0x40 + r * 8 + n, aps.indexOf(a)), wlanName: w[0] }))), []))));
     if (p.endsWith("-monitoring/v1/radios")) return items(at(radios));
     if (p.endsWith("/switches")) return items(at(switches));
     if (p.endsWith("/gateways")) return items(at(gateways));
     if (p.endsWith("/interfaces")) return items(ports(switches.find((s) => s.serialNumber === sn)));
-    if (p.endsWith("/vlans")) return items([[1, "DEFAULT_VLAN_1"], [10, "Mitarbeiter"], [20, "Gäste"], [30, "IoT"], [40, "LAN-Clients"]].concat(sn === "DEMOSW0002" ? [] : [[50, "Kassen"]]).map((v) => ({ vlanId: v[0], name: v[1] })));
+    if (/\/gateways\/[^/]+\/vlans$/.test(p)) return items([[1, "DEFAULT_VLAN_1", "10.0.0.1"], [20, "Gäste", "10.1.20.1"]].map((v) => ({ vlanId: v[0], name: v[1], status: "Up", ipv4: v[2], ipv4Subnet: v[2] + "/24", ipv4MaskAddr: "255.255.255.0" })));
+    if (p.endsWith("/dhcp-pools")) return items(/\/gateways\//.test(p) ? [{ poolName: "Gaeste", vlanId: 20, vlanName: "Gäste", subnet: "10.1.20.0/24" }] : []);
+    if (p.endsWith("/event-filters")) { const n = {}; at(events).forEach((e) => (n[e.eventName] = (n[e.eventName] || 0) + 1)); return { eventNames: Object.keys(n).map((k) => ({ eventName: k, eventId: k, count: n[k] })) }; }
+    if (p.endsWith("/event-extra-attributes")) { const e = events.find((x) => x.eventIdentifier === (q.match(/event-identifier=([^&]+)/) || [])[1]), c = e && clients.find((x) => x.macAddress === e.clientMacAddress), g = c && c.ipv4.replace(/\d+$/, ""); return { eventExtraAttributes: c && /DHCP Ack/.test(e.eventName) ? [["Client IP", c.ipv4], ["Subnet Mask", "255.255.255.0"], ["Default Gateway", g + "1"], ["DHCP Server IP", /\.20\.$/.test(g) ? "10.0.0.1" : "10.0.0.50"], ["DNS Server", "10.0.0.50, 10.0.0.51"]].map((x) => ({ label: x[0], value: x[1] })) : [] }; }
+    if (p.endsWith("/vlans")) return items([[1, "DEFAULT_VLAN_1"], [10, "Mitarbeiter"], [20, "Gäste"], [30, "IoT"], [40, "LAN-Clients"]].concat(sn === "DEMOSW0002" ? [] : [[50, "Kassen"]]).map((v) => ({ vlanId: v[0], name: v[1], ipv4: sn === "DEMOSW0001" ? { 1: "10.0.0.2/24", 10: "10.1.10.1/24", 30: "10.1.30.1/24", 40: "10.1.40.1/24" }[v[0]] || "" : "" })));
     if (/\/stack\/[^/]+\/members$/.test(p)) return items([1, 2, 3].map((m) => ({ stackMemberId: m, serialNumber: "DEMOSW0001" + (m > 1 ? "-" + m : ""), switchRole: ["Conductor", "Standby", "Member"][m - 1], model: "6300M 48G", macAddress: mac(8, m > 1 ? 20 + m : 0), status: "ONLINE", uptimeInMillis: D * 12 })));
     if (sn === "DEMOSW0001" && /\/switches\/[^/]+$/.test(p)) return { serialNumber: sn, switchTrends: [1, 2, 3].map((m) => ({ serial: "DEMOSW0001" + (m > 1 ? "-" + m : ""), poeAvailable: 740, cpuUtilization: [14, 9, 6][m - 1], memoryUtilization: [38, 31, 29][m - 1], systemTemperature: [41, 38, 37][m - 1] })) };
     if (/\/switches\/[^/]+$/.test(p)) return { serialNumber: sn, switchTrends: [{ poeAvailable: sn === "DEMOSW0001" ? 740 : 370 }] };
@@ -328,7 +335,7 @@ function demoFactory() {
     if (cm) { const m = decodeURIComponent(cm[1]).toLowerCase(), c = clients.concat(gone).find((x) => x.macAddress === m); if (c) return c; }
     if (p.endsWith("/events")) {
       const id = (q.match(/context-identifier=([^&]+)/) || [])[1], ty = (q.match(/context-type=([^&]+)/) || [])[1], t0 = Date.parse((q.match(/start-at=([^&]+)/) || [])[1]);
-      const l = at(events).filter((e) => Date.parse(e.timeAt) >= t0 && (ty === "SITE" || (/CLIENT/.test(ty) ? e.clientMacAddress === id : e.serialNumber === id && !e.clientMacAddress)));
+      const l = at(events).filter((e) => Date.parse(e.timeAt) >= t0 && (!/eventId in/.test(q) || q.includes("'" + e.eventId + "'")) && (ty === "SITE" || (/CLIENT/.test(ty) ? e.clientMacAddress === id : e.serialNumber === id && !e.clientMacAddress)));
       return { events: items(l).items, total: l.length };
     }
     if (/\/topology\//.test(p)) {
@@ -350,10 +357,21 @@ function demoFactory() {
         loc = [["1002", "SITE", "ACCESS_SWITCH", "ntp"], ["1003", "SITE", "ACCESS_SWITCH", "ntp"], ["9001", "DEVICE", "ACCESS_SWITCH", "system-info"], ["9004", "DEVICE", "ACCESS_SWITCH", "system-info"]], nm = (x) => (SITES.find((s) => s[0] === x[0]) || [])[1] || (x[0] === "100" ? "Global" : "");
       return p.endsWith("/scope-maps") ? { "scope-map": L.concat(loc).map((x) => ({ "scope-id": +x[0], "scope-name": nm(x), persona: x[2], resource: x[3] })) } : { "config-assignment": L.map((x) => ({ "scope-id": x[0], "scope-name": nm(x), "scope-type": x[1], "device-function": x[2], "profile-type": x[3].split("/")[0], "profile-instance": x[3].split("/")[1] })) };
     }
-    const ck = (p.match(/\/network-config\/v1alpha1\/(wlan-ssids|dns|layer2-vlan|ntp|system-info)$/) || [])[1];
+    if (p.endsWith("/static-tag")) return { tag: [{ "tag-id": "00000000-0000-4000-8000-000000000001", name: "Klimasensoren", description: "Technik und Serverraum" }] };
+    if (p.endsWith("/cnac-mac-reg")) return items([1, 2, 3].map((i) => ({ id: "m" + i, macAddress: "02:00:5e:30:00:0" + i, displayName: "Sensor-0" + i, enable: true, staticTags: ["Klimasensoren"] })));
+    // Cloud-Auth: Anmeldeprofile, Richtlinien und Identitätsquellen
+    if (/\/(auth-profiles|authz-policies|identity-stores)$/.test(p)) {
+      const cg = (...l) => ({ "combinator-operator": "COMB_OP_AND", condition: l.map((x, i) => ({ position: i + 1, "combinator-operator": "COMB_OP_AND", "condition-group": [{ position: 1, attr: x[0], operator: "OP_" + x[1], value: x[2] }] })) }), enf = (...l) => [{ type: "ENF_RADIUS", "radius-profile": { "defined-attr": l.map((x) => ({ "attr-name": "ATTR_" + x[0], value: x[1] })) } }];
+      if (p.endsWith("auth-profiles")) return { profile: [{ name: "Portal Veranstaltung", "auth-type": "CAPTIVE_PORTAL", networks: ["Veranstaltung"], "identity-stores": ["demo-1"] }, { name: "Sensoren", "auth-type": "MAB", networks: ["IoT"], "identity-stores": ["demo-2"] }] };
+      if (p.endsWith("identity-stores")) return { store: [{ id: "demo-1", name: "Besucherliste", "id-store-type": "LOCAL" }, { id: "demo-2", name: "Registrierte Sensoren", "id-store-type": "REGISTERED_MACS" }] };
+      return { policy: [{ "policy-id": "p1", name: "Veranstaltungen", enable: true, position: 1, "policy-type": "VISITOR", "identity-stores": ["demo-1"], conditions: cg(["SSID", "EQUALS", "Veranstaltung"]), rule: [{ position: 1, "rule-name": "Vortragende", enable: true, conditions: cg(["Client Tag", "EQUALS", "Speaker"]), "enf-profile": enf(["ARUBA_ROLE", "speaker"], ["VLAN_ID", "10"]) }, { position: 2, "rule-name": "Alle Angemeldeten", enable: true, "enf-profile": enf(["ARUBA_ROLE", "guest"], ["VLAN_ID", "20"]) }] },
+        { "policy-id": "p2", name: "Sensoren", enable: true, position: 2, "policy-type": "DEVICE", "identity-stores": ["demo-2"], conditions: cg(["SSID", "EQUALS", "IoT"]), rule: [{ position: 1, "rule-name": "Bekannte Sensoren", enable: true, conditions: cg(["Account:Label:Static-Tags", "CONTAINS_ANY", "00000000-0000-4000-8000-000000000001"]), "enf-profile": enf(["ARUBA_ROLE", "iot"], ["VLAN_ID", "30"]) }] }] };
+    }
+    const ck = (p.match(/\/network-config\/v1alpha1\/(wlan-ssids|auth-servers|dns|layer2-vlan|ntp|system-info)$/) || [])[1];
     if (ck) {
       const sc = (q.match(/scope-id=([^&]+)/) || [])[1] || "", sid = { 9001: "1001", 9003: "1002", 9004: "1003" }[sc] || sc, W = (ssid, vlan, x) => Object.assign({ ssid, enable: true, "vlan-name": vlan, opmode: "WPA3_ENTERPRISE", "rf-band": "BAND_ALL" }, x);
-      if (ck === "wlan-ssids") return { "wlan-ssid": [W("Corp", "10"), W("Guest", "20", { opmode: "OPEN", "client-isolation": true })].concat(!sc || /1001|1003/.test(sid) ? W("IoT", "30", { opmode: "WPA2_PERSONAL", "personal-security": { "wpa-passphrase": "demo" } }) : [], !sc || sid === "1002" ? W("Lager-Scanner", "40", { "rf-band": "5GHZ" }) : []) };
+      if (ck === "wlan-ssids") return { "wlan-ssid": [W("Corp", "10", { dot1x: true, "primary-auth-server": "RADIUS-Zentrale", "forward-mode": "FORWARD_MODE_BRIDGE" }), W("Guest", "20", { opmode: "OPEN", "client-isolation": true })].concat(!sc || /1001|1003/.test(sid) ? W("IoT", "30", { opmode: "WPA2_PERSONAL", "cloud-auth": true, "mac-authentication": true, "personal-security": { "wpa-passphrase": "demo" } }) : [], !sc || sid === "1002" ? W("Lager-Scanner", "40", { "rf-band": "5GHZ" }) : [], !sc ? W("Veranstaltung", "20", { "cloud-auth": true, opmode: "ENHANCED_OPEN", "captive-portal-type": "EXTERNAL_CP", "forward-mode": "FORWARD_MODE_BRIDGE" }) : []) };
+      if (ck === "auth-servers") return { "auth-server": [{ name: "RADIUS-Zentrale", type: "RADIUS", "auth-server-address": "10.0.0.60", "auth-port": 1812, "acct-port": 1813 }] };
       if (ck === "dns") return { profile: (sc ? [sid === "1003" ? "DNS-Koeln" : "DNS-Zentrale"] : ["DNS-Zentrale", "DNS-Koeln"]).map((name) => ({ name, "domain-name": "example.com", resolver: [{ priority: 1, ip: name === "DNS-Koeln" ? "10.3.0.53" : "10.0.0.53" }] })) };
       if (ck === "layer2-vlan") return { "l2-vlan": [[10, "Clients"], [20, "Gaeste"]].concat(!sc || sid === "1001" ? [[30, "IoT"]] : [], !sc || sc === "9003" ? [[40, "Scanner"]] : []).map(([vlan, name]) => ({ vlan, name, enable: true })) };
       if (ck === "ntp") return /1002|1003/.test(sid) ? { server: [{ address: sid === "1002" ? "10.2.0.1" : "10.3.0.1", iburst: true }], timezone: "Europe/Berlin" } : {};
@@ -753,7 +771,7 @@ function devRaw(x, type) {
   const id = String(pick(x, "serialNumber", "id", "stackId") || ""), up = num(x.uptimeInMillis), pw = num(x.powerConsumption);
   return {
     id, mac: rawMac(x.macAddress), name: x.deviceName || x.name || id, type, model: x.model || x.partNumber || "", on: isOn(x.status), status: x.status || "", siteId: String(x.siteId || ""),
-    ip: x.ipv4 || "", extIp: pick(x, "publicIpv4", "publicIp") || "", ver: x.firmwareVersion || "", serial: x.serialNumber || "", clients: type === "ap" ? rnd(x.clientCount) : null, wlc: rnd(x.wlanCount),
+    ip: x.ipv4 || "", mask: type === "ap" ? x.subnetMask || "" : undefined, extIp: pick(x, "publicIpv4", "publicIp") || "", ver: x.firmwareVersion || "", serial: x.serialNumber || "", clients: type === "ap" ? rnd(x.clientCount) : null, wlc: rnd(x.wlanCount),
     up: up != null ? Math.round(up / 1000) : 0, seen: ms(x.lastSeenAt), cpu: rnd(x.cpuUtilization), mem: rnd(x.memoryUtilization),
     watt: type === "ap" && pw ? Math.round((pw > 1000 ? pw / 1000 : pw) * 10) / 10 : null, reboot: x.lastRebootReason || "", group: x.deviceGroupName || "", role: x.switchRole || "", dep: String(x.deployment || ""), stackId: String(x.stackId || ""), alt: type === "switch" ? altIds(x, id) : null, radios: [],
   };
@@ -1236,8 +1254,8 @@ async function loadOverview() {
   const tl = { t0: tT0, t1: tT1, n: tN, a: alarms ? tBin(alarms, (a) => a.t, tMax((a) => (a.sev === "critical" ? 3 : a.sev === "warn" ? 2 : 0))) : null, d: ev ? tBin(evs.filter((x) => !x.cli), (e) => e.t, tMax((e) => (e.tone === "bad" ? 3 : e.tone === "good" ? 1 : 2))) : null,
     c: ev ? tBin(cev, (e) => e.t, (b, e) => (b[2] += e.tone === "bad" ? 1 : 0)) : null, f: airTl(tT0, tN), since: evs.length >= 1000 && evs[evs.length - 1].t > tT0 + 18e5 ? evs[evs.length - 1].t : 0 };
   const many = evs.length >= 1000 && !!tl.since; if (many) { evnC.want = 24; const o = evnTl(24, tT0, tT1, tN, evs); if (o) Object.assign(tl, o); }
-  const favs = favStatus(cev), hist = historyAdd(clients ? cl.length : null, wiredN);
-  try { if (clients) await notifyCheck(dl.filter((d) => d.on != null).concat(...cache.devs.map((d) => (d.mates || []).map((m) => ({ id: m.id, name: d.name + " (" + (LANG === "en" ? "stack member" : "Stack-Mitglied") + ")", type: "switch", on: m.on, seen: m.seen })))), clients.map((c) => ({ mac: c.mac, name: c.name, info: [c.mfr, c.wired ? "LAN" : c.ssid].filter(Boolean).join(" · ") })), favs); } catch (e) { console.log("Benachrichtigungen: " + e.message); }
+  const favs = favStatus(cev), hist = repQuiet ? null : historyAdd(clients ? cl.length : null, wiredN);
+  try { if (clients && !repQuiet) await notifyCheck(dl.filter((d) => d.on != null).concat(...cache.devs.map((d) => (d.mates || []).map((m) => ({ id: m.id, name: d.name + " (" + (LANG === "en" ? "stack member" : "Stack-Mitglied") + ")", type: "switch", on: m.on, seen: m.seen })))), clients.map((c) => ({ mac: c.mac, name: c.name, info: [c.mfr, c.wired ? "LAN" : c.ssid].filter(Boolean).join(" · ") })), favs); } catch (e) { console.log("Benachrichtigungen: " + e.message); }
   const sl = sites ? sites.map((x) => Object.assign(x, siteLevel(x))) : null;
   if (sl) sl.sort((a, b) => b.L - a.L || a.name.localeCompare(b.name));
   return {
@@ -1369,7 +1387,7 @@ const portLast = () => cache.devs.filter((d) => d.type === "switch" && portC[d.i
 // Mitglieder eines Stacks. Die Portnamen (Mitglied/Modul/Port) nennen sie sicher, Central ergänzt Seriennummer, Rolle, Modell und Zustand
 const memOf = (id) => { const m = String(id).match(/^(\d+)\/\d+\/\d+$/); return m ? +m[1] : 1; };
 const M_ROLE = { conductor: "Conductor", commander: "Conductor", master: "Conductor", standby: "Standby", member: "Member" };
-async function stackMembers(d, ports) {
+async function stackMembers(d, ports, lite) {   // lite: ohne Auslastung je Mitglied, spart eine Abfrage
   const nos = new Set(ports.map((p) => memOf(p.id))); if (nos.size < 2) return null;
   let api = [];
   for (const id of [...new Set([swKey[d.id], d.id, d.stackId].filter(Boolean))]) {
@@ -1377,7 +1395,7 @@ async function stackMembers(d, ports) {
     const b = r.data || r.result || r.response || r; api = [r.members, b.members, b.stackMembers].find(Array.isArray) || items(r);
     if (api.length) break;
   }
-  let sw = await cGet(`${NM}/switches/${swId(d.id)}`).catch(() => null); sw = (sw && (sw.data || sw.result || sw.response)) || items(sw)[0] || sw || {};
+  let sw = lite ? null : await cGet(`${NM}/switches/${swId(d.id)}`).catch(() => null); sw = (sw && (sw.data || sw.result || sw.response)) || items(sw)[0] || sw || {};
   const tr = [].concat(sw.switchTrends || []).filter((x) => x && typeof x === "object"), M = {};
   nos.forEach((no) => (M[no] = { no, on: d.on, role: "", model: "", serial: "", mac: "", up: 0, cpu: null, mem: null, temp: null, use: null, max: null, why: "" }));
   api.forEach((x) => {
@@ -1460,7 +1478,7 @@ async function swPorts(d, full, lite) {   // full: mit Gesamtwerten für PoE. li
     };
   }).sort((a, b) => portCmp(a.id, b.id));
   ports.forEach((p) => { p.errRaw = p.err.filter((x) => errTx(x) !== x).join(", "); p.err = [...new Set(p.err.map(errTx))].join(", "); });
-  const lk = authLinks(), vs = vsfPorts(ports.map((p) => ({ id: p.id, up: p.up, upl: p.uplink, nb: p.nbName || p.nbMac, lag: p.lag, vsf: p.vsf })), (id) => lk.has(d.id + "|" + id)); ports.forEach((p) => { p.vsf = vs.has(p.id); if (p.vsf) p.uplink = false; });
+  const lk = authLinks(), vs = vsfPorts(ports.map((p) => ({ id: p.id, up: p.up, upl: p.uplink, nb: p.nbName || p.nbMac, lag: p.lag, vsf: p.vsf })), (id) => lk.has(d.id + "|" + id)); ports.forEach((p) => { p.vsfS = !!p.vsf; p.vsf = vs.has(p.id); if (p.vsf) p.uplink = false; });
   portC[d.id] = ports.map((p) => ({ id: p.id, up: p.up, sfp: p.sfp, dis: p.disabled, err: !!p.err || !p.duplex, poe: p.poeOn, upl: p.uplink }));
   if (full === true) await addPower(ports, 24);
   const draw = Object.values(pw).reduce((s, x) => s + x, 0);
@@ -2480,9 +2498,10 @@ function fwGroups(l) {   // gleiches Modell, gleiche Versionen, gleicher Befund 
   const g = new Map(); l.forEach((x) => { const k = [x.type, x.model, x.ver, x.rec, x.kind].join("|"); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
   return [...g.values()].sort((a, b) => FW_RANK[a[0].kind] - FW_RANK[b[0].kind] || b.length - a.length || String(a[0].model).localeCompare(String(b[0].model), undefined, { numeric: true }));
 }
-function pdfFw(Fw, h, secu) {
+function pdfFw(Fw, h, all, secu) {   // all: Tabelle aller Geräte, secu: Sicherheits-Updates
   const { T, MUT, LOC, head, table, para, d } = h, nf = (n) => Number(n).toLocaleString(LOC), TY = { ap: ["Access Point", "Access Points"], switch: ["Switch", "Switches"], gateway: ["Gateway", "Gateways"], bridge: ["5G Bridge", "5G Bridges"] };
   const upd = Fw.list.filter((x) => /^(sec|bug|upd|feat)$/.test(x.kind)).length, tone = { fail: "c", sec: "c", bug: "w", upd: "w", feat: "w", ok: "g" };
+  if (all || Fw.part) {
   head("Firmware", Fw.part ? "" : upd ? nf(upd) + " " + T(upd === 1 ? "Update empfohlen" : "Updates empfohlen") : T("keine Updates empfohlen"));
   const cols = [{ t: "Geräte", w: 2.8 }, { t: "Modell", w: 1.7 }, { t: "Installiert", w: 2 }];
   table(Fw.part ? cols : cols.concat([{ t: "Empfohlen", w: 2 }, { t: "Grund", w: 1.8 }]), fwGroups(Fw.list).map((g) => {
@@ -2490,6 +2509,7 @@ function pdfFw(Fw, h, secu) {
     return Fw.part ? r : r.concat([x.rec && x.kind !== "ok" ? { t: x.rec, bold: true } : "–", T(FW_WHY[x.kind])]);
   }));
   para(T(Fw.part ? "Empfehlungen waren bei Central nicht abrufbar, angezeigt sind nur die installierten Versionen." : "Empfehlung und Grund kommen von Central. „Aktuell“ heißt, dass Central keine neuere Version empfiehlt. Stacks zählen als ein Gerät."), 8, MUT);
+  }
   if (!secu || Fw.part) return;
   const s = fwSec(Fw); head("Sicherheits-Updates", nf(s.length) + " " + T(s.length === 1 ? "Gerät" : "Geräte"));
   if (!s.length) { para(T("Central empfiehlt für kein Gerät ein Update aus Sicherheitsgründen."), 9, h.INK); return; }
@@ -2605,13 +2625,14 @@ async function authInv(sid) {
     return { scope: String((x && x.scopeId) || ""), prov: x ? yn(x.isProvisioned) : null };
   };
 }
+const authOld = (c, scope) => !c || Date.now() - c.t > AUTH_TTL || c.t < freshAt || c.scope !== scope || c.v !== 6;   // gemerkten Stand neu lesen?
 async function authRun() {
   const S = CONFIG.SITE_ID, g = TGEN, k = TID + "|" + S, F = authFile(); if (authC.busy === k) return; authC.busy = k; authC.err = "";
   const gone = () => g !== TGEN || S !== CONFIG.SITE_ID;
   try {
     const sw = authSw().slice(0, authC.max), inv = await authInv(S), todo = sw.slice();
     const one = async (d) => {
-      const i = inv(d), c = F.sw[d.id], old = !c || Date.now() - c.t > AUTH_TTL || c.t < freshAt || c.scope !== i.scope || c.v !== 6, L = (authC.live[d.id] = authC.live[d.id] || {});
+      const i = inv(d), c = F.sw[d.id], old = authOld(c, i.scope), L = (authC.live[d.id] = authC.live[d.id] || {});
       const pP = loadPorts(d, false, true).then((r) => { if (!gone()) L.ports = r.ports.map((p) => ({ id: p.id, up: p.up, dis: p.disabled, sfp: p.sfp, upl: p.uplink || p.vsf, vsf: p.vsf, lag: p.lag, nb: p.nbName, desc: p.desc, k: p.vsf ? 0 : /^(switch|gateway)$/.test((devById(p.nbId) || {}).type) || /switch|gateway/i.test(p.nbKind) ? 1 : 0 })); }).catch((e) => { if (e.lim) throw e; });
       pP.catch(() => null);
       if (c) c.prov = i.prov; L.err = "";
@@ -2676,13 +2697,6 @@ function authKn(all, id, cur) {   // für die Seite eines Ports, aus dem gemerkt
   try { authFile(); const x = authState().list.find((y) => y.id === id), p = x && x.ports.find((y) => y.id === cur.id); return p && authFree(p) && (p.a === "p" || (p.a === "n" && cur.up)) ? [authExp(all, x, p.a)].filter(Boolean) : []; } catch (e) { return []; }
 }
 function authMore() { authC.max += AUTH_MAX; if (!authC.busy) { authC.t0 = Date.now(); authRun(); } }
-// Zwei Vorlagen: "z" = Zustandsbericht, "s" = Security-Bericht (Zustandsbericht plus Sicherheitskapitel). Der Haken zeigt die letzte Wahl an dieser Site. null = abgebrochen
-async function reportAsk() {
-  const K = "centraldash_report", id = (DEMO ? "demo" : TID) + "|" + CONFIG.SITE_ID, V = ["z", "s"]; let m = {}; try { m = JSON.parse(kcGet(K)) || {}; } catch (e) {}
-  const last = m[id] === 0 ? "s" : m[id] === 1 ? "z" : m[id];   // bis 1.20: 0 = mit, 1 = ohne Port-Authentifizierung
-  const i = await pickSheet("PDF-Bericht erstellen", "Der Security-Bericht enthält zusätzlich Sicherheits-Updates und Port-Authentifizierung. Vorher fragt das Dashboard nach bekannten Themen.", [{ label: "Zustandsbericht" }, { label: "Security-Bericht" }], V.indexOf(last));
-  if (i < 0) return null; delete m[id]; m[id] = V[i]; Keychain.set(K, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-50)))); return V[i];
-}
 // Nirgends eingerichtet und alle Switches gelesen: Das Kapitel würde nur jeden Port als offen aufzählen
 const authNone = (A) => !!A && A.list.length > 0 && !A.late.length && !A.more && !A.err && A.list.every((x) => !x.up.auth && !(x.n.b + x.n.x + x.n.m + x.n.w + x.n.p));
 // Für den PDF-Bericht: Zahlen je Switch, Uplinks getrennt, dazu die Ports, an denen etwas zu tun ist. Liest höchstens AUTH_MAX Switches neu und wartet begrenzt
@@ -2917,14 +2931,14 @@ function pdfWidth(codes, size, bold) {
   codes.forEach((c) => { w += c >= 32 && c < 127 ? PDF_W[c - 32] : c === 133 ? 1000 : c === 149 || c === 183 ? 350 : c === 150 ? 556 : c === 151 ? 1000 : c >= 192 && c <= 222 ? 722 : 556; });
   return (w * size) / 1000 * (bold ? 1.06 : 1);
 }
-function pdfDoc() {
-  const PW = 595.28, PH = 841.89, M = 40;
+function pdfDoc(PW = 595.28, PH = 841.89) {   // Seitengröße in Punkt, einzelne Seiten dürfen abweichen
+  const M = 40;
   const pages = []; let ops = null;
   const f = (n) => (Math.round(n * 100) / 100).toString();
   const col = (hex) => { const h = String(hex || "#000").replace("#", ""); return [0, 2, 4].map((i) => f(parseInt(h.substr(i, 2), 16) / 255)).join(" "); };
   const pstr = (codes) => "(" + codes.map((c) => (c === 40 || c === 41 || c === 92 ? "\\" : "") + String.fromCharCode(c)).join("") + ")";
   const d = { PW, PH, M, y: 0, pages, CW: PW - 2 * M };
-  d.page = () => { ops = []; pages.push(ops); d.y = PH - M; if (d.onPage) d.onPage(); };
+  d.page = (w, h) => { ops = []; ops.w = w || PW; ops.h = h || PH; pages.push(ops); d.y = PH - M; if (d.onPage) d.onPage(); };
   d.need = (h) => { if (!ops || d.y - h < M + 24) d.page(); };
   d.text = (x, y, str, o) => {
     o = o || {}; const size = o.size || 9.5; let c = pdfEnc(str);
@@ -2940,12 +2954,12 @@ function pdfDoc() {
   d.circle = (x, y, r, c) => { const k = 0.5523 * r; ops.push(col(c) + " rg " + f(x + r) + " " + f(y) + " m " + f(x + r) + " " + f(y + k) + " " + f(x + k) + " " + f(y + r) + " " + f(x) + " " + f(y + r) + " c " + f(x - k) + " " + f(y + r) + " " + f(x - r) + " " + f(y + k) + " " + f(x - r) + " " + f(y) + " c " + f(x - r) + " " + f(y - k) + " " + f(x - k) + " " + f(y - r) + " " + f(x) + " " + f(y - r) + " c " + f(x + k) + " " + f(y - r) + " " + f(x + r) + " " + f(y - k) + " " + f(x + r) + " " + f(y) + " c f"); };
   d.poly = (pts, c) => ops.push(col(c) + " rg " + pts.map((p, i) => f(p[0]) + " " + f(p[1]) + (i ? " l" : " m")).join(" ") + " h f");
   d.build = (title, footer) => {
-    pages.forEach((p, i) => { ops = p; if (footer) footer(d, i + 1, pages.length); });
+    pages.forEach((p, i) => { ops = p; d.w = p.w; if (footer) footer(d, i + 1, pages.length); });
     const objs = [];
     const add = (s) => { objs.push(s); return objs.length; };
     const cat = add(""), pg = add(""), f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"), f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
     const info = add("<< /Title " + pstr(pdfEnc(title)) + " /Producer " + pstr(pdfEnc("Central Dashboard " + VERSION + " (Scriptable)")) + " >>");
-    const kids = pages.map((p) => { const body = p.join("\n"); const c = add("<< /Length " + body.length + " >>\nstream\n" + body + "\nendstream"); return add("<< /Type /Page /Parent " + pg + " 0 R /MediaBox [0 0 " + f(PW) + " " + f(PH) + "] /Resources << /Font << /F1 " + f1 + " 0 R /F2 " + f2 + " 0 R >> >> /Contents " + c + " 0 R >>"); });
+    const kids = pages.map((p) => { const body = p.join("\n"); const c = add("<< /Length " + body.length + " >>\nstream\n" + body + "\nendstream"); return add("<< /Type /Page /Parent " + pg + " 0 R /MediaBox [0 0 " + f(p.w) + " " + f(p.h) + "] /Resources << /Font << /F1 " + f1 + " 0 R /F2 " + f2 + " 0 R >> >> /Contents " + c + " 0 R >>"); });
     objs[cat - 1] = "<< /Type /Catalog /Pages " + pg + " 0 R >>";
     objs[pg - 1] = "<< /Type /Pages /Kids [" + kids.map((k) => k + " 0 R").join(" ") + "] /Count " + kids.length + " >>";
     let out = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n"; const off = [];
@@ -2967,7 +2981,7 @@ function b64Bytes(s) {
 }
 // Inhalt des Berichts: Übersicht (wie im Dashboard), Switches, Hinweise. R ist bereits anonymisiert, falls der anonyme Modus an ist.
 function reportPdf(R) {
-  const T = (s) => tr(s), o = R.ov, k = o.kpi, sw = R.sw, d = pdfDoc(), M = d.M, CW = d.CW;
+  const on = (x) => R.want.includes(x), T = (s) => tr(s), o = R.ov, k = o.kpi || {}, sw = R.sw, d = pdfDoc(), M = d.M, CW = d.CW;
   const LOC = LANG === "en" ? "en-GB" : "de-DE";
   const C = CVD ? { g: "#2f6fd6", w: "#d4a017", c: "#b3134a", n: "#8e8e93" } : { g: "#0aac23", w: "#d4a017", c: "#dc3c3d", n: "#8e8e93" };
   const INK = "#1d1d1f", MUT = "#6e6e73", LINE = "#d8d8dc", CARD = "#f2f2f5", ACC = "#338ced";
@@ -3011,13 +3025,14 @@ function reportPdf(R) {
   // --- Kopf ---
   d.page();
   d.rect(0, d.PH - 6, d.PW, 6, ACC);
-  d.text(M, d.y - 8, T(R.secu ? "Security-Bericht" : "Zustandsbericht"), { size: 21, bold: true });
+  d.text(M, d.y - 8, T(!on("sm") && !R.secu ? "Zustand der Site" : R.secu ? "Security-Bericht" : "Zustandsbericht"), { size: 21, bold: true });
   d.text(M + CW, d.y - 8, "HPE Aruba Networking Central", { size: 10, bold: true, color: ACC, align: "r" });
   d.y -= 26; d.text(M, d.y, [o.org, o.site].filter(Boolean).join(" · "), { size: 11.5, color: INK, max: CW });
   d.y -= 15; d.text(M, d.y, T("Erstellt am") + " " + when(o.t) + " · " + T("Zeitraum: aktueller Stand, Ereignisse der letzten 24 h") + (ANON ? " · " + T("anonymisiert") : "") + (DEMO ? " · " + T("Demo-Daten") : ""), { size: 8.5, color: MUT, max: CW });
   d.y -= 18;
 
   // --- Kennzahlen ---
+  if (on("sm")) {
   const dev = (x) => (!x || !x.total ? ["–", T("keine Geräte"), "n"] : [x.unk ? String(x.total) : x.on + " / " + x.total, x.total - x.on - (x.unk || 0) ? x.total - x.on - (x.unk || 0) + " " + T("offline") : x.unk ? T("Status unbekannt") : T("alle online"), x.total - x.on - (x.unk || 0) ? (x.on ? "w" : "c") : x.unk ? "n" : "g"]);
   const swp = sw ? sw.list.filter((x) => x.poe) : [], poe = swp.length ? swp.reduce((s, x) => s + x.poe.draw, 0) : null, est = sw && !poe ? sw.list.reduce((s, x) => s + (x.poeEst || 0), 0) : 0;
   const tiles = [
@@ -3039,10 +3054,12 @@ function reportPdf(R) {
     d.text(cx + (t[3] ? 20 : 9), cy + 7, t[2], { size: 7.8, color: MUT, max: tw - (t[3] ? 28 : 18) });
   });
   d.y -= Math.ceil(tiles.length / 4) * (th + 8) + 4;
+  }
 
   // --- Was braucht Aufmerksamkeit --- offene Punkte zuerst, danach die bekannten mit Kommentar
-  const att = repMerge(repPoints(R).map((p, i) => Object.assign({ n0: (R.kn || [])[i] || { st: "" } }, p))), kno = att.filter((a) => a.n0.st === "ok");
+  const att = repMerge((R.att ? repPoints(R) : []).map((p, i) => Object.assign({ n0: (R.kn || [])[i] || { st: "" } }, p))), kno = att.filter((a) => a.n0.st === "ok");
   const note = (n, x, who) => { if (!n || !n.st) return; pdfLines(d, (who ? who + ": " : "") + knownText(n), CW - x, 8.5).forEach((l) => { d.need(12); d.text(M + x, d.y, l, { size: 8.5, color: n.st === "ok" ? MUT : INK }); d.y -= 11.5; }); d.y -= 2; };
+  if (on("sm")) {
   head("Was Aufmerksamkeit braucht", att.length ? att.length + " " + T(att.length === 1 ? "Punkt" : "Punkte") + (kno.length ? ", " + T("davon bekannt:") + " " + kno.length : "") : "");
   if (!att.length) { mark(M + 3.5, d.y + 3, "g"); d.text(M + 12, d.y, T("Keine Auffälligkeiten."), { size: 9.5 }); d.y -= 15; }
   const attL = (l) => l.forEach((a) => { d.need(a.n0.st ? 28 : 14); mark(M + 3.5, d.y + 3, a.tone); d.text(M + 12, d.y, a.t, { size: 9.5, max: CW - 12 }); d.y -= 14; note(a.n0, 12); });
@@ -3054,18 +3071,26 @@ function reportPdf(R) {
   else table([{ t: "Name", w: 3 }, { t: "Typ", w: 1.6 }, { t: "Modell", w: 1.6 }, { t: "IP", w: 1.6 }, { t: "Zuletzt gesehen", w: 2, r: 1 }],
     o.offline.map((x) => [{ t: x.name, tone: "c" }, x.type === "ap" ? "Access Point" : x.type === "switch" ? "Switch" : "Gateway", x.model, x.ip, when(x.seen)]));
 
+  pdfAlarms();
+  }
+
   // --- Firmware und Sicherheit ---
   const H = { d, T, INK, MUT, LOC, mark, head, empty, table, para, note: (k) => note((att.find((a) => a.k === k) || {}).n0, 0), notes: (g) => att.filter((a) => a.g && a.k.split("|")[0] === g).forEach((a) => note(a.n0, 0, a.who)) };
-  if (R.fw) pdfFw(R.fw, H, R.secu);
-  if (R.auth) pdfAuth(R.auth, H);
+  if (R.fw && (on("fw") || on("su"))) pdfFw(R.fw, H, on("fw"), on("su")); else if (on("fw") || on("su")) { head("Firmware", ""); empty("Firmware-Angaben nicht verfügbar."); }
+  if (on("pa")) { if (R.auth) pdfAuth(R.auth, H); else if (sw && sw.list.length) { head("Port-Authentifizierung", ""); empty("Nicht abrufbar."); } }
+  if (on("op")) pdfIns(R.ins, H);
+
+  if (on("cl")) {
 
   head("Access Points mit der höchsten Auslastung", T("max. Kanalauslastung je AP"));
   const aps = (o.aps || []).filter((a) => a.on && a.umax >= 0).slice().sort((a, b) => b.umax - a.umax).slice(0, 8);
   if (!aps.length) empty("Keine Daten.");
   aps.forEach((a) => { d.need(15); const t = a.umax >= 70 ? "c" : a.umax >= 50 ? "w" : "g"; mark(M + 3.5, d.y + 3, t); d.text(M + 12, d.y, a.name, { size: 9.5, max: 190 }); d.text(M + 250, d.y, nfx(a.clients) + " " + T("Clients"), { size: 9, color: MUT, align: "r" }); bar(M + 270, d.y + 1, CW - 320, a.umax, C[t]); d.text(M + CW, d.y, a.umax + " %", { size: 9.5, bold: true, align: "r" }); d.y -= 15; });
 
+  }
   // --- Topologie ---
-  pdfTopo(R.topo, { d, T, C, INK, MUT, LINE, CARD, ACC, LOC, mark, head, empty, table, para });
+  if (on("sp")) {
+  if (!on("np")) pdfTopo(R.topo, { d, T, C, INK, MUT, LINE, CARD, ACC, LOC, mark, head, empty, table, para });
 
   // --- Switches ---
   if (sw && sw.list.length) {
@@ -3083,19 +3108,9 @@ function reportPdf(R) {
     if (top.length) { head("Größte PoE-Verbraucher", ""); table([{ t: "Gerät am Port", w: 3 }, { t: "Switch", w: 2 }, { t: "Port", w: 1.6 }, { t: "PoE-Standard", w: 1.6 }, { t: "PoE", w: 1.2, r: 1 }], top.map((p) => [p.nb || p.desc || "–", p.sw, p.id, p.poeStd || "–", p.poe ? W(p.poe) : "ca. " + W(p.poeAp)])); }
   }
 
-  // --- Alarme ---
-  const opA = (o.alarms || []).filter((a) => !a.acked);
-  head("Offene Alarme", k.alarms == null ? "" : opA.length + "");
-  if (k.alarms == null) empty("Alarme nicht verfügbar.");
-  else if (!opA.length) empty("Keine offenen Alarme.");
-  else table([{ t: "Alarm", w: 3.2 }, { t: "Schwere", w: 1.3 }, { t: "Beschreibung", w: 4 }, { t: "Zuletzt", w: 2, r: 1 }],
-    opA.slice(0, 20).map((a) => [{ t: a.title, tone: a.sev === "critical" ? "c" : a.sev === "warn" ? "w" : "n" }, a.sev === "critical" ? T("kritisch") : a.sev === "warn" ? T("Warnung") : T("Info"), [a.reasons || (a.devs || []).map((x) => x.name).join(", "), a.note ? T("Notiz in Central:") + " " + a.note : ""].filter(Boolean).join(" · "), when(a.t)]));
-  if ((o.alH || []).length) {
-    head("In Central bearbeitete Alarme", T("zurückgestellt oder in 24 h von Hand erledigt"));
-    table([{ t: "Alarm", w: 2.6 }, { t: "Status", w: 1.6 }, { t: "Beschreibung", w: 3.2 }, { t: "Grund und Notiz in Central", w: 2.8 }, { t: "Bearbeitet von", w: 1.9 }],
-      o.alH.map((a) => [{ t: a.title, tone: "n" }, a.def ? T("zurückgestellt") + (a.until ? " " + T("bis") + " " + when(a.until) : "") : T("erledigt") + " " + when(a.t), a.reasons || (a.devs || []).map((x) => x.name).join(", "), [a.rsn ? T(a.rsn) : "", a.note].filter(Boolean).join(" · "), a.user]));
   }
 
+  if (on("cl")) {
   // --- Clients ---
   head("Clients", nfx(k.wifi) + " " + T("WLAN-Clients verbunden"));
   const tot = (o.bands["24"] || 0) + (o.bands["5"] || 0) + (o.bands["6"] || 0), sgt = (o.sig.good || 0) + (o.sig.fair || 0) + (o.sig.poor || 0);
@@ -3108,31 +3123,729 @@ function reportPdf(R) {
     head("Verbindungsfehler nach Art", "24 h");
     table([{ t: "Fehlerart", w: 4 }, { t: "Ereignisse", w: 1.2, r: 1 }, { t: "Clients", w: 1.2, r: 1 }], o.onboarding.top.slice(0, 8).map((x) => [{ t: x.label, tone: "w" }, nfx(x.n), nfx(x.c)]));
   }
-  d.need(40); d.y -= 8;
-  para(T("Hinweis: Daten aus HPE Aruba Networking Central zum Zeitpunkt der Erstellung. Verbindungsfehler und Link-Abbrüche beziehen sich auf die letzten 24 Stunden."), 8, MUT);
-
-  return d.build(T(R.secu ? "Security-Bericht" : "Zustandsbericht") + " " + (o.site || ""), (dd, i, n) => {
-    dd.line(M, M - 6, M + CW, M - 6, LINE, 0.5);
-    dd.text(M, M - 18, "Central Dashboard " + VERSION + " · " + [o.org, o.site].filter(Boolean).join(" · ") + " · " + when(o.t), { size: 7.5, color: MUT, max: CW - 80 });
-    dd.text(M + CW, M - 18, T("Seite") + " " + i + " / " + n, { size: 7.5, color: MUT, align: "r" });
+  }
+  d.y -= 8; if (d.y - 24 > M + 24) para(T("Hinweis: Daten aus HPE Aruba Networking Central zum Zeitpunkt der Erstellung. Verbindungsfehler und Link-Abbrüche beziehen sich auf die letzten 24 Stunden."), 8, MUT);
+  return d;
+  // --- Alarme ---
+  function pdfAlarms() {
+  const opA = (o.alarms || []).filter((a) => !a.acked);
+  head("Offene Alarme", k.alarms == null ? "" : opA.length + "");
+  if (k.alarms == null) empty("Alarme nicht verfügbar.");
+  else if (!opA.length) empty("Keine offenen Alarme.");
+  else table([{ t: "Alarm", w: 3.2 }, { t: "Schwere", w: 1.3 }, { t: "Beschreibung", w: 4 }, { t: "Zuletzt", w: 2, r: 1 }],
+    opA.slice(0, 20).map((a) => [{ t: a.title, tone: a.sev === "critical" ? "c" : a.sev === "warn" ? "w" : "n" }, a.sev === "critical" ? T("kritisch") : a.sev === "warn" ? T("Warnung") : T("Info"), [a.reasons || (a.devs || []).map((x) => x.name).join(", "), a.note ? T("Notiz in Central:") + " " + a.note : ""].filter(Boolean).join(" · "), when(a.t)]));
+  if ((o.alH || []).length) {
+    head("In Central bearbeitete Alarme", T("zurückgestellt oder in 24 h von Hand erledigt"));
+    table([{ t: "Alarm", w: 2.6 }, { t: "Status", w: 1.6 }, { t: "Beschreibung", w: 3.2 }, { t: "Grund und Notiz in Central", w: 2.8 }, { t: "Bearbeitet von", w: 1.9 }],
+      o.alH.map((a) => [{ t: a.title, tone: "n" }, a.def ? T("zurückgestellt") + (a.until ? " " + T("bis") + " " + when(a.until) : "") : T("erledigt") + " " + when(a.t), a.reasons || (a.devs || []).map((x) => x.name).join(", "), [a.rsn ? T(a.rsn) : "", a.note].filter(Boolean).join(" · "), a.user]));
+  }
+  }
+}
+function pdfIns(l, h) {
+  const { d, T, INK, MUT, LOC, head, empty, para } = h, nf = (n) => Number(n).toLocaleString(LOC); head("Optimierungspotenzial", l && l.length ? nf(l.length) + " " + (l.length === 1 ? "Insight" : "Insights") : "");
+  if (!l) { empty("Insights nicht verfügbar."); return; } if (!l.length) { empty("Central meldet hier zurzeit keine Insights."); return; }
+  para(T("Insights sind Hinweise, die Central selbst berechnet. Titel und Text kommen in Englisch von Central."), 8, MUT); d.y -= 6;
+  l.forEach((x) => {
+    d.need(52); pdfLines(d, x.title, d.CW, 10, true).forEach((z) => { d.need(14); d.text(d.M, d.y, z, { size: 10, bold: true }); d.y -= 13; });
+    const n = [x.cat, x.dev ? nf(x.dev) + " " + T(x.dev === 1 ? "Gerät betroffen" : "Geräte betroffen") : "", x.cli ? nf(x.cli) + " " + T(x.cli === 1 ? "Client betroffen" : "Clients betroffen") : ""].filter(Boolean).join(" · "); if (n) para(n, 8, MUT);
+    if (x.text && x.text !== x.title) para(x.text, 9, INK); x.rec.forEach((b) => para((b.h ? b.h + ": " : "") + b.txt, 9, INK)); d.y -= 8;
   });
 }
-async function gatherReport(kind) {
-  await knownSync();
-  const secu = kind === "s";
-  const ov = await loadOverview();
-  const sw = ov.kpi.sw && ov.kpi.sw.total ? await viewSwitches().catch(() => null) : null;
-  const topo = await topoLoad().catch(() => null), a0 = secu && ov.kpi.sw && ov.kpi.sw.total ? await authReport(45e3).catch(() => null) : null, auth = authNone(a0) ? { none: 1, list: [], pre: [], open: [], late: [], classic: [] } : a0;
-  const G = { ov, sw, topo, auth, fw: await fwReport().catch(() => null), secu }; knownSplit(G); return G;
+// want = gewählte Teile (siehe 15f). Es wird nur abgefragt, was sie brauchen
+async function gatherReport(want) {
+  const on = (k) => want.includes(k), secu = on("su") || on("pa"), att = on("sm") || secu; await knownSync(); await repBase(CONFIG.SITE_ID);
+  const ov = att || on("sp") || on("cl") ? await loadOverview() : { org: orgName(), site: siteInfo.name || "", t: Date.now() }, hS = cache.devs.some((d) => d.type === "switch");
+  const sw = hS && (att || on("sp")) ? await viewSwitches().catch(() => null) : null;
+  const topo = on("sp") && !on("np") ? await topoLoad().catch(() => null) : null, a0 = on("pa") && hS ? await authReport(45e3).catch(() => null) : null, auth = authNone(a0) ? { none: 1, list: [], pre: [], open: [], late: [], classic: [] } : a0;
+  const G = { ov, sw, topo, auth, want, att, fw: att || on("fw") ? await fwReport().catch(() => null) : null, ins: on("op") ? await insReport().catch(() => null) : null, secu }; if (att) knownSplit(G); return G;
 }
-// G = Ergebnis von gatherReport(). Kommentare zu bekannten Themen kommen in jeden Bericht
-function makeReport(G) {
-  const all = knownAll(), secu = G.secu, R = toUI(Object.assign({}, G, { kn: repPoints(G).map((p) => knownState(all[p.k], p)) })), pdf = reportPdf(R);
+// Insights der Site, zu den ersten acht auch Empfehlung und Ursache (je eine Abfrage)
+async function insReport() {
+  const S = CONFIG.SITE_ID, l = (await siteInsights(S)).slice(0, 20), T = (b) => (b.txt ? b.txt : b.kv ? b.kv.map((x) => x.join(": ")).join(" · ") : b.rows ? b.rows.slice(0, 4).map((r) => r.filter(Boolean).join(" · ")).join("; ") : "").slice(0, 700);
+  const more = await Promise.all(l.map((x, i) => (i < 8 ? viewInsight(x.id + "|" + S).catch((e) => { if (e.lim) throw e; return null; }) : null)));
+  return l.map((x, i) => ({ title: x.title, text: x.text, cat: x.cat, dev: x.here.dev, cli: x.here.cli, rec: ((more[i] || {}).blocks || []).filter((b) => b.first).slice(0, 3).map((b) => ({ h: b.h, txt: T(b) })).filter((b) => b.txt) }));
+}
+// Kommentare zu bekannten Themen kommen in jeden Bericht
+function reportDoc(G) { const all = knownAll(); return reportPdf(toUI(Object.assign({}, G, { kn: G.att ? repPoints(G).map((p) => knownState(all[p.k], p)) : [] }))); }
+// ------------------------- Netzwerkdokumentation (PDF) ----------------
+// Für den Notfall ohne Zugriff auf Central: Netzplan der Switches auf einem Blatt im Querformat, danach je Switch die Ports als
+// Frontansicht, auf Wunsch mit einer Tabelle der LLDP-Nachbarn, die keine von Central verwalteten Switches sind.
+// Nur von Central verwaltete Switches, mit IP-Adresse und Seriennummer, bei Stacks je Mitglied. Hängt ein Switch hinter einem anderen
+// Gerät, ist die Linie gestrichelt und das Gerät genannt.
+// Authentifizierung an Ports steht nur dort, wo sie belegt ist: eingeschaltet am Port selbst oder in dem Port-Profil, das ihm zugeordnet
+// ist, und nur bei Switches, die im neuen Central konfiguriert sind. Nie aus dem VLAN geschlossen und nie aus Interface-Profilen oder
+// Beschreibungen, die der Security-Bericht als Hinweis nutzt. Der gemerkte Stand der Konfiguration (12 Stunden) wird mitbenutzt.
+async function docuAuth(d, ports, inv, left) {   // → { st, by: Port → Verfahren }. left.n: so viele Switches dürfen noch neu gelesen werden
+  const i = inv && inv(d), none = (st) => ({ st, by: {} }); if (!i) return none("e"); if (i.prov !== true) return none("c"); if (!i.scope) return none("e");
+  const F = authFile(); let c = F.sw[d.id];
+  if (authOld(c, i.scope)) {
+    if (left.n-- <= 0) return none("l");
+    try { const l = await authConf(i.scope, d, Promise.resolve(ports.map((p) => ({ id: p.id, desc: p.desc })))); c = F.sw[d.id] = { v: 6, t: Date.now(), scope: i.scope, prov: i.prov, l }; }
+    catch (e) { if (e.lim) throw e; return none(/\b403\b/.test(e.message) ? "r" : "e"); }
+  }
+  if (!c.l || !c.l.length) return none("e");
+  const by = {}; c.l.forEach((x) => { if (x.via || x.miss) return; const a = [x.x === true ? "802.1X" : "", x.m === true ? "MAC-Auth" : "", x.w ? "Web-Auth" : ""].filter(Boolean); if (a.length) by[x.p] = a; }); return { st: "", by };
+}
+// LLDP-Nachbarn eines Switches ohne verwaltete Switches. swp = Ports, die laut Topologie zu einem verwalteten Switch führen
+function docuLldp(ports, swp) {
+  return ports.filter((p) => !p.vsf && !swp.has(p.id) && (p.nbName || p.nbMac || p.nbIp)).map((p) => {
+    const g = p.nbId ? devById(p.nbId) : null; if (g && g.type === "switch") return null; const mac = p.nbMac || (g && g.mac ? fmtMac(g.mac) : "");
+    return { id: p.id, nbName: mac && rawMac(p.nbName) === rawMac(mac) ? "" : p.nbName, nbIp: p.nbIp || (g && g.ip) || "", mac, art: g ? (g.type === "ap" ? (g.model ? (/^AP/i.test(g.model) ? "" : "AP") : "Access Point") : g.type === "gateway" ? "Gateway" : "") : p.nbKind, model: (g && g.model) || "", port: g && g.type === "ap" || /^([0-9a-f]{2}[:.-]?){6}$/i.test(p.nbPort) ? "" : p.nbPort };
+  }).filter(Boolean);
+}
+// Welcher Port steckt in welchem? Nur wenn LLDP es für jeden Port der Verbindung nennt → [[Port an a, Port an b]], sonst null
+function docuPairs(l, P) {
+  if (l.ap.length === 1 && l.bp.length === 1) return [[l.ap[0], l.bp[0]]];
+  const side = (id, o, l1) => { const q = ((P[id] || {}).ports || []).filter((p) => l1.includes(p.id) && p.nbId === o && /^\d+(\/\d+)+$/.test(p.nbPort)); return q.length && q.length === l1.length && new Set(q.map((p) => p.nbPort)).size === q.length ? q.map((p) => [p.id, p.nbPort]) : null; };
+  const a = side(l.a, l.b, l.ap), b = side(l.b, l.a, l.bp); return a && a.length >= l.bp.length ? a : b && b.length >= l.ap.length ? b.map((x) => [x[1], x[0]]) : null;
+}
+// Je Switch eine Abfrage (Ports), je Stack eine weitere (Mitglieder). Die Topologie kommt aus dem letzten Stand der Ansicht.
+async function docuData(lldp, step, noAuth) {   // noAuth: ohne Konfiguration, wenn die Ports nicht in das PDF kommen
+  const S = CONFIG.SITE_ID, tp = await topoLoad(), sw = authSw(), todo = sw.slice(), P = {}, left = { n: AUTH_MAX }; let done = 0;
+  if (!sw.length) throw new Error(tr("Central kennt an dieser Site keine Switches."));
+  const inv = await authInv(S).catch((e) => { if (e.lim) throw e; return null; });
+  const one = async (d) => {
+    const r = (P[d.id] = { auth: { st: "", by: {} }, ports: [], members: [], fail: false });
+    if (d.on !== false) try { r.ports = (await loadPorts(d, false, true)).ports; } catch (e) { if (e.lim) throw e; r.fail = true; }
+    if (r.ports.length && !noAuth) r.auth = await docuAuth(d, r.ports, inv, left);
+    const m = r.ports.length ? await stackMembers(d, r.ports, true).catch((e) => { if (e.lim) throw e; return null; }) : null, own = d.mates ? [d].concat(d.mates) : [];
+    if (m && m.some((x) => x.serial)) {
+      r.members = m.map((x) => ({ no: x.no, serial: x.serial, model: x.model, mac: x.mac, role: x.role }));
+      own.filter((x) => !m.some((y) => y.serial === x.id)).forEach((x) => r.members.push({ no: null, serial: x.id, model: x.model, mac: x.mac, role: "" }));   // nennt Central ein Mitglied nur im Inventar
+    } else r.members = own.map((x) => ({ no: null, serial: x.id, model: x.model, mac: x.mac, role: "" }));
+  };
+  await Promise.all([1, 2, 3].map(async () => { while (todo.length && S === CONFIG.SITE_ID) { await one(todo.shift()); if (step && ++done % 5 === 0) await step(done, sw.length); } }));
+  if (S !== CONFIG.SITE_ID) throw new Error(tr("Die Site wurde gewechselt."));
+  authSave();
+  // Kopien, denn die Topologie bleibt für die Ansicht gemerkt
+  const swPorts = (n) => new Set([].concat(...tp.links.filter((l) => (l.a === n.id || l.b === n.id) && sw.some((x) => x.id === (l.a === n.id ? l.b : l.a))).map((l) => (l.a === n.id ? l.ap : l.bp))));
+  const nodes = tp.nodes.map((n) => { const d = n.type === "switch" && sw.find((x) => x.id === n.id), r = d && P[d.id]; return r ? Object.assign({}, n, { serial: d.serial || d.id, ver: d.ver, mem: Math.max(stkOf(d), r.members.length), members: r.members, fail: r.fail, authSt: r.auth.st, lldp: lldp ? docuLldp(r.ports, swPorts(n)) : [], ports: r.ports.map((p) => ({ id: p.id, up: p.up, disabled: p.disabled, speed: p.speed, vlanMode: p.vlanMode, nat: p.nat, allowed: p.allowed, vsf: p.vsf, vsfS: p.vsfS, sfp: p.sfp, au: r.auth.by[p.id] || null })) }) : n; });
+  return { org: orgName(), site: siteInfo.name || "", t: Date.now(), nodes, links: tp.links.map((l) => Object.assign({}, l, { pairs: docuPairs(l, P) })), root: tp.root };
+}
+function docuPath(pre, site) {
   const dt = new Date(), p2 = (n) => String(n).padStart(2, "0");
-  const name = (LANG === "en" ? (secu ? "Security-report_" : "Status-report_") : secu ? "Security-Bericht_" : "Zustandsbericht_") + String(R.ov.site || "Site").replace(/[^\wÄÖÜäöüß-]+/g, "-").slice(0, 40) + "_" + dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()) + "_" + p2(dt.getHours()) + p2(dt.getMinutes()) + ".pdf";
-  const path = fm.joinPath(fm.temporaryDirectory(), name);
-  fm.write(path, Data.fromBase64String(b64Bytes(pdf)));
-  return path;
+  return fm.joinPath(fm.temporaryDirectory(), pre + String(site || "Site").replace(/[^\wÄÖÜäöüß-]+/g, "-").slice(0, 40) + "_" + dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()) + "_" + p2(dt.getHours()) + p2(dt.getMinutes()) + ".pdf");
+}
+// Spaltenbreiten nach Inhalt, eine Zeile je Eintrag. Erst die Schriftgrößen der Reihe nach, dann kürzen die Spalten in cut bis zu ihrer Mindestbreite. → Schriftgröße
+function pdfFit(d, cs, w, sizes, cut, PAD) {
+  let fs, over = 0; sizes.some((q) => { fs = q; cs.forEach((c) => (c.w = Math.max(d.width(c.t, 7.5, true), ...c.v.map((x) => d.width(x, q, c === cs[0]))) + PAD)); over = cs.reduce((a, c) => a + c.w, 0) - PAD - w; return over <= 0; });
+  cut.forEach(([k, min]) => { const c = cs.find((x) => x.k === k); if (c && over > 0) { const x = Math.min(over, Math.max(0, c.w - min)); c.w -= x; over -= x; } }); return fs;
+}
+function planModel(tp) {
+  const by = {}, L = tp.links; tp.nodes.forEach((n) => (by[n.id] = n));
+  const nm = (n) => n.name || n.nb || n.id, isS = (n) => !!n && n.type === "switch" && n.dev !== false, cmp = (a, b) => nm(a).localeCompare(nm(b), undefined, { numeric: true });
+  const end = (l, id) => (l.a === id ? { me: l.ap, ot: l.bp, pairs: l.pairs } : { me: l.bp, ot: l.ap, pairs: l.pairs && l.pairs.map((x) => [x[1], x[0]]) }), rn = tp.root && tp.root.how !== "none" ? by[tp.root.id] : null;
+  const sw = tp.nodes.filter(isS).sort(cmp), linked = new Set(), used = new Set(), up = {}, aps = {};
+  L.forEach((l) => { linked.add(l.a); linked.add(l.b); });
+  // nächster verwalteter Switch darüber
+  const climb = (n) => { const via = []; let c = n, own = L[n.l], last = own; const seen = new Set([n.id]); while (c.p && by[c.p] && !seen.has(c.p)) { last = L[c.l]; c = by[c.p]; seen.add(c.id); if (isS(c)) return { sw: c, via, own, last }; via.push(c); } return { sw: null, via, own, top: c }; };
+  tp.nodes.forEach((n) => { if (n.type === "ap") { const c = climb(n).sw; if (c) aps[c.id] = (aps[c.id] || 0) + 1; } });
+  sw.forEach((n) => { up[n.id] = climb(n); if (up[n.id].sw && !up[n.id].via.length) used.add(n.l); });
+  // Core-Paar: zwei verbundene Switches, an denen mindestens zwei weitere Switches gemeinsam hängen
+  const nbs = (id) => new Set(L.filter((l) => (l.a === id || l.b === id) && isS(by[l.a]) && isS(by[l.b])).map((l) => (l.a === id ? l.b : l.a))), pair = {};
+  sw.forEach((n) => { const u = up[n.id]; if (!u.sw || u.via.length || pair[u.sw.id] || pair[n.id]) return; const a = nbs(u.sw.id), b = nbs(n.id), both = [...b].filter((x) => a.has(x)); if (both.length >= 2 && both.every((x) => up[x].sw === u.sw || up[x].sw === n)) { pair[u.sw.id] = n.id; pair[n.id] = u.sw.id; } });
+  const unit = {}, mk = (ns) => { const u = { ns, kids: [], ups: [], ext: null }; ns.forEach((n) => (unit[n.id] = u)); return u; };
+  sw.forEach((n) => { if (!unit[n.id]) { const o = pair[n.id] && by[pair[n.id]]; mk(o ? (up[o.id].sw === n ? [n, o] : [o, n]) : [n]); } });
+  const US = [...new Set(sw.map((n) => unit[n.id]))], roots = [], iso = [];
+  US.forEach((u) => {
+    const n = u.ns[0], c = up[n.id];
+    if (u.ns[1]) { const i = L.findIndex((l) => (l.a === n.id && l.b === u.ns[1].id) || (l.b === n.id && l.a === u.ns[1].id)); used.add(i); u.peer = L[i]; u.pe = u.ns.map((x) => end(L[i], x.id)); }
+    if (!c.sw) {
+      if (rn && (n === rn || c.top === rn)) { const e = c.own && end(c.own, n.id); u.ext = { ports: e ? e.me : tp.root.port ? [tp.root.port] : [], via: c.via.filter((x) => x !== rn && x.dev), gw: rn !== n && rn.dev ? rn : null, speed: c.own && c.own.speed }; roots.push(u); }
+      else (linked.has(n.id) || u.ns[1] ? roots : iso).push(u);
+      return;
+    }
+    const pu = unit[c.sw.id]; pu.kids.push(u);
+    if (c.via.length) { u.ups.push({ me: end(c.own, n.id).me, ot: end(c.last, c.sw.id).me, speed: c.own.speed, h: c.own.h || c.last.h, tag: pu.ns[1] ? "AB"[pu.ns.indexOf(c.sw)] : "", to: nm(c.sw) }); u.via = c.via; }
+    else pu.ns.forEach((q, i) => u.ns.forEach((m) => { const j = L.findIndex((l) => (l.a === m.id && l.b === q.id) || (l.b === m.id && l.a === q.id)); if (j < 0) return; used.add(j); const e = end(L[j], m.id); u.ups.push({ me: e.me, ot: e.ot, pairs: e.pairs, to: nm(q), speed: L[j].speed, h: L[j].h, stp: L[j].stp, tag: pu.ns[1] ? "AB"[i] : "" }); }));
+  });
+  roots.sort((a, b) => !!b.ext - !!a.ext);
+  // Was weder Baum noch Core-Paar zeigt, bekommt eine Nummer und steht unter dem Plan
+  const extra = L.filter((l, i) => !used.has(i) && isS(by[l.a]) && isS(by[l.b])).map((l, i) => ({ l, no: i + 1, a: by[l.a], b: by[l.b] })), nos = {};
+  extra.forEach((x) => [x.a, x.b].forEach((n) => (nos[n.id] = nos[n.id] || []).push(x.no)));
+  return { sw, roots, iso, extra, nos, aps, nm, apN: tp.nodes.filter((n) => n.type === "ap").length };
+}
+function netzplanPdf(tp, o) {
+  const T = (s) => tr(s), m = planModel(tp), { nm } = m, LOC = LANG === "en" ? "en-GB" : "de-DE";
+  const C = CVD ? { g: "#2f6fd6", w: "#d4a017", c: "#b3134a", n: "#8e8e93" } : { g: "#0aac23", w: "#d4a017", c: "#dc3c3d", n: "#8e8e93" };
+  const EN = LANG === "en", AN = EN ? "to" : "an", ZU = EN ? "To" : "Zu", UEB = EN ? "via" : "über", VON = EN ? "of" : "von";
+  const INK = "#1d1d1f", MUT = "#6e6e73", LN = "#8e8e93", ACC = "#338ced", BW = 142, GX = 14, GY = 7;
+  const spd = (v) => (!v ? "" : v >= 1000 ? (v / 1000).toLocaleString(LOC) + " Gbit/s" : Math.round(v) + " Mbit/s"), lw = (v) => (!v ? 0.7 : v >= 4e4 ? 2.6 : v >= 1e4 ? 1.7 : v >= 1000 ? 0.9 : 0.5);
+  const pr = (l) => (l.length > 4 ? portSpans(l) : l).join(", "), mz = pdfDoc(1, 1);
+  // Seriennummern: bei Stacks je Mitglied, mit Nummer, soweit Central sie nennt
+  const mems = (n) => (n.members || []).filter((x) => x.serial), snOf = (n) => (mems(n).length ? mems(n).map((x) => (x.no ? x.no + ": " : "") + x.serial) : n.serial ? [n.serial] : []);
+  // Ports zu einem anderen Switch: „Zu Name: eigener Port an dortiger Port“, je Kabel, wenn LLDP die Paare nennt. Ein Paar wird nicht umbrochen
+  const con = (to, p) => { const nb = (s) => s.replace(/ /g, "\u00a0"); return ZU + "\u00a0" + to + ": " + (p.pairs && p.pairs.length <= 4 ? p.pairs.map((x) => nb(x[0] + " " + AN + " " + x[1])).join(", ") : p.me.length ? pr(p.me) + (p.ot.length ? " " + AN + "\u00a0" + pr(p.ot) : "") : T("Port unbekannt")); };
+  // Inhalt und Höhe eines Kästchens
+  const box = (n, u) => {
+    const t = [], add = (s, size, bold, color, x) => pdfLines(mz, s, BW - 12 - (x || 0), size, bold).forEach((z) => t.push({ s: z.replace(/\u00a0/g, " "), size, bold, color, x: x || 0 }));
+    add(nm(n), 8.5, true, INK, 9); if (m.nos[n.id]) t[0].no = m.nos[n.id];
+    add(n.ip || T("keine IP gemeldet"), 8, false, n.ip ? INK : MUT);
+    const sn = snOf(n), w8 = mz.width(n.ip || T("keine IP gemeldet"), 8) + 5;
+    if (sn.length === 1 && w8 + mz.width("SN " + sn[0], 7) <= BW - 12) t[t.length - 1].r = { s: "SN " + sn[0], x: w8 };
+    else for (let i = 0; i < sn.length;) { const p = (i ? "" : "SN ") + sn[i], q = sn[i + 1] && p + " · " + sn[i + 1]; if (q && mz.width(q, 7) <= BW - 12) { add(q, 7, false, INK); i += 2; } else { add(p, 7, false, INK); i++; } }
+    add([n.model, n.mem > 1 ? T("Stack mit") + " " + n.mem : "", n.on === false ? "offline" : ""].filter(Boolean).join(" · ") || "Switch", 7, false, MUT);
+    // Ports, die die Mitglieder eines Stacks verbinden. „vermutlich“, wenn Central sie nicht ausdrücklich so meldet
+    const vp = (n.ports || []).filter((p) => p.vsf); if (vp.length) add((vp.every((p) => p.vsfS) ? "VSF" : "VSF (" + T("vermutlich") + ")") + ": " + pr(vp.map((p) => p.id)), 7, false, INK); else if (n.mem > 1 && (n.ports || []).length) add(T("VSF-Ports nicht gemeldet"), 7, false, MUT);
+    if (u && u.ns[1] && u.pe) { const k = u.ns.indexOf(n); add(con("BA"[k], u.pe[k]), 7, false, u.peer && u.peer.h ? C[u.peer.h] : INK); }
+    if (u && u.ns[0] === n) {
+      u.ups.forEach((p) => add(con(p.tag || p.to, p) + (p.stp ? " (" + T("STP blockiert") + ")" : ""), 7, false, p.h ? C[p.h] : INK));
+      if (u.via) add(UEB + " " + u.via.map((x) => (x.type === "um" ? T("nicht verwaltetes Gerät") : nm(x))).join(", "), 7, false, MUT);
+    }
+    const sp = u && u.ns[0] === n && u.ups[0] ? [...new Set(u.ups.map((p) => spd(p.speed)).filter(Boolean))].join(" / ") : "", a = m.aps[n.id];
+    if (sp || a) add([sp, a ? a + " " + T(a === 1 ? "Access Point" : "Access Points") : ""].filter(Boolean).join(" · "), 7, false, MUT);
+    let h = 6; t.forEach((q) => { h += q.size + 2; q.y = h - 2.5; }); return { n, t, h: h + 4 };
+  };
+  const all = new Map(), bx = (u) => { if (!all.has(u)) all.set(u, u.ns.map((n) => box(n, u))); return all.get(u); };
+  // Anordnung: Kästchen oben, darunter Spalten mit einer Sammellinie links. So kreuzt sich nichts.
+  const lay = (u, H, top) => {
+    const b = bx(u), bh = Math.max(...b.map((x) => x.h)), bw = b.length * BW + (b.length - 1) * 44, w0 = u.kids.length ? GX : 0;
+    if (!u.kids.length) return { u, w: bw, h: bh, bh, bw, cols: [] };
+    const y0 = bh + 16, items = u.kids.map((k) => lay(k, H - y0, false)), cols = []; let c = null;
+    items.forEach((it) => { if (!c || c.h + it.h > H - y0) cols.push((c = { it: [], w: 0, h: 0 })); it.y = c.h; c.it.push(it); c.h += it.h + GY; c.w = Math.max(c.w, it.w); });
+    let x = 0; cols.forEach((q) => { q.x = x; x += w0 + q.w + 12; });
+    const w = Math.max(bw, x - 12); return { u, w, h: y0 + Math.max(...cols.map((q) => q.h)) - GY, bh, bw, cols, y0, bx: top ? Math.max(0, (w - bw) / 2) : 0 };
+  };
+  const isoU = m.iso, plan = (H, W) => {
+    const rs = m.roots.map((u) => lay(u, H, true)); let x = 0; rs.forEach((r) => { r.x = x; r.y0t = r.u.ext ? 34 : 0; x += r.w + 26; });
+    let h = Math.max(0, ...rs.map((r) => r.h + r.y0t)), w = Math.max(0, x - 26), iso = [];
+    if (isoU.length) { const per = Math.max(1, Math.floor((Math.max(w, W) + 12) / (BW + 12))); let y = h + (h ? 30 : 14), rh = 0; isoU.forEach((u, i) => { const b = bx(u)[0]; if (i && i % per === 0) { y += rh + GY; rh = 0; } iso.push({ b, x: (i % per) * (BW + 12), y }); rh = Math.max(rh, b.h); }); w = Math.max(w, Math.min(per, isoU.length) * (BW + 12) - 12); h = y + rh; }
+    return { rs, iso, w, h };
+  };
+  const exT = m.extra.map((x) => x.no + "  " + nm(x.a) + (x.l.ap.length ? " " + pr(x.l.ap) : "") + " – " + nm(x.b) + (x.l.bp.length ? " " + pr(x.l.bp) : "") + (x.l.speed ? ", " + spd(x.l.speed) : "") + (x.l.stp ? ", " + T("STP blockiert") : ""));
+  const fit = (PW, PH) => {
+    const W = PW - 60, exC = 2, exH = exT.length ? 16 + Math.ceil(Math.min(exT.length, 12) / exC) * 10 : 0, H = PH - 60 - 40 - 44 - exH; let best = null;
+    for (let t = 60; t < 6000; t *= 1.04) { const p = plan(t, W), s = Math.min(1.25, W / p.w, H / p.h); if (!best || s > best.s + 1e-6) best = { p, s, PW, PH, W, H, exC, exH }; }
+    return best;
+  };
+  let F = fit(841.89, 595.28), fmt = "A4"; if (F.s * 8.5 < 6) { F = fit(1190.55, 841.89); fmt = "A3"; }   // kleiner als 6 pt wird auf A4 unleserlich
+  const on = (k) => !o.parts || o.parts.includes(k), M = 30, s = F.s, W = F.W; let d = pdfDoc(F.PW, F.PH); d.page();
+  const ox = M + (W - F.p.w * s) / 2, oy = F.PH - M - 40, X = (x) => ox + x * s, Y = (y) => oy - y * s;
+  const line = (x1, y1, x2, y2, c, w) => d.line(X(x1), Y(y1), X(x2), Y(y2), c || LN, (w || 0.7) * s), dash = (x1, y, x2, c, w) => { for (let x = x1; x < x2; x += 3.4) line(x, y, Math.min(x2, x + 2), y, c, w); };
+  const mark = (x, y, t, k) => { const c = C[t]; if (t === "w") d.poly([[x - 3.6 * k, y - 3 * k], [x + 3.6 * k, y - 3 * k], [x, y + 3.6 * k]], c); else if (t === "c") d.rect(x - 3.1 * k, y - 3.1 * k, 6.2 * k, 6.2 * k, c); else d.circle(x, y, 3.2 * k, c); };
+  const tone = (n) => (n.on === false || n.h === "c" ? "c" : n.h || (n.on ? "g" : "n"));
+  const drawBox = (b, x, y, tag, h) => {
+    h = h || b.h; const t0 = tone(b.n); d.rrect(X(x), Y(y + h), BW * s, h * s, 4 * s, t0 === "c" || t0 === "w" ? C[t0] : "#a1a1a8"); d.rrect(X(x + 0.8), Y(y + h - 0.8), (BW - 1.6) * s, (h - 1.6) * s, 3.4 * s, tag ? "#eaf3fd" : "#ffffff");
+    mark(X(x + 9), Y(y + 6 + 5.5), t0, s);
+    b.t.forEach((q) => d.text(X(x + 6 + q.x), Y(y + q.y), q.s, { size: q.size * s, bold: q.bold, color: q.color }));
+    b.t.forEach((q) => { if (q.r) d.text(X(x + 6 + q.r.x), Y(y + q.y), q.r.s, { size: 7 * s, color: INK }); });
+    if (tag) { d.circle(X(x + BW - 8), Y(y + 9), 5.5 * s, ACC); d.text(X(x + BW - 8), Y(y + 11.6), tag, { size: 7.5 * s, bold: true, color: "#ffffff", align: "c" }); }
+    (b.t[0].no || []).forEach((no, i) => { const cx = x + BW - 6 - i * 12, cy = y + h; d.circle(X(cx), Y(cy), 5.4 * s, INK); d.text(X(cx), Y(cy + 2.3), String(no), { size: 6.5 * s, bold: true, color: "#ffffff", align: "c" }); });
+  };
+  const draw = (r, x, y) => {
+    const b = bx(r.u), x0 = x + (r.bx || 0), two = b.length > 1;
+    if (r.cols.length) {
+      const by = y + r.bh + 8, px = r.bx || two ? x0 + r.bw / 2 : x + 3, xs = r.cols.map((c) => x + c.x + 3);
+      if (two) { b.forEach((q, i) => { const cx = x0 + i * (BW + 44) + BW / 2; line(cx, y + r.bh, cx, by); }); line(x0 + BW / 2, by, x0 + BW + 44 + BW / 2, by); } else line(px, y + r.bh, px, by);
+      line(Math.min(px, ...xs), by, Math.max(px, ...xs), by);
+      r.cols.forEach((c, i) => {
+        const cy = y + r.y0, mid = (it) => cy + it.y + Math.min(it.bh / 2, 20); line(xs[i], by, xs[i], mid(c.it[c.it.length - 1]));
+        c.it.forEach((it) => { const p = it.u.ups, sp = Math.max(0, ...p.map((q) => q.speed || 0)), bad = (p.find((q) => q.h === "c") || p.find((q) => q.h) || {}).h, n = Math.max(1, Math.min(2, p.length)); for (let j = 0; j < n; j++) { const my = mid(it) + (n > 1 ? j * 4 - 2 : 0), a = [xs[i], my, x + c.x + GX, bad ? C[bad] : LN, lw(sp)]; if (it.u.via) dash(...a); else line(a[0], my, a[2], my, a[3], a[4]); } draw(it, x + c.x + GX, cy + it.y); });
+      });
+    }
+    b.forEach((q, i) => drawBox(q, x0 + i * (BW + 44), y, two ? "AB"[i] : "", r.bh));
+    if (two) { const my = y + r.bh / 2, p = r.u.peer; [-1.6, 1.6].forEach((q) => line(x0 + BW, my + q, x0 + BW + 44, my + q, p && p.h ? C[p.h] : LN, 1)); if (p) { d.text(X(x0 + BW + 22), Y(my + 10), spd(p.speed), { size: 6 * s, color: MUT, align: "c", max: 42 * s }); } }
+  };
+  // Kopf
+  d.text(M, F.PH - M - 10, T("Netzplan der Switches") + (o.site ? " · " + o.site : ""), { size: 15, bold: true, max: W * 0.65 });
+  d.text(M + W, F.PH - M - 8, [m.sw.length + " " + T(m.sw.length === 1 ? "Switch" : "Switches"), m.apN ? m.apN + " " + T("Access Points, nur gezählt") : ""].filter(Boolean).join(" · "), { size: 9, color: MUT, align: "r" });
+  d.line(M, F.PH - M - 20, M + W, F.PH - M - 20, "#d8d8dc", 0.6);
+  F.p.rs.forEach((r) => {
+    const cx = r.x + (r.cols.length && r.bx || 0) + r.bw / 2;
+    if (r.u.ext) { const e = r.u.ext, t = "Internet" + (e.gw ? " " + UEB + " " + nm(e.gw) + (e.gw.ip ? " (" + e.gw.ip + ")" : "") : ""), w = mz.width(t, 8, true) + 16, tx = cx - r.bw / 2 + BW / 2, ix = r.bw > BW ? tx : cx; line(ix, 14, ix, 34, LN, lw(e.speed)); d.rrect(X(ix - w / 2), Y(15), w * s, 15 * s, 7.5 * s, ACC); d.text(X(ix), Y(10.4), t, { size: 8 * s, bold: true, color: "#ffffff", align: "c" }); if (e.ports.length) d.text(X(ix + 5), Y(28), "Port " + pr(e.ports) + (e.speed ? " · " + spd(e.speed) : ""), { size: 7 * s, color: MUT }); }
+    draw(r, r.x, r.y0t);
+  });
+  if (F.p.iso.length) { d.text(X(0), Y(F.p.iso[0].y - 8), T("Ohne erkannte Verbindung"), { size: 8.5 * s, bold: true, color: MUT }); F.p.iso.forEach((q) => drawBox(q.b, q.x, q.y)); }
+  // Weitere Verbindungen, Legende
+  const row = (i) => M + 34 + (Math.ceil(Math.min(exT.length, 12) / F.exC) - 1 - Math.floor(i / F.exC)) * 10;
+  if (exT.length) { d.text(M, row(0) + 13, T("Weitere Verbindungen (Nummern am Kästchen)"), { size: 8, bold: true }); exT.slice(0, exT.length > 12 ? 11 : 12).forEach((t, i) => d.text(M + (i % F.exC) * (W / F.exC), row(i), t, { size: 7.5, max: W / F.exC - 10 })); if (exT.length > 12) d.text(M + W / 2, row(11), exT.length - 11 + " " + T("weitere auf der nächsten Seite"), { size: 7.5, color: MUT }); }
+  let lx = M; const ly = M + 14, leg = (f, w, t) => { f(lx); d.text(lx + w + 4, ly, T(t), { size: 7, color: MUT }); lx += w + 4 + d.width(T(t), 7) + 14; };
+  d.line(M, ly + 11, M + W, ly + 11, "#d8d8dc", 0.5);
+  [["g", "in Ordnung"], ["w", "Warnung"], ["c", "gestört oder offline"]].forEach(([t, l]) => leg((x) => mark(x + 3.5, ly + 2.5, t, 0.9), 7, l));
+  [[1000, "1 Gbit/s"], [1e4, "ab 10 Gbit/s"], [4e4, "ab 40 Gbit/s"]].forEach(([v, l]) => leg((x) => d.line(x, ly + 2.5, x + 16, ly + 2.5, LN, lw(v)), 16, l));
+  if (m.sw.some((n) => up1(n))) leg((x) => [0, 5, 10].forEach((q) => d.line(x + q, ly + 2.5, x + q + 3, ly + 2.5, LN, 1)), 14, "über ein anderes Gerät");
+  function up1(n) { return [...all.keys()].some((u) => u.via && u.ns.includes(n)); }
+  d.text(M, ly - 10, T("„Zu Name: x an y“: eigener Port x steckt an Port y des genannten Switches. Jede Verbindung steht einmal, am unteren Switch.") + (m.sw.some((n) => n.mem > 1) ? " " + T("VSF: Ports, die die Mitglieder eines Stacks verbinden.") : ""), { size: 7, color: MUT, max: W });
+  if (exT.length > 12) { d.page(); d.text(M, F.PH - M - 10, T("Weitere Verbindungen"), { size: 13, bold: true }); let y = F.PH - M - 32; exT.slice(11).forEach((t) => { if (y < M + 30) { d.page(); y = F.PH - M - 10; } d.text(M, y, t, { size: 8.5, max: W }); y -= 13; }); }
+  if (!on("np")) { d = pdfDoc(841.89, 595.28); fmt = "A4"; }   // Netzplan abgewählt: Blatt verwerfen
+  if (o.vlans) docuRest(o, d, 1);
+  // --- Ports je Switch als Frontansicht, A4 quer ---
+  const AW = 841.89, AH = 595.28, CW = AW - 2 * M, GAP = 22, BOT = M + 14, LH = 9;
+  const typ = (p) => (p.vsf ? "s" : /access/.test(p.vlanMode) ? "a" : /trunk|native|tagged/.test(p.vlanMode) ? "t" : p.nat || p.allowed ? "a" : "u");
+  const vlan = (p) => { const t = typ(p); if (t === "s") return "–"; if (t === "u") return T("nicht gemeldet"); if (t === "a") return "VLAN " + (p.nat || p.allowed || "–"); return [p.nat ? (EN ? "native" : "nativ") + " " + p.nat : "", p.allowed ? (EN ? "allowed" : "erlaubt") + " " + p.allowed : T("erlaubte nicht gemeldet")].filter(Boolean).join(" · "); };
+  const auB = (p) => !!p.au && p.au.some((x) => x !== "Web-Auth");
+  const AUW = { c: "Authentifizierung nicht belegbar: Der Switch ist nicht im neuen Central konfiguriert.", r: "Authentifizierung nicht belegbar: Das API-Konto darf die Konfiguration nicht lesen.", e: "Authentifizierung nicht belegbar: Konfiguration nicht abrufbar.", l: "Authentifizierung noch nicht abgefragt. Der nächste Bericht setzt hier fort." };
+  let top0 = 0, legH = 0;
+  const page = (first) => { d.page(AW, AH); d.y = AH - M - 10; if (first) first(); legend(); top0 = d.y; };
+  const txt = (s, x, w, size, color, bold) => { const l = pdfLines(d, s, w, size, bold); return { h: l.length * LH, draw: (X0, y) => l.forEach((z, i) => d.text(X0 + x, y - i * LH, z, { size, color: color || INK, bold })) }; };
+  // Kopf eines Switches: Name, IP-Adresse, Modell, Seriennummer, MAC-Adresse, bei Stacks eine Zeile je Mitglied
+  const headOf = (n, cont) => {
+    const st = mems(n).length > 0, ip = n.ip || T("keine IP gemeldet"), wp = d.width(ip, 10), nl = pdfLines(d, nm(n) + (cont ? " (" + T("Fortsetzung") + ")" : ""), CW - 17 - wp - 20, 10, true), act = n.ports && n.ports.length ? n.ports.filter((p) => p.up).length + " " + VON + " " + n.ports.length + " " + T("Ports aktiv") : "";
+    const info = cont ? [] : [txt([n.model, st || n.mem > 1 ? T("Stack mit") + " " + Math.max(n.mem || 0, mems(n).length) : "", !st && n.serial ? "SN " + n.serial : "", !st && n.mac ? "MAC " + fmtMac(n.mac) : "", n.ver ? "Firmware " + n.ver : "", act].filter(Boolean).join(" · "), 6, CW - 12, 8, MUT)].concat(st ? mems(n).map((x) => txt([T("Mitglied") + (x.no ? " " + x.no : ""), "SN " + x.serial, x.role, x.model, x.mac ? "MAC " + fmtMac(x.mac) : ""].filter(Boolean).join(" · "), 6, CW - 12, 8)) : [], AUW[n.authSt] ? [txt(T(AUW[n.authSt]), 6, CW - 12, 7.5, MUT)] : []);
+    const hb = 5 + nl.length * 12;
+    return { h: hb + 6 + info.reduce((a, q) => a + q.h + 1, 0) + 4, draw: (x, y) => { d.rect(x, y - hb + 12, CW, hb, "#ececf0"); mark(x + 8, y + 3, tone(n), 1); nl.forEach((z, i) => d.text(x + 17, y - i * 12, z, { size: 10, bold: true })); d.text(x + CW - 6, y, ip, { size: 10, align: "r", color: n.ip ? INK : MUT }); let z = y - hb - 3; info.forEach((q) => { q.draw(x, z); z -= q.h + 1; }); } };
+  };
+  // Farben der häufigsten Access-VLANs gelten für die ganze Site. Das VLAN steht immer auch als Zahl im Port
+  const PAL = ["#a9cff7", "#f9cf8f", "#b5dfb0", "#e9bfe0", "#f4e58c", "#9fdedb", "#cfc1f2", "#e4cbb4"], cnt = {}, DK = "#48484a";
+  m.sw.forEach((n) => (n.ports || []).forEach((p) => { if (typ(p) === "a") { const v = p.nat || p.allowed || "–"; cnt[v] = (cnt[v] || 0) + 1; } }));
+  const vl = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a - b), vc = {}; vl.forEach((v, i) => (vc[v] = PAL[i] || "#dcdce0"));
+  const jack = (x, y, w, h, c, up, off) => { d.rrect(x, y, w, h, 2.5, c); if (!up) d.rrect(x + 1.2, y + 1.2, w - 2.4, h - 2.4, 1.6, "#ffffff"); if (off) d.line(x + 2, y + 2, x + w - 2, y + h - 2, "#8e8e93", 0.8); };
+  const lock = (x, y, c) => { d.rrect(x - 2.7, y, 5.4, 3.9, 0.7, c); [[-1.6, 3.6, -1.6, 6], [-1.6, 6, 1.6, 6], [1.6, 6, 1.6, 3.6]].forEach((q) => d.line(x + q[0], y + q[1], x + q[2], y + q[3], c, 0.83)); };   // x = Mitte, y = Unterkante
+  // Unter dem Bild stehen die Trunks und auf Wunsch die LLDP-Geräte
+  // Zwei Spalten nebeneinander, gelesen von oben nach unten, genau eine Zeile je Gerät. Port, IP- und MAC-Adresse stehen immer vollständig.
+  // Reicht der Platz nicht, wird die Schrift etwas kleiner, danach kürzt erst die Art, dann der Name mit „…“. Je Block höchstens 60 Geräte, das passt auf eine Seite
+  const lldpRows = (l) => {
+    const w = (CW - 28 - GAP) / 2, all = [["Port", (e) => e.id], ["Gerät", (e) => [e.nbName || "–", e.port ? "Port " + e.port : ""].filter(Boolean).join(" · ")], ["Art", (e) => [e.art, e.model].filter(Boolean).join(" · ")], ["IP-Adresse", (e) => e.nbIp], ["MAC-Adresse", (e) => e.mac]];
+    const cs = all.filter((c, i) => i < 2 || l.some(c[1])).map((c) => ({ t: T(c[0]), k: c[0], v: l.map((e) => String(c[1](e) || "–").replace(/\s+/g, " ")) })), PAD = 8, out = [], C = (k) => cs.find((c) => c.k === k);
+    const fs = pdfFit(d, cs, w, [7, 6.6, 6.2], [["Art", 60], ["Gerät", 60]], PAD), rest = w + PAD - cs.reduce((a, c) => a + c.w, 0); if (rest > 0) C("Gerät").w += rest;
+    for (let s = 0; s < l.length; s += 60) {
+      const n = Math.min(60, l.length - s), half = n > 3 ? Math.ceil(n / 2) : n;
+      out.push({ h: 24 + half * 11, draw: (X, Y) => {
+        d.text(X + 28, Y - 4, T("LLDP-Geräte") + (s ? " (" + T("Fortsetzung") + ")" : " (" + l.length + ")"), { size: 7.5, bold: true });
+        for (let k = 0; k * half < n; k++) {
+          const x = X + 28 + k * (w + GAP), put = (y, f) => { let z = x; cs.forEach((c, i) => { f(c, i, z, y); z += c.w; }); }; put(Y - 15, (c, i, z, y) => d.text(z, y, c.t, { size: 6.5, color: MUT }));
+          for (let q = 0; q < half && k * half + q < n; q++) { const y = Y - 26 - q * 11; d.line(x, y + 8, x + w, y + 8, "#e2e2e6", 0.4); put(y, (c, i, z) => d.text(z, y, c.v[s + k * half + q], { size: fs, bold: !i, max: c.w - PAD + 0.1 })); }
+        }
+      } });
+    }
+    return out;
+  };
+  const rowsOf = (n) => {
+    const mod = new Map(), tk = new Map(), JH = n.ports.some(auB) ? 26 : 21; n.ports.forEach((p) => { const q = /^(.*?)(\d+)$/.exec(p.id) || [0, "", 0], k = q[1]; if (!mod.has(k)) mod.set(k, []); mod.get(k).push([+q[2], p]); });
+    n.ports.forEach((p) => { if (typ(p) === "t") { const k = vlan(p); if (!tk.has(k)) tk.set(k, []); tk.get(k).push(p); } }); const tn = [...tk.keys()].sort((a, b) => tk.get(b).length - tk.get(a).length), out = [];
+    mod.forEach((l, k) => {
+      const cols = new Map(); l.forEach(([no, p]) => { const c = Math.ceil(no / 2); if (!cols.has(c)) cols.set(c, []); cols.get(c).push([no, p]); }); const cl = [...cols.keys()].sort((a, b) => a - b);
+      const PER = 28, pit = Math.min(28, (CW - 40) / Math.min(PER, cl.length)), jw = pit - 2; for (let s = 0; s < cl.length; s += PER) {   // höchstens 56 Ports nebeneinander
+        const part = cl.slice(s, s + PER); out.push({ h: 2 * JH + 9, draw: (x, y) => {
+          let q = x + 28; d.text(x + 2, y - JH + 7, k ? k.replace(/\/$/, "") : "", { size: 8, bold: true, color: MUT }); let sf = null;
+          part.forEach((c) => { const z = cols.get(c), f = z.every(([, p]) => p.sfp); if (sf != null && f !== sf) q += 6; sf = f; z.forEach(([no, p]) => {
+            const t = typ(p), jy = y + 8 - (no % 2 ? JH : 2 * JH + 2), c0 = t === "a" ? vc[p.nat || p.allowed || "–"] : t === "t" ? DK : "#c7c7cc", dk = t === "t" && p.up, tx = dk ? "#ffffff" : p.up ? INK : MUT; jack(q, jy, jw, JH, c0, p.up, p.disabled);
+            d.text(q + 2.5, jy + JH - 6.5, String(no), { size: 5.2, color: tx }); if (p.up && p.speed) d.text(q + jw - 2.5, jy + JH - 6.5, p.speed >= 1000 ? (p.speed / 1000).toLocaleString(LOC) + "G" : Math.round(p.speed) + "M", { size: 5.2, color: tx, align: "r" });
+            if (auB(p)) lock(q + jw / 2, jy + 2.6, tx);
+            d.text(q + jw / 2, jy + (JH > 21 ? 10.8 : 4.5), t === "a" ? p.nat || p.allowed || "–" : t === "t" ? "T" + (tn.indexOf(vlan(p)) + 1) : t === "s" ? "Stack" : "?", { size: t === "s" ? 6 : 8, bold: true, color: tx, align: "c", max: 24 });
+          }); q += pit; });
+        } });
+      }
+    });
+    tn.forEach((k, i) => out.push(txt("T" + (i + 1) + "  Trunk · " + k, 28, CW - 34, 7.5)));
+    return out.concat(lldpRows(n.lldp || []));
+  };
+  // Legende auf jeder Seite, damit auch ein einzelnes Blatt verständlich ist
+  const vsA = [].concat(...m.sw.map((n) => (n.ports || []).filter((p) => p.vsf))), vsS = vsA.length ? T(vsA.every((p) => p.vsfS) ? "Stack-Port (VSF)" : "Stack-Port (VSF), teils vermutet") : "";
+  const legend = () => {
+    const y0 = d.y; let x = M;
+    const it = (c, up, off, l, t) => { const w = 18 + d.width(t, 7.5) + 12; if (x + w > M + CW) { x = M; d.y -= 14; } jack(x, d.y - 2.5, 14, 10, c, up, off); if (l) d.text(x + 7, d.y, l, { size: 6, bold: true, color: "#ffffff", align: "c" }); d.text(x + 18, d.y, t, { size: 7.5 }); x += w; };
+    it("#8e8e93", true, false, "", T("gefüllt: aktiv")); it("#8e8e93", false, false, "", T("nur Rahmen: inaktiv")); it("#8e8e93", false, true, "", T("durchgestrichen: abgeschaltet")); x += 14;
+    vl.slice(0, PAL.length).forEach((v) => it(vc[v], true, false, "", "VLAN " + v)); if (vl.length > PAL.length) it("#dcdce0", true, false, "", T("andere VLANs")); it(DK, true, false, "T", "Trunk"); if (vsS) it("#c7c7cc", true, false, "", vsS); const at = T("802.1X oder MAC-Auth"); if (x + 24 + d.width(at, 7.5) > M + CW) { x = M; d.y -= 14; } lock(x + 5, d.y - 0.8, INK); d.text(x + 12, d.y, at, { size: 7.5 }); d.y -= 14;
+    pdfLines(d, T("Das Schloss steht nur, wo die Konfiguration in Central es belegt. Fehlt es, kann trotzdem eine Authentifizierung eingerichtet sein. Mit Authentifizierung kann das VLAN bei der Anmeldung wechseln."), CW, 7.5).forEach((z) => { d.text(M, d.y, z, { size: 7.5, color: MUT }); d.y -= 10; });
+    d.y -= 12; legH = y0 - d.y;
+  };
+  if (on("po")) page(() => {
+    d.text(M, d.y, T("Ports je Switch"), { size: 15, bold: true });
+    d.text(M + CW, d.y + 2, T("Vereinfachte Frontansicht: oben ungerade, unten gerade Ports. Im Port stehen Nummer, Geschwindigkeit und VLAN."), { size: 8, color: MUT, align: "r" });
+    d.y -= 22;
+  });
+  // Ein Abschnitt: Kopf und Zeilen, fließt über Seiten
+  const flow = (headF, rows) => {
+    let h = headF(false); const sum = h.h + rows.reduce((a, r) => a + r.h, 0), room = () => d.y - BOT, full = AH - M - 10 - BOT - legH;
+    if (sum > room() && (sum <= full || room() < h.h + rows[0].h + 40) && d.y < top0) page();   // lieber neue Seite als ein geteilter Abschnitt
+    h.draw(M, d.y); d.y -= h.h;
+    rows.forEach((r) => { if (r.h > room()) { page(); h = headF(true); h.draw(M, d.y); d.y -= h.h; } r.draw(M, d.y); d.y -= r.h; });
+    d.y -= 13;
+  };
+  if (on("po")) m.sw.forEach((n) => flow((cont) => headOf(n, cont), n.ports && n.ports.length ? rowsOf(n) : [txt(T(n.on === false ? "Der Switch ist offline. Central liefert dazu keine Ports." : "Central liefert zu diesem Switch keine Ports."), 6, CW - 12, 8, MUT)]));
+  if (o.wlan || o.errs) docuRest(o, d, 2);
+  return { d, get pdf() { return d.build(T("Netzwerkdokumentation") + " " + (o.site || ""), docuFoot(o, on("np") ? fmt : "")); }, fmt, pt: Math.round(s * 85) / 10, m };
+}
+// ------------------------- WLAN-Dokumentation (PDF) -------------------
+// Teil der Netzwerkdokumentation: erst alle WLANs der Site, dann jeder Access Point in einer Zeile mit Adresse, Seriennummer, Switch-Port und WLANs.
+// SSID, Band, Verschlüsselung und VLAN meldet das Monitoring (eine Abfrage je Site), das gilt auch für Geräte aus Classic Central. Weiterleitung, Anmeldung und
+// RADIUS stehen nur dabei, wenn im neuen Central genau ein Profil mit dieser SSID den Access Points der Site zugeordnet und nicht lokal geändert ist.
+// Kennwörter werden weder gelesen noch gedruckt: Aus den Profilen gelangen nur die hier genannten Felder in den Bericht.
+async function wlanProfiles(sns) {   // → { st: "" oder Grund, of: SSID → Profil | null (mehrdeutig oder lokal geändert) }
+  const d = await cfgLoad(), R = new Map([...d.R].filter(([, r]) => r.k === "wlan-ssids")), of = new Map(), use = new Map(); if (!R.size) return { of, srv: [] };
+  const lib = await cfgRead("wlan-ssids", "view-type=LIBRARY", cfgNames(d, "wlan-ssids"));
+  d.S.filter((s) => s.t === "dev" && s.sn && !s.off && sns.has(s.sn)).forEach((s) => cfgOf(Object.assign({}, d, { R }), s).forEach((e, r) => use.set(r, use.get(r) || e.loc.length > 0)));
+  use.forEach((loc, r) => {
+    const x = lib.m.get(r.n), e = x && x.essid, o = e && typeof e === "object" ? e : null; if (o && yn(o["use-alias"])) return;
+    const ssid = String((o ? o.name : e) || r.n); of.set(ssid, of.has(ssid) || loc || !x ? null : x);
+  });
+  // RADIUS: nur nachschlagen, wenn ein Profil darauf verweist
+  const P = [...of.values()].filter(Boolean), soft = (p) => p.catch((e) => { if (e.lim) throw e; console.log("RADIUS: " + e.message); return []; }), ref = (k) => P.some((x) => x[k]);
+  const grp = ref("auth-server-group") ? await soft(confList("server-groups", "", "name")) : [], srv = grp.length || ref("primary-auth-server") || ref("backup-auth-server") ? await soft(confList("auth-servers", "", "name")) : [];
+  return { of, srv, grp };
+}
+async function wlanData(ca) {   // ca: auch Cloud-Auth lesen
+  const S = CONFIG.SITE_ID, devs = await loadDevs(S), aps = devs.filter((d) => d.type === "ap"); if (!aps.length) throw new Error(tr("Central kennt an dieser Site keine Access Points."));
+  const soft = (p, f) => p.catch((e) => { if (e.lim) throw e; return f(e); }); let wErr = "", cErr = "", tErr = "";
+  const [map, wl, tp] = await Promise.all([viewSsidMap(), soft(cList(`${NM}/wlans?limit=1000&site-id=${encodeURIComponent(S)}`), (e) => { wErr = e.message; return []; }), soft(topoLoad(), (e) => { tErr = e.message; return null; })]);
+  const pf = await soft(wlanProfiles(new Set(aps.map((d) => d.id))), (e) => { cErr = /\b403\b/.test(e.message) ? "r" : "e"; return { of: new Map(), srv: [] }; });
+  if (S !== CONFIG.SITE_ID) throw new Error(tr("Die Site wurde gewechselt."));
+  const W = new Map(), row = (s) => { if (!W.has(s)) W.set(s, { ssid: s, st: "", band: [], secu: [], vl: [], n: 0 }); return W.get(s); }, put = (l, v) => { v = String(v == null ? "" : v).trim(); if (v && !l.includes(v)) l.push(v); };
+  wl.forEach((x) => { const s = String(pick(x, "wlanName", "essid", "ssid") || ""); if (!s) return; const w = row(s), on = x.status == null ? "" : /disabled/i.test(String(x.status)) ? "off" : "on"; w.st = w.st === "on" || on === "on" ? "on" : on; put(w.band, x.band); put(w.secu, String(pick(x, "security", "securityLevel") || "").replace(/_/g, " ")); put(w.vl, x.vlan); });
+  map.cols.forEach((c) => row(c.ssid)); map.list.forEach((a) => a.c.forEach((c) => { row(map.cols[c[0]].ssid).n++; }));
+  const L = [...W.values()].sort((a, b) => cfgNat(a.ssid, b.ssid)), ix = new Map(L.map((w, i) => [w.ssid, i + 1])), sv = new Map(), adr = (v) => (v && typeof v === "object" ? String(Object.values(v).find((x) => typeof x === "string") || "") : String(v || ""));
+  const isIp = (s) => /^[\d.]+$|:/.test(s), vN = (l) => l.map((v) => (/^[\d\s,–-]+$/.test(v) ? { v } : { desc: v }));   // „desc“ ersetzt der anonyme Modus
+  L.forEach((w, i) => {
+    const x = pf.of.get(w.ssid); w.cf = x ? 1 : x === null ? 2 : 0; if (!w.vl.length && x) [].concat(x["vlan-id-range"] || []).concat(x["vlan-name"] || []).forEach((v) => put(w.vl, v)); w.vl = vN(w.vl); if (!x) return;
+    const y = (k) => yn(x[k]) === true, fw = String(x["forward-mode"] || ""), names = [], g = (pf.grp || []).find((q) => q.name === x["auth-server-group"]);
+    w.fwd = /BRIDGE/.test(fw) ? "Bridge" : /_L[23]$/.test(fw) ? "Tunnel" : /MIXED/.test(fw) ? "gemischt" : ""; w.ft = [y("hide-ssid") ? "SSID verborgen" : "", y("dot1x") ? "802.1X" : "", y("mac-authentication") ? "MAC-Auth" : "", (w.ca = y("cloud-auth") || yn((x["personal-security"] || {})["mpsk-cloud-auth"]) === true ? 1 : 0) ? "Cloud-Auth" : "", x["internal-auth-server"] ? "interner Server" : "", x["captive-portal"] || x["captive-portal-type"] ? "Gästeportal" : "", y("client-isolation") ? "Client-Isolation" : ""].filter(Boolean);
+    if (g) [].concat(g.servers || []).slice().sort((a, b) => (a.position || 99) - (b.position || 99)).forEach((q) => put(names, q && q["server-name"])); put(names, x["primary-auth-server"]); put(names, x["backup-auth-server"]); if (!names.length && x["auth-server-group"]) put(names, x["auth-server-group"]);
+    names.forEach((n) => { if (!sv.has(n)) { const q = pf.srv.find((z) => z.name === n) || {}, a = adr(q["auth-server-address"]); sv.set(n, { sg: n, ip: isIp(a) ? a : "", desc: isIp(a) ? "" : a, ap: num(q["auth-port"]), cp: num(q["acct-port"]), sec: yn(q["enable-radsec"]) === true ? num(q["radsec-port"]) || 1 : 0, at: [] }); } sv.get(n).at.push(i + 1); });
+  });
+  const cloud = ca ? await cloudAuth(L, pf.of, !wErr) : null;
+  // Switch und Port aus der Topologie. Hängt der Access Point hinter einem fremden Gerät, steht dessen Name da
+  const nd = {}; if (tp) tp.nodes.forEach((n) => (nd[n.id] = n));
+  const upOf = (id) => { const l = (tp ? tp.links : []).filter((x) => x.a === id || x.b === id).map((x) => ({ n: nd[x.a === id ? x.b : x.a], p: x.a === id ? x.bp : x.ap })).filter((x) => x.n && x.n.type !== "ap"), sw = l.filter((x) => x.n.type === "switch"); return (sw.length ? sw : l.slice(0, 1)).map((x) => ({ nbName: x.n.name || x.n.nb || "", um: x.n.type === "um" ? 1 : 0, port: x.p.join(", ") })); };
+  const col = map.cols.map((c) => ix.get(c.ssid)), ssids = (l) => [...new Set(l)].sort((a, b) => a - b).map((n) => ({ ssid: L[n - 1].ssid }));   // in der Reihenfolge der WLAN-Tabelle
+  return { org: orgName(), site: siteInfo.name || "", t: Date.now(), wErr, cErr, tErr, bErr: map.err, part: map.part, cloud, wl: L, srv: [...sv.values()].map((x) => Object.assign(x, { at: ssids(x.at) })),
+    aps: aps.map((d) => { const m = map.list.find((x) => x.id === d.id); return { name: d.name, on: d.on, ip: d.ip, mac: d.mac ? fmtMac(d.mac) : "", serial: d.serial || d.id, model: d.model, ver: d.ver, sg: d.group, up: upOf(d.id), wl: m ? ssids(m.c.map((c) => col[c[0]])) : [] }; }).sort((a, b) => cfgNat(a.name, b.name)) };
+}
+function wlanPdf(o, d, on) {   // on: gewählte Teile
+  const { page, para, wrapT, M, W, BOT, INK, MUT, T } = docuTools(d), EN = LANG === "en", C = CVD ? { g: "#2f6fd6", c: "#b3134a" } : { g: "#0aac23", c: "#dc3c3d" };
+  const vl = (w) => w.vl.map((x) => x.v || x.desc).join(", "), nO = o.aps.filter((a) => !a.on).length, one = (n, a, b) => n + " " + T(n === 1 ? a : b), band = (w) => w.band.map((b) => (/^[\d.]+ GHz(, [\d.]+ GHz)+$/.test(b) ? b.replace(/ GHz, /g, " / ") : b)).map((b) => (LANG === "en" ? b : b.replace(/(\d)\.(\d)/g, "$1,$2"))).join(", ");
+  if (on("wl")) wlanPart(); if (on("ca") && o.cloud) cloudPdf(o.cloud, d, o.site, !on("wl")); if (on("ap")) apPart();
+  function wlanPart() {
+  const cfg = o.wl.some((w) => w.cf === 1);
+  page(T("WLANs") + (o.site ? " · " + o.site : ""), [one(o.wl.length, "WLAN", "WLANs"), one(o.aps.length, "Access Point", "Access Points")].join(" · "));
+  if (o.wErr) para(T("Band, Sicherheit und VLAN nicht abrufbar:") + " " + o.wErr, 8, MUT); if (o.bErr) para(T("Zuordnung der WLANs zu den Access Points nicht abrufbar:") + " " + o.bErr, 8, MUT);
+  const cs = [{ t: "WLAN (SSID)", w: 130, b: true, f: (w) => w.ssid }, { t: "Status", w: 48, f: (w) => (w.st ? (w.st === "on" ? EN ? "on" : "aktiv" : EN ? "off" : "inaktiv") : "–") }, { t: "Band", w: 92, f: band }, { t: "Sicherheit", w: 105, f: (w) => w.secu.join(" / ") }, { t: "VLAN", w: 66, f: vl }, { t: "Access Points", w: 62, f: (w) => (o.bErr ? "–" : w.n + " " + (LANG === "en" ? "of" : "von") + " " + o.aps.length) }];
+  if (cfg) cs.push({ t: "Weiterleitung", w: 66, f: (w) => (w.fwd ? T(w.fwd) : "–") }, { t: "Weitere Einstellungen", w: 160, f: (w) => (w.cf === 1 ? (w.ft.length ? w.ft.map((x) => T(x)).join(", ") : T("keine Besonderheiten")) : w.cf === 2 ? T("nicht eindeutig") : "–") });
+  if (o.wl.length) wrapT(cs, o.wl, () => page()); else para(T("Central meldet an dieser Site keine WLANs."), 9, MUT);
+  d.y -= 6; const notes = [T("Access Points: Anzahl, auf denen das WLAN eingerichtet ist. Kennwörter werden nicht angezeigt.")];
+  if (o.cErr) notes.push(T(o.cErr === "r" ? "Weiterleitung, Anmeldung und RADIUS fehlen: Das API-Konto darf die Konfiguration nicht lesen." : "Weiterleitung, Anmeldung und RADIUS fehlen: Konfiguration nicht abrufbar."));
+  else { if (o.wl.some((w) => !w.cf)) notes.push(T(cfg ? "„–“ bei den weiteren Einstellungen: Im neuen Central ist diesen Access Points kein Profil mit dieser SSID zugeordnet." : "Weiterleitung, Anmeldung und RADIUS fehlen: Im neuen Central ist diesen Access Points kein WLAN-Profil zugeordnet.")); if (o.wl.some((w) => w.cf === 2)) notes.push(T("„nicht eindeutig“: mehrere Profile mit dieser SSID, oder das Profil ist lokal geändert oder nicht lesbar.")); }
+  if (d.y - notes.length * 11 < BOT) page(); notes.forEach((n) => para(n, 7.5, MUT));
+  if (o.srv.length) {
+    if (d.y < BOT + 80) page(); d.y -= 14; d.text(M, d.y, T("RADIUS-Server"), { size: 12, bold: true }); d.y -= 20;
+    wrapT([{ t: "Name", w: 200, b: true, f: (r) => r.sg }, { t: "Adresse", w: 220, f: (r) => r.ip || r.desc || T("nicht abrufbar") }, { t: "Anmeldung", w: 90, f: (r) => (r.ap ? "Port " + r.ap : "–") }, { t: "Accounting", w: 90, f: (r) => (r.cp ? "Port " + r.cp : "–") }, { t: "RadSec", w: 70, f: (r) => (r.sec ? (r.sec > 1 ? "Port " + r.sec : T("ja")) : "–") }, { t: "Verwendet von", w: 150, f: (r) => r.at.map((x) => x.ssid).join(", ") }], o.srv, () => page());
+  }
+  }
+  // --- Access Points: eine Zeile je Gerät, die SSIDs klein und vollständig. Passen sie nicht nebeneinander, läuft nur diese Spalte in kleinen Zeilen weiter ---
+  function apPart() {
+  const upT = (a) => a.up.map((u) => (u.um ? (EN ? "via" : "über") + " " : "") + (u.nbName || T("nicht verwaltetes Gerät")) + (u.port ? " · " + u.port : "")).join(", ");
+  const all = [["Access Point", (a) => a.name], ["IP-Adresse", (a) => a.ip], ["MAC-Adresse", (a) => a.mac], ["Seriennummer", (a) => a.serial], ["Modell", (a) => a.model], ["Firmware", (a) => a.ver], ["Switch und Port", upT], ["Gruppe", (a) => a.sg]];
+  const cols = all.filter((c, i) => i < 4 || o.aps.some(c[1])).map((c) => ({ k: c[0], t: T(c[0]), v: o.aps.map((a) => String(c[1](a) || "–").replace(/\s+/g, " ")) }));
+  const SF = 6.5, SL = 7.6, hasW = o.aps.some((a) => a.wl.length), nb = (s) => String(s).replace(/ /g, "\u00a0"), wt = o.aps.map((a) => a.wl.map((x, i) => nb(x.ssid) + (i < a.wl.length - 1 ? "\u00a0· " : "")).join("") || "–"), want = hasW ? Math.max(40, ...wt.map((s) => d.width(s, SF))) + 2 : 0;
+  const fs = pdfFit(d, cols, W - 14 - (hasW ? Math.min(want, 180) + 10 : 0), [8, 7.5, 7, 6.5, 6.2], [["Gruppe", 60], ["Switch und Port", 110], ["Access Point", 90]], 10), left = W - 14 - cols.reduce((a, c) => a + c.w, 0), sw = hasW ? Math.min(want, left) : 0, rest = (left - sw) / cols.length; if (rest > 0) cols.forEach((c) => (c.w += rest));
+  const wl = wt.map((s) => (hasW ? pdfLines(d, s, sw, SF) : [""]));
+  const mark = (y, on) => (on ? d.circle(M + 4, y + 2.6, 3, C.g) : d.rect(M + 1.1, y - 0.3, 5.8, 5.8, C.c));
+  const top = (first) => page(first ? T("Access Points") + (o.site ? " · " + o.site : "") : "", one(o.aps.length, "Access Point", "Access Points") + (nO ? " · " + nO + " offline" : ""), () => {
+    d.y -= 4; d.rect(M, d.y - 5, W, 16, "#ececf0"); let x = M + 14; cols.forEach((c) => { d.text(x, d.y, c.t, { size: 7.5, bold: true }); x += c.w; }); if (hasW) d.text(x, d.y, "WLANs", { size: 7.5, bold: true }); d.y -= 18;
+  });
+  top(true);
+  o.aps.forEach((a, i) => { const RH = 13 + (wl[i].length - 1) * SL; if (d.y - RH < BOT) top(); let x = M + 14; mark(d.y, a.on); cols.forEach((c, j) => { d.text(x, d.y, c.v[i], { size: fs, bold: !j, max: c.w - 9.9 }); x += c.w; }); wl[i].forEach((z, j) => d.text(x, d.y - j * SL, z.replace(/\u00a0/g, " "), { size: SF })); d.y -= RH; d.line(M, d.y + 9.4, M + W, d.y + 9.4, "#e2e2e6", 0.4); });
+  const n2 = [T("Grüner Kreis: online, rotes Quadrat: offline.")]; if (CVD) n2[0] = T("Kreis: online, Quadrat: offline.");
+  if (o.tErr) n2.push(T("Switch und Port nicht abrufbar:") + " " + o.tErr); else if (o.aps.some((a) => !a.up.length)) n2.push(T("„–“ bei Switch und Port: Central nennt keine Verbindung. Zu Geräten, die offline sind, fehlt sie immer.")); if (o.part) n2.push(T("Die Liste der WLANs je Access Point ist unvollständig."));
+  if (d.y - n2.length * 10 < BOT) page(); d.y -= 2; para(n2.join(" "), 7.5, MUT);
+  }
+}
+// ------------------------- VLANs und gemeinsame Dokumentation (PDF) ---
+// VLANs der Site mit IP-Netz, Gateway, DHCP- und DNS-Servern, soweit Central sie nennt. Ein IP-Netz wird nur aus einer Adresse mit gemeldeter Subnetzmaske
+// berechnet, nie aus den Adressen der Clients geschätzt. Quellen, höchstens etwa 90 Abfragen, meist deutlich weniger, auch in großen Netzen:
+//   s  VLAN-Interfaces der Switches (VLAN-Liste, Adresse mit Präfix)     g  VLANs und DHCP-Pools der Gateways
+//   k  DHCP-Relay und Active Gateway aus der Konfiguration im neuen Central, nur für Switches mit VLAN-Interface
+//   e  Zusatzangaben der DHCP-Events von Clients. Deren Felder sind nicht dokumentiert, gelesen wird nach der Beschriftung
+//   a  Subnetzmaske und Gateway der Access Points, zugeordnet über das native VLAN ihres Switch-Ports
+const IP4 = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/;
+const ipNum = (s) => String(s).split(".").reduce((a, x) => a * 256 + +x, 0), ipStr = (n) => [24, 16, 8, 0].map((b) => Math.floor(n / 2 ** b) % 256).join(".");
+const ipGet = (v) => { const m = IP4.exec(String(v == null ? "" : v)); return m && !/^(0|127|255|169\.254)\./.test(m[0]) ? m[0] : ""; };
+function maskLen(v) {   // „255.255.255.0“, „/24“ oder „24“ → 24
+  const s = String(v == null ? "" : v).trim(), m = IP4.exec(s); if (!m) { const p = /^\/?(\d{1,2})$/.exec(s); return p && +p[1] >= 8 && +p[1] <= 30 ? +p[1] : 0; }
+  const b = ipNum(m[0]).toString(2).padStart(32, "0"); return /^1+0+$/.test(b) && b.indexOf("0") >= 8 && b.indexOf("0") <= 30 ? b.indexOf("0") : 0;
+}
+const ipNet = (ip, len) => (ip && len ? ipStr(Math.floor(ipNum(ip) / 2 ** (32 - len)) * 2 ** (32 - len)) + "/" + len : "");
+const ipIn = (ip, net) => { const [n, l] = net.split("/"); return ipNet(ip, +l) === ipNet(n, +l); };
+const ipPre = (v) => { const m = /\/(\d{1,2})\b/.exec(String(v || "")), ip = ipGet(v); return ip ? { ip, len: m ? maskLen(m[1]) : 0 } : null; };   // „10.1.0.1/24“
+// Angaben eines DHCP-Events: Beschriftung → Bedeutung. Der Text des Events wird genauso zerlegt
+function dhcpInfo(attrs, text) {
+  const o = { ip: "", len: 0, gw: "", dhcp: "", dns: [], vlan: 0 }, l = attrs.map((x) => [String(pick(x || {}, "label", "key", "name") || ""), String((x || {}).value == null ? "" : x.value)]);
+  String(text || "").replace(/([A-Za-z][A-Za-z _-]{1,40}?)\s*[:=]?\s*((?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?)/g, (m, a, b) => { l.push([a, b]); return m; });
+  l.forEach(([k, v]) => {
+    k = k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase(); const ip = ipGet(v);
+    if (/mask|prefix/.test(k)) o.len = o.len || maskLen(v);
+    else if (/\bdns\b|name ?server/.test(k)) (v.match(new RegExp(IP4.source, "g")) || []).filter(ipGet).forEach((x) => { if (!o.dns.includes(x)) o.dns.push(x); });
+    else if (/gateway|router/.test(k)) o.gw = o.gw || ip;
+    else if (/server/.test(k) && !/radius|auth|ntp|time|wins|netbios|tftp/.test(k)) o.dhcp = o.dhcp || ip;
+    else if (/^(client )?vlan( ?id)?$/.test(k)) o.vlan = o.vlan || vNum(v);
+    else if (ip && /subnet|network/.test(k)) o.len = o.len || (ipPre(v) || {}).len || 0;
+    else if (ip && /\b(ip|ipv4|address)\b/.test(k) && !/\b(ap|device|relay|access point|switch|source|src)\b/.test(k)) { o.ip = o.ip || ip; o.len = o.len || (ipPre(v) || {}).len || 0; }
+  });
+  return o;
+}
+async function vlanDocu(nodes, links, wl) {   // nodes, links aus docuData, wl = WLANs aus wlanData
+  const S = CONFIG.SITE_ID, V = new Map(), soft = (p, f) => p.catch((e) => { if (e.lim) throw e; return f(e); });
+  const row = (v) => { if (!V.has(v)) V.set(v, { v, nm: [], net: [], gw: [], dh: [], dns: [], at: [], wl: [], src: [], acc: 0, act: 0, ips: [], cli: 0 }); return V.get(v); };
+  const put = (l, x) => { if (x && !l.includes(x)) l.push(x); }, src = (r, s) => put(r.src, s), real = (n, v) => n && !new RegExp("^(vlan[ _-]?)?0*" + v + "$", "i").test(n);
+  // Jedes Netz merkt sich, wer es nennt: by = Gerät (nbName) oder Quelle (k)
+  const net1 = (q, n, k, name) => { if (!n) return; let e = q.net.find((x) => x.net === n); if (!e) q.net.push((e = { net: n, by: [] })); if (!e.by.some((x) => (name ? x.nbName === name : x.k === k))) e.by.push(name ? { nbName: name } : { k }); };
+  // Nennt ein VLAN-Interface oder ein Gateway dieses Netz bei genau einem VLAN, gehört es dorthin, auch wenn Client oder Port ein anderes VLAN melden
+  const home = (n, v) => { const l = [...V.values()].filter((x) => x.net.some((y) => y.net === n && y.by.some((z) => z.nbName))).map((x) => x.v); return l.length === 1 ? l[0] : v; };
+  const own = (v, name, ip, len, s) => { const r = row(v); if (!ip) return; if (!r.at.some((x) => x.nbName === name && x.ip === ip)) r.at.push({ nbName: name, ip }); if (len) net1(r, ipNet(ip, len), s, name); src(r, s); };
+  const out = { more: 0, miss: 0, ev: "", lab: [], apn: [] };
+  // Switches: die am stärksten vernetzten zuerst, dort liegen meist die VLAN-Interfaces
+  const deg = {}; links.forEach((l) => { [l.a, l.b].forEach((x) => (deg[x] = (deg[x] || 0) + 1)); });
+  const all = nodes.filter((n) => n.type === "switch" && n.on !== false && devById(n.id)).sort((a, b) => (deg[b.id] || 0) - (deg[a.id] || 0)), sw = all.slice(0, 24), l3 = []; out.more = all.length - sw.length;
+  const gws = cache.devs.filter((d) => d.type === "gateway" && d.on).slice(0, 4), raw = (k, id, q) => soft(cList(`${NM}/${k}/${swId(id)}/${q}?limit=1000`), () => { if (q === "vlans") out.miss++; return []; }), vid = (x) => +((String(pick(x, "vlanId", "id", "vlan") || "").match(/(\d+)$/) || [])[1] || 0);
+  const [SL, GL, GP] = await Promise.all([Promise.all(sw.map((n) => raw("switches", n.id, "vlans"))), Promise.all(gws.map((d) => raw("gateways", d.id, "vlans"))), Promise.all(gws.map((d) => raw("gateways", d.id, "dhcp-pools")))]);
+  const base = (x, name, ip, len, s) => { const v = vid(x), n = String(pick(x, "name", "vlanName", "description") || ""); if (!vNum(v)) return false; const r = row(v); if (real(n, v)) put(r.nm, n); own(v, name, ip, len, s); return !!ip; };
+  sw.forEach((n, i) => { let any = false; SL[i].forEach((x) => { const a = ipPre(x.ipv4) || {}; if (base(x, n.name, a.ip, a.len, "s")) any = true; }); if (any) l3.push(n); });
+  gws.forEach((d, i) => {
+    GL[i].forEach((x) => { const a = ipPre(x.ipv4Subnet) || {}, b = ipPre(x.ipv4) || {}; base(x, d.name, b.ip || a.ip, a.len || b.len || maskLen(x.ipv4MaskAddr), "g"); });
+    GP[i].forEach((x) => { const v = vNum(x.vlanId), a = ipPre(x.subnet); if (!v) return; const r = row(v); if (real(String(x.vlanName || ""), v)) put(r.nm, String(x.vlanName)); if (a && a.len) net1(r, ipNet(a.ip, a.len), "g", d.name); if (!r.dh.some((y) => y.nbName === d.name)) r.dh.push({ nbName: d.name, ip: "" }); src(r, "g"); });
+  });
+  // Belegte Access-Ports, WLANs und Clients
+  nodes.forEach((n) => (n.ports || []).forEach((p) => { const v = vNum(p.nat); if (!v || p.vsf || /trunk|native|tagged/.test(p.vlanMode || "")) return; const r = row(v); r.acc++; if (p.up) r.act++; }));
+  const byN = {}; V.forEach((r) => r.nm.forEach((n) => (byN[n] = (byN[n] || []).concat(r.v))));
+  (wl || []).forEach((w) => w.vl.forEach((x) => { const l = x.v ? portNums(String(x.v).replace(/–/g, "-").replace(/\s/g, "")) : (byN[x.desc] || []).length === 1 ? byN[x.desc] : []; l.filter(vNum).forEach((v) => { const r = row(v); if (!r.wl.some((y) => y.ssid === w.ssid)) r.wl.push({ ssid: w.ssid }); }); }));
+  const cl = {}; cache.clients.forEach((c) => { const v = vNum(c.vlan), ip = ipGet(c.ip); cl[c.mac] = { v, ip }; if (!v) return; const r = row(v); r.cli++; if (ip) r.ips.push(ip); });
+  // DHCP-Relay, Active Gateway
+  if (l3.length) await soft((async () => {
+    const inv = await authInv(S); await Promise.all(l3.slice(0, 4).map(async (n) => {
+      const i = inv(devById(n.id)); if (i.prov !== true || !i.scope) return;
+      (await soft(confList("vlan-interfaces", i.scope, "id"), () => [])).forEach((x) => {
+        const v = vNum(x.id); if (!v || !V.has(v)) return; const r = row(v), q = x["ipv4-relay"] || {}, h = [].concat((q.server || []).map((y) => y && y["ip-vrf"]), (x.ipv4 || {})["helper-address"] || []).map(ipGet).filter(Boolean), a = [].concat((x["active-gateway"] || {})["ipv4-address"] || []).map(ipGet).filter(Boolean);
+        h.forEach((ip) => { if (!r.dh.some((y) => y.ip === ip)) r.dh.push({ nbName: "", ip }); }); a.forEach((ip) => put(r.gw, ip)); if (h.length || a.length) src(r, "k");
+      });
+    }));
+  })(), () => null);
+  // Access Points: Adresse, Maske und Gateway gehören zum nativen VLAN des Switch-Ports, an dem sie hängen
+  // Liegen Access Points mit demselben nativen VLAN in verschiedenen Netzen, sagt das VLAN nichts über ihr Netz. Dann wird keines zugeordnet
+  const by = {}; nodes.forEach((n) => (by[n.id] = n)); const seen = new Map(), cand = new Map();
+  links.forEach((l) => [[l.a, l.b, l.bp], [l.b, l.a, l.ap]].forEach(([ap, s, ps]) => {
+    const d = devById(ap), n = by[s]; if (!d || d.type !== "ap" || !n || n.type !== "switch") return; const p = (n.ports || []).find((x) => ps.includes(x.id)), v = p ? vNum(p.nat) : 0, ip = ipGet(d.ip), net = ipNet(ip, maskLen(d.mask)); if (!v || !net) return;
+    const h = home(net, 0) || v, c = cand.get(h) || new Map(); cand.set(h, c); if (!c.has(net) || d.on) c.set(net, d);
+  }));
+  cand.forEach((c, v) => {
+    const r = row(v), known = r.net.length > 0, l = [...c.keys()].filter((n) => r.net.some((x) => x.net === n)), use = known ? l : c.size === 1 ? [...c.keys()] : [], rest = [...c.keys()].filter((n) => !use.includes(n));
+    use.forEach((n) => { net1(r, n, "a"); src(r, "a"); if (c.get(n).on) seen.set(v + n, { v, net: n, id: c.get(n).id }); }); if (rest.length) out.apn.push({ v, net: rest });
+  });
+  await Promise.all([...seen.values()].slice(0, 6).map(async (x) => { const q = await soft(cGet(`${NM}/aps/${encodeURIComponent(x.id)}`), () => null), g = ipGet(q && pick(q.defaultGateway != null ? q : q.data || q.response || {}, "defaultGateway")); if (g && ipIn(g, x.net)) put(row(x.v).gw, g); }));
+  await vlanEvents(S, row, cl, put, src, out, net1, home);
+  if (S !== CONFIG.SITE_ID) throw new Error(tr("Die Site wurde gewechselt."));
+  out.rows = [...V.values()].sort((a, b) => a.v - b.v).map((r) => {
+    const n = r.ips.filter((ip) => !r.net.some((x) => ipIn(ip, x.net))).map(ipNum).sort((a, b) => a - b);
+    return { v: r.v, nm: r.nm.map((x) => ({ desc: x })), net: r.net, gw: r.gw, dh: r.dh, dns: r.dns, at: r.at, wl: r.wl, src: r.src, acc: r.acc, act: r.act, cli: r.cli, rng: !r.net.length && n.length ? [ipStr(n[0])].concat(n.length > 1 && n[n.length - 1] !== n[0] ? ipStr(n[n.length - 1]) : []) : [] };
+  });
+  return out;
+}
+// Höchstens 2 Abfragen für die Liste und 34 für Zusatzangaben: erst je Event-Art eine, dann mit der ergiebigsten Art je VLAN eine
+async function vlanEvents(S, row, cl, put, src, out, net1, home) {
+  const e = Math.floor((Date.now() - 5000) / 30000) * 30000, ctx = encodeURIComponent(S), rk = (n) => (/not|neg|nack|nak|fail|declin|timeout|error/i.test(n) ? 0 : /dhcp.*(ack|success|complet|assign|bound)/i.test(n) ? 3 : /dhcp.*offer/i.test(n) ? 2 : /onboard|ip.?(address)?.?(assign|learn|acquir|obtain)/i.test(n) ? 1 : 0);
+  let evs; try {
+    const f = await cGet(`/network-troubleshooting/v1/event-filters?context-type=SITE&context-identifier=${ctx}&site-id=${ctx}&start-at=${encodeURIComponent(iso(e - 864e5))}&end-at=${encodeURIComponent(iso(e))}`), l = f && (f.eventNames || (f.response || {}).eventNames);
+    const ids = Array.isArray(l) ? [...new Set(l.filter((x) => rk(x.eventName)).sort((a, b) => rk(b.eventName) - rk(a.eventName)).map((x) => String(x.eventId)))].slice(0, 8) : null; if (ids && !ids.length) { out.ev = "n"; return; }
+    const r = await cGet(`/network-troubleshooting/v1/events?context-type=SITE&context-identifier=${ctx}&site-id=${ctx}&start-at=${encodeURIComponent(iso(e - 864e5))}&end-at=${encodeURIComponent(iso(e))}&limit=1000${ids ? "&filter=" + cEnc(`eventId in (${ids.map((x) => `'${x}'`).join(", ")})`) : ""}`);
+    evs = items(r).filter((x) => rk(x.eventName) && x.eventIdentifier && rawMac(x.clientMacAddress).length === 12).map((x) => ({ id: x.eventIdentifier, ty: x.eventName, t: ms(x.timeAt), tx: x.description, c: cl[rawMac(x.clientMacAddress)] || { v: 0, ip: "" } })).sort((a, b) => b.t - a.t);
+  } catch (x) { if (x.lim) throw x; out.ev = "f"; return; }
+  if (!evs.length) { out.ev = "n"; return; }
+  const good = {}, lab = new Set(), used = new Set(); let hit = 0;
+  const ask = async (x) => {
+    used.add(x); let a; try { const r = await cGet(`/network-troubleshooting/v1/event-extra-attributes?event-identifier=${encodeURIComponent(x.id)}&site-id=${ctx}&time-at=${encodeURIComponent(iso(x.t))}`); a = (r && (r.eventExtraAttributes || (r.response || {}).eventExtraAttributes)) || []; } catch (q) { if (q.lim) throw q; a = []; }
+    a.forEach((y) => { if (y && y.label) lab.add(String(y.label).slice(0, 40)); }); const o = dhcpInfo(a, x.tx), n = (o.len ? 3 : 0) + (o.gw ? 1 : 0) + (o.dhcp ? 1 : 0) + (o.dns.length ? 1 : 0); good[x.ty] = Math.max(good[x.ty] || 0, n); if (!n) return;
+    // Das VLAN steht im Event oder beim Client. Hat der Client inzwischen eine andere Adresse, passt sein VLAN nicht mehr zum Event
+    let v = o.vlan || (x.c.v && (!o.ip || o.ip === x.c.ip) ? x.c.v : 0), ip = o.ip || x.c.ip, net = ipNet(ip, o.len); if (!v || (net && o.gw && !ipIn(o.gw, net))) return;
+    if (net) v = home(net, v); const r = row(v); hit++; net1(r, net, "e"); put(r.gw, o.gw); if (o.dhcp && !r.dh.some((y) => y.ip === o.dhcp)) r.dh.push({ nbName: "", ip: o.dhcp }); o.dns.forEach((y) => put(r.dns, y)); src(r, "e");
+  };
+  const ty = [...new Set(evs.map((x) => x.ty))].sort((a, b) => rk(b) - rk(a)).slice(0, 4); await Promise.all(ty.map((t) => ask(evs.find((x) => x.ty === t && x.c.v) || evs.find((x) => x.ty === t))));
+  const best = ty.slice().sort((a, b) => good[b] - good[a])[0];
+  const round = async (n) => { const vs = new Map(); evs.forEach((x) => { if (x.ty === best && x.c.v && !vs.has(x.c.v) && !used.has(x) && !row(x.c.v).src.includes("e")) vs.set(x.c.v, x); }); await Promise.all([...vs.values()].slice(0, n).map(ask)); };
+  if (good[best]) { await round(20); await round(10); }   // zweiter Durchgang für VLANs, deren Event nicht mehr zum Client passte
+  if (!hit) { out.ev = "u"; out.lab = [...lab].slice(0, 20); }
+}
+// Schreibhilfen für Seiten im Querformat: Kopf, Absatz, Tabelle mit Umbruch für wenige, inhaltsreiche Zeilen
+function docuTools(d) {
+  const PW = 841.89, PH = 595.28, M = 30, W = PW - 2 * M, BOT = M + 16, INK = "#1d1d1f", MUT = "#6e6e73", T = (s) => tr(s);
+  const page = (t, r, sub) => { d.page(PW, PH); d.y = PH - M - 10; if (t) { d.text(M, d.y, t, { size: 15, bold: true, max: W * 0.65 }); if (r) d.text(M + W, d.y + 2, r, { size: 9, color: MUT, align: "r" }); d.y -= 20; } if (sub) sub(); };
+  const para = (s, size, color) => pdfLines(d, s, W, size).forEach((z) => { d.text(M, d.y, z.replace(/\u00a0/g, " "), { size, color }); d.y -= size + 2.5; });
+  const wrapT = (cs, rows, again, fs = 8.5) => {
+    const sum = cs.reduce((a, c) => a + c.w, 0), k = W / sum, X = []; let x = M; cs.forEach((c) => { X.push(x); x += c.w * k; });
+    const head = () => { d.rect(M, d.y - 5, W, 16, "#ececf0"); cs.forEach((c, i) => d.text(X[i] + 5, d.y, T(c.t), { size: 7.5, bold: true, max: c.w * k - 6 })); d.y -= 18; }; head();
+    rows.forEach((r) => { const l = cs.map((c, i) => [].concat(...[].concat(c.f(r)).map((s) => pdfLines(d, String(s || "–"), c.w * k - 9, fs, c.b)))), h = Math.max(...l.map((q) => q.length)) * 10.5 + 6; if (d.y - h < BOT) { again(); head(); } l.forEach((q, i) => q.forEach((z, j) => d.text(X[i] + 5, d.y - 4 - j * 10.5, z.replace(/\u00a0/g, " "), { size: fs, bold: cs[i].b, color: r.st === "off" ? MUT : INK }))); d.y -= h; d.line(M, d.y + 6, M + W, d.y + 6, "#e2e2e6", 0.4); });
+  };
+  return { page, para, wrapT, PW, PH, M, W, BOT, INK, MUT, T };
+}
+function docuFoot(o, i1) {   // i1: Zusatz auf der ersten Seite
+  const LOC = LANG === "en" ? "en-GB" : "de-DE", c = "#6e6e73", M = 30;
+  return (d, i, n) => { d.text(M, M - 8, "Central Dashboard " + VERSION + " · " + [o.org, o.site].filter(Boolean).join(" · ") + " · " + new Date(o.t).toLocaleString(LOC, { dateStyle: "short", timeStyle: "short" }), { size: 7, color: c }); d.text(d.w - M, M - 8, (i === 1 && i1 ? i1 + " · " : "") + tr("Seite") + " " + i + " / " + n, { size: 7, color: c, align: "r" }); };
+}
+function vlanPdf(o, d, site) {
+  const { page, para, wrapT, BOT, MUT, T } = docuTools(d), R = o.rows, SRC = { s: "Switch", g: "Gateway", k: "Konfiguration", e: "DHCP-Event", a: "Access Point" }, has = (k) => R.some((r) => r[k].length), nm = (x) => [x.nbName, x.ip].filter(Boolean).join(": ");
+  page(T("VLANs und IP-Netze") + (site ? " · " + site : ""), R.length + " VLANs");
+  if (!R.length) para(T("Central meldet an dieser Site keine VLANs."), 9, MUT);
+  else {
+    const cs = [{ t: "VLAN", w: 34, b: true, f: (r) => r.v }, { t: "Name", w: 92, f: (r) => r.nm.map((x) => x.desc) }, { t: "IP-Netz", w: 104, f: (r) => (r.net.length > 1 ? [].concat(...r.net.map((x) => [x.net, "(" + x.by.map((y) => y.nbName || T(SRC[y.k])).join(", ") + ")"])) : r.net.length ? r.net[0].net : r.rng.length ? T("unbekannt, Clients:") + " " + r.rng.join(" – ") : "–") }];
+    if (has("gw")) cs.push({ t: "Gateway", w: 78, f: (r) => r.gw }); if (has("dh")) cs.push({ t: "DHCP-Server", w: 78, f: (r) => r.dh.map(nm) }); if (has("dns")) cs.push({ t: "DNS-Server", w: 78, f: (r) => r.dns });
+    if (has("at")) cs.push({ t: "Adresse auf Geräten", w: 122, f: (r) => r.at.map(nm) }); if (has("wl")) cs.push({ t: "WLANs", w: 78, f: (r) => r.wl.map((x) => x.ssid).join(", ") });
+    if (R.some((r) => r.acc)) cs.push({ t: "Access-Ports", w: 56, f: (r) => (r.acc ? r.acc + ", " + r.act + " " + (LANG === "en" ? "up" : "aktiv") : "–") }); if (R.some((r) => r.cli)) cs.push({ t: "Clients", w: 38, f: (r) => r.cli }); if (has("src")) cs.push({ t: "Quelle", w: 66, f: (r) => r.src.map((x) => T(SRC[x])) });
+    cs.forEach((c) => { const f = c.f; c.f = (r) => { const v = f(r); return Array.isArray(v) && !v.length ? "–" : v; }; }); wrapT(cs, R, () => page(), 8);
+  }
+  d.y -= 6; const n = [T("IP-Netz, Gateway, DHCP und DNS stehen nur da, wo Central sie nennt. Das IP-Netz ist aus einer Adresse und ihrer Subnetzmaske berechnet, bei „unbekannt“ fehlt die Maske. Clients und aktive Ports: Stand bei der Erstellung.")];
+  const q = (k) => R.some((r) => r.src.includes(k)); if (has("src")) n.push([T("Quelle der Netzdaten:"), [q("s") && T("Switch: Adresse des VLAN-Interfaces"), q("g") && T("Gateway: VLANs und DHCP-Pools"), q("k") && T("Konfiguration: DHCP-Relay oder Active Gateway"), q("e") && T("DHCP-Event: Angaben aus der Anmeldung eines Clients"), q("a") && T("Access Point: Netz der Access Points, zugeordnet über das native VLAN ihres Switch-Ports")].filter(Boolean).join(" · ")].join(" "));
+  if (o.ev) n.push(T({ n: "Keine passenden DHCP-Events in den letzten 24 Stunden.", f: "DHCP-Events nicht abrufbar.", u: "Die DHCP-Events enthalten keine verwertbaren Netzdaten." }[o.ev]) + (o.ev === "u" && o.lab.length ? " " + T("Gelieferte Felder:") + " " + o.lab.join(", ") : ""));
+  if (R.some((r) => r.net.length > 1)) n.push(T("Bei mehreren IP-Netzen an einem VLAN steht in Klammern, wer das jeweilige Netz nennt."));
+  if (o.apn.length) n.push(T("Netze von Access Points, die nicht zum nativen VLAN ihres Switch-Ports passen und deshalb nicht zugeordnet sind:") + " " + o.apn.map((x) => "VLAN " + x.v + ": " + x.net.slice(0, 6).join(", ") + (x.net.length > 6 ? " …" : "")).join(" · "));
+  if (o.more) n.push(T("VLAN-Listen weiterer Switches nicht abgefragt:") + " " + o.more); if (o.miss) n.push(T("VLAN-Listen nicht abrufbar:") + " " + o.miss);
+  if (d.y - n.length * 21 < BOT) page(); n.forEach((s) => para(s, 7.5, MUT));
+}
+// Eine Dokumentation für LAN und WLAN. Welche Teile es gibt und wie man sie wählt: 15f. Nicht gewählte lösen möglichst keine Abfragen aus
+async function docuReport(want, step) {   // → pdfDoc mit den Seiten
+  const S = CONFIG.SITE_ID, devs = await loadDevs(S), hS = devs.some((d) => d.type === "switch"), hA = devs.some((d) => d.type === "ap"); if (!hS && !hA) throw new Error(tr("Central kennt an dieser Site weder Switches noch Access Points."));
+  const parts = DOCU_ALL.filter((k) => want.includes(k) && (DOCU_S.includes(k) ? hS : DOCU_A.includes(k) ? hA : true) && (k !== "ll" || want.includes("po"))), on = (k) => parts.includes(k), pS = on("np") || on("po"), pA = DOCU_A.some(on), vl = on("vl"); if (!parts.length) return null;
+  if (vl && !cache.clients.length) await loadClients(S).catch((e) => { if (e.lim) throw e; });
+  const errs = [], part = (need, f, k, show) => (need ? f().catch((e) => { if (e.lim || S !== CONFIG.SITE_ID) throw e; errs.push({ k, e: e.message, show }); return null; }) : null);
+  const lan = await part(hS && (pS || vl), () => docuData(on("ll"), step, !on("po")), "l", pS), wlan = await part(hA && (pA || vl), () => wlanData(on("ca")), "w", pA); if (!(lan && (pS || vl)) && !(wlan && (pA || vl))) throw new Error(errs[0].e);
+  const vlans = vl ? await vlanDocu(lan ? lan.nodes : [], lan ? lan.links : [], wlan ? wlan.wl : []) : null;
+  return docuDoc(toUI({ org: orgName(), site: siteInfo.name || "", t: Date.now(), parts, lan, wlan, vlans, errs: errs.filter((x) => x.show || vl) }));
+}
+function docuDoc(o) {
+  if (o.lan) { const r = netzplanPdf(o.lan, o); if (o.parts.includes("np")) r.d.pages[0].fmt = r.fmt; return r.d; }
+  const d = pdfDoc(841.89, 595.28); docuRest(o, d, 1); docuRest(o, d, 2); return d;
+}
+function docuRest(o, d, part) {   // 1: VLANs, gleich nach dem Netzplan. 2: WLANs, Cloud-Auth und Access Points, nach den Switch-Ports
+  const on = (k) => !o.parts || o.parts.includes(k), miss = () => o.errs.forEach((x) => docuTools(d).para(tr(x.k === "l" ? "Netzplan und Switch-Ports fehlen:" : "WLANs und Access Points fehlen:") + " " + x.e, 8, "#1d1d1f"));
+  if (part === 1) { if (o.vlans) { vlanPdf(o.vlans, d, o.site); if (o.errs) miss(); } return; }
+  if (o.wlan) wlanPdf(o.wlan, d, on); if (!o.vlans && o.errs && o.errs.length) { docuTools(d).page(tr("Nicht enthalten")); miss(); }
+}
+// ------------------------- Cloud-Auth in der Netzwerkdokumentation ----
+// Central NAC (Cloud-Auth): Anmeldeprofile, Richtlinien mit ihren Regeln und die Identitätsquellen, drei Abfragen je Organisation.
+// Nennt eine Bedingung Static Tags, kommen deren Namen und die damit gekennzeichneten MAC-Adressen dazu (zwei Abfragen, mehr erst ab 1000 Adressen).
+// Die Antworten enthalten auch Schlüssel und Kennwörter. Deshalb gelangen nur die hier einzeln genannten Felder in den Bericht.
+// Nur das neue Central: Was in Classic Central unter Cloud-Auth angelegt wurde, liefern diese Abfragen voraussichtlich nicht.
+const CA_OP = { EQUALS: "ist", NOT_EQUALS: "ist nicht", GREATER_THAN: ">", LESS_THAN: "<", BELONGS_TO: "ist eines von", NOT_BELONGS_TO: "ist keines von", BEGINS_WITH: "beginnt mit", ENDS_WITH: "endet mit", CONTAINS: "enthält", NOT_CONTAINS: "enthält nicht", CONTAINS_ELEM: "enthält", NOT_CONTAINS_ELEM: "enthält nicht", CONTAINS_ANY: "enthält eines von", NOT_CONTAINS_ANY: "enthält keines von", CONTAINS_ALL: "enthält alle von", CONTAINS_NONE: "enthält keines von", NOT_CONTAINS_ALL: "enthält nicht alle von", EXISTS: "ist vorhanden", NOT_EXISTS: "ist nicht vorhanden", IS_MAC_ADDRESS: "ist eine MAC-Adresse", MATCHES_REGEX: "passt zum Muster", COMPUTE_TRUE: "trifft zu" };
+const caPos = (l) => [].concat(l || []).filter((x) => x && typeof x === "object").map((x, i) => [x, i]).sort((a, b) => (a[0].position == null ? 1e6 : a[0].position) - (b[0].position == null ? 1e6 : b[0].position) || a[1] - b[1]).map((x) => x[0]);
+const caVal = (k, v) => { v = String(v); return /ssid/i.test(k) ? { ssid: v } : /^(true|false|[\d.]{1,6})$/i.test(v) ? { v } : { desc: v }; };   // „ssid“ und „desc“ ersetzt der anonyme Modus
+// → { j: Verknüpfung der Gruppen, l: [{ j, l: [{ a: Merkmal, op, v: [Werte] }] }] }
+function caCond(c) {
+  const j = (x) => (/OR$/.test(String(x || "")) ? "o" : /AND$/.test(String(x || "")) ? "a" : ""); c = c || {};
+  return { j: j(c["combinator-operator"]), l: caPos(c.condition).map((g) => ({ j: j(g["combinator-operator"]), l: caPos(g["condition-group"]).map((x) => { const a = String(x.attr || ""), vs = [].concat(x.values && x.values.length ? x.values : x.value == null || x.value === "" ? [] : x.value); return { a, op: String(x.operator || "").replace(/^OP_/, "").replace(/_(IC|IGNORE_CASE)$/, ""), v: vs.map((v) => caVal(a, v)) }; }) })).filter((g) => g.l.length) };
+}
+// Ergebnis: Rolle, VLAN und weitere Vorgaben an den Access Point oder Switch
+function caRes(l) {
+  const out = []; caPos([].concat(l || [])).forEach((e) => { const r = e["radius-profile"] || {}, n = out.length;
+    [].concat(r["defined-attr"] || []).forEach((x) => { const k = String((x && x["attr-name"]) || "").replace(/^ATTR_(ARUBA_)?/, ""); if (k && x.value != null && x.value !== "") out.push({ k, v: k === "VLAN_ID" ? { v: String(x.value) } : k === "POLICY_ACTION" ? { v: String(x.value) } : caVal(k, x.value) }); });
+    [].concat(r["custom-attr"] || []).forEach((x) => { if (x && x["custom-attr-name"]) out.push({ k: "", a: String(x["custom-attr-name"]), v: /secret|pass|psk|key/i.test(x["custom-attr-name"]) ? { v: "***" } : { desc: String(x.value == null ? "" : x.value) } }); });
+    if (out.length === n && e["profile-name"]) out.push({ k: "P", v: { desc: String(e["profile-name"]) } });
+  }); return out;
+}
+const CA_TAG = /static[-_ ]?tag/i, CA_MAX = 12;   // so viele Geräte je Tag stehen einzeln da
+// Static Tags stehen in den Bedingungen nur als Kennung → { l: Tags mit Geräten, rT, rM: Grund, falls nicht abrufbar, miss: Kennungen ohne Namen }
+async function caTags(pol, rd, st) {
+  const use = [], cs = [].concat(...pol.map((p) => [p.c].concat(p.rules.map((r) => r.c)))); cs.forEach((c) => c.l.forEach((g) => g.l.forEach((x) => { if (CA_TAG.test(x.a)) use.push(x); }))); const id = (x) => x.desc || x.v || "", ids = [...new Set([].concat(...use.map((x) => x.v.map(id))))].filter(Boolean); if (!ids.length) return null;
+  const low = (s) => String(s || "").toLowerCase(), [T, R] = await Promise.all([rd("static-tag", "tag-id"), cList(`${NC}/cnac-mac-reg?limit=1000`).catch((e) => { if (e.lim) throw e; st.mac = /\b403\b/.test(e.message) ? "r" : e.message; return []; })]);
+  const of = new Map(ids.map((i) => [i, T.find((t) => low(t["tag-id"]) === low(i)) || T.find((t) => t.name === i)])), nm = (i) => { const t = of.get(i); return t && t.name ? String(t.name) : ""; };
+  use.forEach((x) => { x.v = x.v.map((v) => (nm(id(v)) ? { desc: nm(id(v)) } : { v: id(v) })); });
+  return { rT: st["static-tag"] || "", rM: st.mac || "", miss: ids.filter((i) => !nm(i)).length, more: R.length >= 1e4 ? 1 : 0, l: ids.map((i) => { const n = nm(i), t = of.get(i) || {}, d = R.filter((r) => [].concat(r.staticTags || []).some((s) => low(s) === low(i) || (n && s === n))).sort((a, b) => cfgNat(String(a.displayName || ""), String(b.displayName || ""))); return { nm: n ? { desc: n } : { v: i }, note: String(t.description || ""), n: d.length, d: d.slice(0, CA_MAX).map((r) => { const m = rawMac(r.macAddress), c = String(r.displayName || ""); return { cname: rawMac(c) === m ? "" : c, mac: m.length === 12 ? fmtMac(m) : String(r.macAddress || ""), off: yn(r.enable) === false ? 1 : 0 }; }) }; }) };
+}
+async function cloudAuth(L, of, full) {   // L: WLANs der Site, of: SSID → Profil, full: Die Liste der WLANs war abrufbar
+  const st = {}, rd = (kind, key) => confList(kind, "", key).catch((e) => { if (e.lim) throw e; st[kind] = /\b403\b/.test(e.message) ? "r" : e.message; return []; });
+  const [A, P, I] = await Promise.all([rd("auth-profiles", "name"), rd("authz-policies", "policy-id"), rd("identity-stores", "id")]);
+  const by = new Map(); L.forEach((w) => { by.set(w.ssid, w.ssid); const x = of.get(w.ssid); if (x && x.ssid) by.set(String(x.ssid), w.ssid); });   // ein Anmeldeprofil nennt die SSID oder den Namen des WLAN-Profils
+  const ids = (l) => [].concat(l || []).map((id) => { const s = I.find((x) => String(x.id) === String(id)); return s ? { sg: String(s.name || ""), ty: String(s["id-store-type"] || "") } : { sg: "", ty: "" }; });
+  const pr = A.map((x) => { const n = [].concat(x.networks || []).map(String); return { nm: { desc: String(x.name || "") }, ty: String(x["auth-type"] || ""), wl: [...new Set(full ? n.filter((y) => by.has(y)).map((y) => by.get(y)) : n)].map((ssid) => ({ ssid })), wired: yn(x.wired) === true ? 1 : 0, far: full && n.length && !n.some((y) => by.has(y)) && yn(x.wired) !== true ? 1 : 0, net: n.map((ssid) => ({ ssid })), ids: ids(x["identity-stores"]), all: x.mab && yn(x.mab["allow-all"]) === true ? 1 : 0 }; });
+  const pol = caPos(P).map((x) => ({ nm: { desc: String(x.name || "") }, ty: String(x["policy-type"] || ""), off: yn(x.enable) === false ? 1 : 0, ids: ids(x["identity-stores"]), c: caCond(x.conditions), def: caRes(x["default-enf-profile"]), rules: caPos(x.rule).map((r) => ({ nm: { desc: String(r["rule-name"] || "") }, st: yn(r.enable) === false ? "off" : "", c: caCond(r.conditions), res: caRes(r["enf-profile"]) })) }));
+  const tags = await caTags(pol, rd, st);
+  return { pol, tags, rA: st["auth-profiles"] || "", rP: st["authz-policies"] || "", far: pr.filter((x) => x.far).map((x) => ({ nm: x.nm, net: x.net })), pr: pr.filter((x) => !x.far), use: L.filter((w) => w.ca).map((w) => ({ ssid: w.ssid })) };
+}
+function cloudPdf(o, d, site, alone) {   // alone: Der WLAN-Teil steht nicht davor
+  const { page, para, wrapT, M, W, BOT, INK, MUT, T } = docuTools(d), EN = LANG === "en", ODER = EN ? "or" : "oder", UND = EN ? "and" : "und";
+  const val = (x) => x.ssid || x.desc || x.v || "", cap = (s) => (/^[A-Z][A-Z_]+$/.test(s) ? s.charAt(0) + s.slice(1).toLowerCase().replace(/_/g, " ") : s);
+  const one = (x) => { const op = CA_OP[x.op] || cap(x.op).toLowerCase(); return [CA_TAG.test(x.a) ? "Static Tag" : x.a, T(op), x.v.length ? x.v.map((v) => "„" + val(v) + "“").join(", ") : ""].filter(Boolean).join(" "); }, q = (s) => (EN ? s.replace(/„/g, "“").replace(/“([^“”]*)“/g, "“$1”") : s);
+  const J = (j) => (j === "o" ? " " + ODER + " " : j === "a" ? " " + UND + " " : " · "), cond = (c) => q(c.l.map((g) => { const s = g.l.map(one).join(J(g.j)); return c.l.length > 1 && g.l.length > 1 ? "(" + s + ")" : s; }).join(J(c.j)));
+  const RK = { ROLE: "Rolle", VLAN_ID: "VLAN", VLAN_NAME: "VLAN", REAUTH_TIMER: "Neue Anmeldung nach", SSID: "SSID", POLICY_ACTION: "Aktion", SIMULTANEOUS_USE: "Gleichzeitige Anmeldungen", ALLOW_MAC_CACHING: "MAC-Caching", P: "Profil" }, res = (l) => l.map((x) => (x.k ? T(RK[x.k] || cap(x.k)) : x.a) + " " + val(x.v)).join(", ");
+  const IT = { REGISTERED_MACS: "Registered MACs", NAMED_MPSK: "Named MPSK", LDAP: "LDAP", SAML: "SAML" }, idt = (l) => l.map((x) => (x.sg ? x.sg + (x.ty ? " (" + (IT[x.ty] || cap(x.ty)) + ")" : "") : T("unbekannte Quelle"))).join(", "), PT = { DEVICE: "Geräte", USER: "Benutzer", VISITOR: "Besucher", CUSTOM: "eigene", NAMED_MPSK: "Named MPSK", DPP: "DPP" }, AT = { MPSK: "MPSK", DPP: "DPP", EAP: "802.1X (EAP)", MAB: "MAC-Auth", CAPTIVE_PORTAL: "Gästeportal", AIRPASS: "Air Pass" };
+  const err = (r) => (r === "r" ? T("Das API-Konto darf sie nicht lesen.") : r), any = o.pr.length || o.far.length || o.pol.length, head = T("Cloud-Auth-Richtlinien");
+  if (any || alone || d.y < BOT + 70) page(head + (site ? " · " + site : "")); else { d.y -= 14; d.text(M, d.y, head, { size: 12, bold: true }); d.y -= 16; }
+  if (o.use.length) para(T("WLANs dieser Site mit Cloud-Auth:") + " " + o.use.map((x) => x.ssid).join(", "), 9, INK);
+  if (o.rA) para(T("Anmeldeprofile nicht abrufbar:") + " " + err(o.rA), 9, INK); if (o.rP) para(T("Richtlinien nicht abrufbar:") + " " + err(o.rP), 9, INK);
+  if (!o.pol.length && !o.rP) para(T("Das neue Central liefert keine Cloud-Auth-Richtlinien. Wurden sie in Classic Central angelegt, sind sie über diese Schnittstelle voraussichtlich nicht lesbar."), 9, INK);
+  if (o.pr.length) {
+    d.y -= 8; d.text(M, d.y, T("Anmeldeprofile"), { size: 12, bold: true }); d.y -= 20;
+    wrapT([{ t: "Name", w: 160, b: true, f: (x) => val(x.nm) }, { t: "Anmeldung", w: 185, f: (x) => T(AT[x.ty] || cap(x.ty)) + (x.all ? ", " + T("alle MAC-Adressen zugelassen") : "") }, { t: "Verwendet von", w: 175, f: (x) => x.wl.map((y) => y.ssid).concat(x.wired ? T("kabelgebunden") : []).join(", ") }, { t: "Identitätsquellen", w: 210, f: (x) => idt(x.ids) }], o.pr, () => page());
+  }
+  if (o.far.length) { d.y -= o.pr.length ? 2 : 8; para(T("Weitere Anmeldeprofile, deren Netzwerke Central an dieser Site nicht unter diesem Namen meldet:") + " " + o.far.slice(0, 12).map((x) => val(x.nm) + " (" + x.net.slice(0, 4).map((y) => y.ssid).join(", ") + (x.net.length > 4 ? " …" : "") + ")").join(", ") + (o.far.length > 12 ? " …" : ""), 7.5, MUT); }
+  if (o.pol.length) {
+    if (d.y < BOT + 110) page(); d.y -= 12; d.text(M, d.y, T("Richtlinien"), { size: 12, bold: true }); d.y -= 14;
+    para(T("Sie gelten für die ganze Organisation und stehen in der Reihenfolge, in der Central sie prüft. Dasselbe gilt für die Regeln darin."), 7.5, MUT);
+    o.pol.forEach((p, i) => {
+      const pre = cond(p.c), inf = [p.ty ? T("Typ:") + " " + T(PT[p.ty] || cap(p.ty)) : "", p.ids.length ? T("Identitätsquellen:") + " " + idt(p.ids) : "", T("Gilt, wenn:") + " " + (pre || T("ohne Bedingung"))].filter(Boolean).join(" · "), nl = pdfLines(d, i + 1 + ". " + val(p.nm) + (p.off ? " (" + T("abgeschaltet") + ")" : ""), W, 10, true);
+      if (d.y - nl.length * 12 - pdfLines(d, inf, W, 8).length * 10.5 - 60 < BOT) page(); else d.y -= 10;
+      nl.forEach((z) => { d.text(M, d.y, z, { size: 10, bold: true, color: p.off ? MUT : INK }); d.y -= 12; }); para(inf, 8, p.off ? MUT : INK); d.y -= 6;
+      const rows = p.rules.map((r, k) => ({ st: p.off ? "off" : r.st, a: k + 1 + ". " + val(r.nm) + (r.st ? " (" + T("abgeschaltet") + ")" : ""), b: cond(r.c) || T("ohne Bedingung"), c: res(r.res) || "–" })); if (p.def.length) rows.push({ st: p.off ? "off" : "", a: T("Zusätzlich für alle Regeln"), b: "", c: res(p.def) });
+      if (rows.length) wrapT([{ t: "Regel", w: 190, b: true, f: (r) => r.a }, { t: "Bedingung", w: 340, f: (r) => r.b }, { t: "Ergebnis", w: 230, f: (r) => r.c }], rows, () => page(), 8); else para(T("keine Regeln"), 8, MUT);
+    });
+  }
+  const g = o.tags; if (!g) return;
+  if (d.y < BOT + 90) page(); else d.y -= 14; d.text(M, d.y, "Static Tags", { size: 12, bold: true }); d.y -= 14;
+  para(T("Static Tags kennzeichnen in Central registrierte MAC-Adressen. Aufgeführt sind die Tags aus den Bedingungen oben."), 7.5, MUT); d.y -= 6;
+  if (g.rT) para(T("Namen der Tags nicht abrufbar:") + " " + err(g.rT), 8, INK); else if (g.miss) para(T("Zu Tags, die nur als Kennung dastehen, liefert Central keinen Namen."), 8, INK);
+  if (g.rM) para(T("Registrierte MAC-Adressen nicht abrufbar:") + " " + err(g.rM), 8, INK); if (g.rT || g.miss || g.rM) d.y -= 6;
+  const cs = [{ t: "Tag", w: 170, b: true, f: (x) => val(x.nm) }]; if (g.l.some((x) => x.note)) cs.push({ t: "Beschreibung", w: 150, f: (x) => x.note });
+  if (!g.rM) cs.push({ t: "Geräte", w: 50, f: (x) => (x.nm.v && !x.n ? "–" : (g.more ? (EN ? "min. " : "mind. ") : "") + x.n) }, { t: "Registrierte MAC-Adressen", w: 390, f: (x) => x.d.map((y) => (y.cname ? y.cname + " (" + y.mac + ")" : y.mac).replace(/ /g, "\u00a0") + (y.off ? "\u00a0" + T("abgeschaltet") : "")).join(", ") + (x.n > x.d.length ? ", + " + (x.n - x.d.length) + " " + T("weitere") : "") });
+  if (cs.length > 1 || !g.rT) wrapT(cs, g.l, () => page(), 8);
+}
+// ------------------------- PDF-Bericht: Teile, Vorlagen, alle Sites ---
+// Ein Dialog für alle PDFs (docAsk in 23): Vorlagen setzen die Schalter, jeder Teil lässt sich einzeln wählen.
+// Zustand:       sm Überblick, fw Firmware, su Sicherheits-Updates, pa Port-Authentifizierung, op Optimierung, sp Switches und PoE, cl Funk und Clients
+// Dokumentation: np Netzplan, vl VLANs, po Ports je Switch, ll LLDP-Geräte darunter, wl WLANs und RADIUS, ca Cloud-Auth, ap Access Points
+const REP_ALL = ["sm", "fw", "su", "pa", "op", "sp", "cl"], REP_S = ["pa", "sp"], DOCU_S = ["np", "po", "ll"], DOCU_A = ["wl", "ca", "ap"], DOCU_ALL = ["np", "vl", "po", "ll", "wl", "ca", "ap"];
+const REP_PRE = { z: ["sm", "fw", "op", "sp", "cl"], s: ["sm", "fw", "su", "pa", "wl", "ca"], d: ["fw", "np", "vl", "po", "wl", "ca", "ap"] };
+let repQuiet = false;   // während „Alle Sites“: keine Mitteilungen und kein Verlauf für die anderen Sites
+// Letzte Wahl je Tenant und Site. Bis 1.32 stand dort der Bericht: "z"/1 Zustand, "s"/0 Security
+const repKey = () => (DEMO ? "demo" : TID) + "|" + CONFIG.SITE_ID;
+function repMem(l) {
+  const K = "centraldash_report", id = repKey(); let m = {}; try { m = JSON.parse(kcGet(K)) || {}; } catch (e) {}
+  if (!l) { const v = m[id]; return /^p:/.test(v || "") ? v.slice(2).split(",") : REP_PRE[v === "s" || v === 0 ? "s" : "z"].slice(); }
+  delete m[id]; m[id] = "p:" + l.join(","); Keychain.set(K, JSON.stringify(Object.fromEntries(Object.entries(m).slice(-50))));
+}
+const repCnt = (l) => { const n = (t) => l.filter((d) => d.type === t).length; return { s: n("switch"), a: n("ap"), g: n("gateway"), k: l.filter((d) => d.type === "switch" && stkOf(d) > 1).length }; };
+async function repOpts() {   // für den Dialog: was es an der Site gibt, die letzte Wahl und die Zahl der Sites
+  const sites = await sitesRaw().catch(() => []); return { n: repCnt(cache.devs), pre: REP_PRE, sel: repMem(), sites: sites.length };
+}
+// Geräte je Site für die geschätzte Zahl der Abfragen
+async function repSites() { const [l, devs] = await Promise.all([sitesRaw(), loadDevs(null)]); return l.map((s) => String(siteN(s).id)).map((id) => repCnt(devs.filter((d) => d.siteId === id))).filter((c) => c.s + c.a + c.g); }
+async function repBase(S, warn) { await loadDevs(S, warn); if (siteInfo.id !== S) await loadSite().catch((e) => { if (e.lim) throw e; }); }
+// Alle Seiten einer Site: erst Zustand, dann Dokumentation. Ohne Überblick steht die Dokumentation vorn
+async function repSite(want, step, G0) {
+  const S = CONFIG.SITE_ID, A = want.some((k) => REP_ALL.includes(k)), B = want.some((k) => DOCU_ALL.includes(k)), warn = []; await repBase(S, warn); const errs = warn.map((x) => ["Geräte", x]);
+  const one = async (f, k) => { try { return await f(); } catch (e) { if (e.lim || S !== CONFIG.SITE_ID) throw e; errs.push([k, e.message]); return null; } };
+  const a = A ? await one(async () => reportDoc(G0 || (await gatherReport(want))), "Zustand") : null, b = B ? await one(() => docuReport(want, step), "Dokumentation") : null;
+  if (!a && !b) throw new Error(errs.length ? errs[0][1] : tr("Zu den gewählten Teilen gibt es an dieser Site keine Geräte."));
+  let pages = (want.includes("sm") ? [a, b] : [b, a]).filter(Boolean).reduce((l, d) => l.concat(d.pages), []);
+  if (errs.length) { const d = pdfDoc(841.89, 595.28), t = docuTools(d); t.page(tr("Nicht enthalten")); errs.forEach((x) => t.para(tr(x[0]) + ": " + (ANON ? aText(x[1]) : x[1]), 9, t.INK)); pages = pages.concat(d.pages); }
+  const f = toUI({ org: orgName(), site: siteInfo.name || "", t: Date.now() }); pages.forEach((p) => (p.info = f)); return { pages, info: f, errs };
+}
+const repKind = (want) => (want.includes("sm") || !want.some((k) => DOCU_ALL.includes(k)) ? (want.includes("su") || want.includes("pa") ? "s" : "z") : "d");
+function repWrite(pages, want, site) {
+  const EN = LANG === "en", k = repKind(want), t = { z: "Zustandsbericht", s: "Security-Bericht", d: "Netzwerkdokumentation" }[k], d = pdfDoc(); d.pages.push(...pages); const LOC = EN ? "en-GB" : "de-DE", MUT = "#6e6e73";
+  const pdf = d.build(tr(t) + " " + site, (x, i, n) => { const p = pages[i - 1], o = p.info; x.text(30, 22, "Central Dashboard " + VERSION + " · " + [o.org, o.site].filter(Boolean).join(" · ") + " · " + new Date(o.t).toLocaleString(LOC, { dateStyle: "short", timeStyle: "short" }), { size: 7, color: MUT, max: x.w - 160 }); x.text(x.w - 30, 22, (p.fmt ? p.fmt + " · " : "") + tr("Seite") + " " + i + " / " + n, { size: 7, color: MUT, align: "r" }); });
+  const path = docuPath({ z: EN ? "Status-report_" : "Zustandsbericht_", s: EN ? "Security-report_" : "Security-Bericht_", d: EN ? "Network-documentation_" : "Netzwerkdokumentation_" }[k], site); fm.write(path, Data.fromBase64String(b64Bytes(pdf))); return path;
+}
+async function repCreate(want, step, G0) { const r = await repSite(want, step, G0); return repWrite(r.pages, want, r.info.site || "Site"); }
+// Alle Sites in einem PDF, vorn eine Liste mit Seitenzahlen. Die Sites laufen nacheinander, step(i, n) liefert true zum Abbrechen
+async function repCreateAll(want, step) {
+  const S0 = CONFIG.SITE_ID, L = (await sitesRaw()).map(siteN).map((s) => ({ id: String(s.id), name: s.name })).sort((a, b) => cfgNat(a.name, b.name)), out = [], g = TGEN; let stop = "";
+  const leave = (id) => { CONFIG.SITE_ID = id; siteInfo.id = null; cache.devs = []; cache.clients = []; cache.t = 0; lastClientsAt = 0; namesLoaded = ""; };   // die gemerkten Antworten bleiben, sie nennen ihre Site
+  repQuiet = true;
+  try {
+    for (let i = 0; i < L.length; i++) {
+      const s = L[i], x = { site: s.name, note: "", pages: [], n: null }; out.push(x); if (ANON) aPseudo("site", s.name); if (stop) { x.note = stop; continue; }
+      if (await step(i + 1, L.length)) return null; if (g !== TGEN) throw new Error(tr("Tenant gewechselt"));
+      for (let k = 0; k < 2; k++) {
+        leave(s.id);
+        try {
+          await repBase(s.id); x.n = repCnt(cache.devs); if (!cache.devs.length) { x.note = tr("keine Geräte"); break; }
+          const r = await repSite(want); x.pages = r.pages; if (r.errs.length) x.note = tr("nicht ganz vollständig"); break;
+        }
+        catch (e) { x.note = ANON ? aText(e.message) : e.message; if (!e.lim) break; const w = backoff - Date.now(); if (k || w > 12e4) { stop = tr("nicht abgefragt, Central nahm keine weiteren Aufrufe an"); x.note = stop; break; } x.note = ""; await sleep(Math.max(1000, w + 500)); }
+      }
+    }
+  } finally { leave(S0); repQuiet = false; await loadDevs(S0).catch(() => {}); }
+  if (!out.some((x) => x.pages.length)) throw new Error((out.find((x) => x.note) || {}).note || tr("keine Geräte"));
+  const EN = LANG === "en", info = toUI({ org: orgName(), site: EN ? "All sites" : "Alle Sites", t: Date.now() }), rows = toUI(out.map((x) => ({ site: x.site, note0: x.note, n: x.n, c: x.pages.length })));
+  const cover = (off) => { let p = off + 1; const d = pdfDoc(841.89, 595.28), t = docuTools(d), nr = (k) => (r) => (r.n ? r.n[k] : "–"); rows.forEach((r) => { r.p = r.c ? p : "–"; p += r.c; });
+    t.page(tr({ z: "Zustandsbericht", s: "Security-Bericht", d: "Netzwerkdokumentation" }[repKind(want)]) + " · " + info.site, rows.length + " Sites"); t.wrapT([{ t: "Site", w: 260, b: true, f: (r) => r.site }, { t: "Switches", w: 60, f: nr("s") }, { t: "Access Points", w: 75, f: nr("a") }, { t: "Gateways", w: 60, f: nr("g") }, { t: "Hinweis", w: 260, f: (r) => r.note0 || "" }, { t: "Seite", w: 50, f: (r) => r.p }], rows, () => t.page()); return d.pages; };
+  const c = cover(cover(0).length); c.forEach((p) => (p.info = info)); return repWrite(c.concat(...out.map((x) => x.pages)), want, EN ? "All-sites" : "Alle-Sites");
 }
 // ------------------------- Konfigurationsvergleich -------------------
 // Welche Konfigurationsprofile hängen an welcher Site, Gerätegruppe und welchem Gerät? (network-config, nur GET)
@@ -3670,6 +4383,7 @@ tr.tap:active td{background:var(--hov)}
 .ivg{margin:8px 0 0 20px;padding-left:12px;border-left:2px solid var(--line)}.ivg .ivr:last-child{padding-bottom:2px}.ivgb{margin:8px 0 0 20px}.ivd{margin:8px 0 0 20px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.ivp{display:flex;align-items:center;gap:8px;width:100%;background:var(--card2);border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.35}.ivp .tx{flex:1;min-width:0;overflow-wrap:anywhere}.ivp .fsub{white-space:normal}.ive{color:var(--badT)}
 .kni{flex:none;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:22px;height:22px;margin:-4px 0 -4px 7px;padding:0;border:1.5px solid var(--acc);border-radius:50%;background:none;color:var(--acc);font:700 13px/1 Georgia,serif;position:relative}.kni::after{content:"";position:absolute;inset:-11px}.ach .kni{margin-left:0}.kni.due{border-color:var(--warn);color:var(--warnT,var(--warn))}
 .knp{display:none;position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:20px}.knp.on{display:flex}.knb{width:min(520px,100%);max-height:80vh;overflow-y:auto;background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 12px 40px var(--shd)}.knb .btn{width:100%;justify-content:center;margin-top:14px}
+.dcT{font-size:18px;font-weight:700}.dcL{margin:8px 0 0}.dcL .srow{padding:9px 0}.knb.dcB{padding:0;display:flex;flex-direction:column;overflow:hidden;max-height:min(88vh,860px)}.dcS{padding:16px 18px 10px}.dcB .dcL{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0;padding:0 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex:1;min-height:80px}.dcL .sgT{margin:14px 0 2px}.dcF{padding:10px 18px 14px}.dcF .fsub{text-align:center;margin:0}.dcF .btn{margin-top:8px}.dcV{margin-top:12px}.dcV button{flex:1;padding:8px 4px;min-height:36px}#dcGo{background:var(--acc);color:#fff}#dcGo:disabled{opacity:.4}#dcGo+.btn{margin-top:8px}@media (max-height:500px){.knb{max-height:92vh}}
 .kne{padding:10px 0;border-bottom:1px solid var(--line)}.kne:last-of-type{border-bottom:0}.kne b{display:block;font-size:14px}.kne p{font-size:16px;line-height:1.4;margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.kne .fsub{white-space:normal}
 .ltx{font-size:15px;line-height:1.45;color:var(--t1)}
 .offbar{display:none;align-items:center;gap:8px;background:var(--hov);color:var(--t1);border-radius:10px;padding:8px 12px;font-size:13.5px;flex:none}.offbar.off{background:var(--warnbg)}.offbar .lt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3688,7 +4402,8 @@ input.search{background:var(--ctl);border:0;border-radius:11px;color:var(--t1);f
 .exp b{color:var(--t1);font-weight:600}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px}
 .kv div:nth-child(odd){color:var(--t3)}
-.kv div:nth-child(even){color:var(--t1);word-break:break-word;-webkit-user-select:text;user-select:text}
+.kv div:nth-child(even){color:var(--t1);word-break:break-word}
+.cpf{outline:2px solid var(--acc);outline-offset:-2px;border-radius:8px}
 .link{color:var(--acc);font-weight:600}
 .anonBadge{display:none;background:#5b3df5;color:#fff;font-size:11px;font-weight:800;letter-spacing:.6px;padding:3px 8px;border-radius:6px;white-space:nowrap}
 .anon .anonBadge{display:inline-block}
@@ -4390,6 +5105,27 @@ function UI() {
   const kI = (l) => { l = kL(l); return l.length ? '<button class="kni' + (l.some((x) => /due|more/.test(x.st)) ? " due" : "") + '" aria-label="Erklärung anzeigen" data-kn="' + esc(JSON.stringify(l)) + '" onclick="event.stopPropagation();kPop(this)">i</button>' : ""; };
   const kCard = (l) => (kL(l).length ? '<div class="card"><h2>Erklärung</h2>' + kL(l).map(kRow).join("") + "</div>" : "");
   window.kPop = (e) => { const p = $("knP"); p.innerHTML = '<div class="knb" onclick="event.stopPropagation()">' + JSON.parse(e.dataset.kn).map(kRow).join("") + '<button class="btn" onclick="document.getElementById(\'knP\').classList.remove(\'on\')">Schließen</button></div>'; p.classList.add("on"); };
+  // PDF-Bericht: Vorlagen setzen die Schalter, danach lässt sich jeder einzeln ändern. Vorbelegt mit der letzten Wahl an dieser Site
+  const DOC = [["Zustand und Sicherheit"], ["sm", "Überblick", "Kennzahlen, offene Themen, Alarme, Geräte offline"], ["fw", "Firmware", "installierte und empfohlene Versionen"], ["su", "Sicherheits-Updates", "Geräte mit einer Empfehlung aus Sicherheitsgründen"], ["pa", "Port-Authentifizierung", "802.1X und MAC-Auth je Switch, offene Ports", "s"], ["op", "Optimierungspotenzial", "Insights von Central mit Empfehlungen"], ["sp", "Switches und PoE", "Topologie, Auslastung und auffällige Ports", "s"], ["cl", "Funk und Clients", "Kanalauslastung, Signal und Verbindungsfehler"],
+    ["Dokumentation"], ["np", "Netzplan", "Switches mit IP-Adressen, Seriennummern und Verbindungen", "s"], ["vl", "VLANs und IP-Netze", "mit Gateway, DHCP und DNS, soweit bekannt"], ["po", "Ports je Switch", "Frontansicht mit Status, Geschwindigkeit und VLAN", "s"], ["ll", "LLDP-Geräte je Switch", "nicht von Central verwaltete Nachbarn", "s"], ["wl", "WLANs und RADIUS-Server", "Band, Sicherheit, VLAN und Anmeldung", "a"], ["ca", "Cloud-Auth-Richtlinien", "Anmeldeprofile und Regeln aus Central NAC", "a"], ["ap", "Access Points", "Adresse, Seriennummer, Firmware, Switch-Port und SSIDs", "a"]], DOCP = [["z", "Zustandsbericht"], ["s", "Security-Bericht"], ["d", "Dokumentation"]]; let docO = null;
+  const docL = () => DOC.filter((x) => x[1] && (docO.all || !x[3] || docO.n[x[3]])), docP = () => docL().map((x) => x[0]).filter((k) => docO.sel.includes(k) && (k !== "ll" || docO.sel.includes("po")));
+  // Geschätzte Zahl der Abfragen je Site, nach Erfahrungswerten eher hoch. n = Zahl der Switches, Stacks, Access Points, Gateways
+  const docEst = (n, h) => { const w = (...k) => k.some((x) => h.includes(x)), at = w("sm", "su", "pa"), sw = Math.min(20, n.s), au = Math.min(30, n.s); return (at || w("sp", "cl") ? 10 : 4) + (n.s && (at || w("sp")) ? 3 * sw : 0) + (n.s && w("pa", "po") ? 4 + 3 * au : 0) + (n.s && w("np", "po", "vl") ? 3 + 2 * n.s + n.k : 0) + (w("vl") ? 6 + Math.min(24, n.s) + 2 * Math.min(4, n.g) + 36 : 0) + (n.a && w("wl", "ca", "ap", "vl") ? 14 : 0) + (n.a && w("ca") ? 5 : 0) + (w("op") ? 9 : 0); };
+  window.docAsk = (o) => { docO = o; o.all = 0; const p = $("knP"), row = (id, act, t, sub) => '<div class="srow tap" id="dc_' + id + '" onclick="' + act + '"><span class="lb"><b>' + t + "</b><small>" + sub + '</small></span><button class="sw" role="switch" aria-label="' + t + '"></button></div>';
+    p.innerHTML = '<div class="knb dcB" onclick="event.stopPropagation()"><div class="dcS"><div class="dcT">PDF-Bericht erstellen</div><div class="fsub">Eine Vorlage stellt die Schalter ein. Danach kannst du jeden Teil einzeln ändern.</div><div class="seg dcV">' + DOCP.map((x) => '<button id="dp_' + x[0] + '" onclick="docPre(\'' + x[0] + '\')">' + x[1] + "</button>").join("") + '</div></div><div class="dcL">' + (o.sites > 1 ? row("all", "docAll()", "Alle Sites", '<span id="dcAn">' + o.sites + " Sites</span> <span>in einem PDF, ohne Fragen zu bekannten Themen</span>") : "") + DOC.map((x) => (x[1] ? row(x[0], "docSw('" + x[0] + "')", x[1], x[2]) : '<div class="sgT">' + x[0] + "</div>")).join("") + '</div><div class="dcF"><div class="fsub" id="dcN"></div><button class="btn" id="dcGo" onclick="docGo()">PDF erstellen</button><button class="btn" onclick="document.getElementById(\'knP\').classList.remove(\'on\')">Abbrechen</button></div></div>'; docShow(); p.classList.add("on"); };
+  const docShow = () => { const l = docP(), v = docL().map((x) => x[0]), sw = (id, on) => { const b = $("dc_" + id).querySelector(".sw"); b.classList.toggle("on", !!on); b.setAttribute("aria-checked", !!on); };
+    DOC.filter((x) => x[1]).forEach((x) => { $("dc_" + x[0]).style.display = v.includes(x[0]) ? "" : "none"; sw(x[0], l.includes(x[0])); }); $("dc_ll").classList.toggle("dis", !l.includes("po")); if ($("dc_all")) sw("all", docO.all);
+    DOCP.forEach((x) => $("dp_" + x[0]).classList.toggle("on", docO.pre[x[0]].filter((k) => v.includes(k)).sort().join() === l.slice().sort().join())); $("dcGo").disabled = !l.length;
+    const c = docO.all ? docO.cn : [docO.n], e = c ? c.reduce((a, n) => a + docEst(n, l), 0) : 0; $("dcN").innerHTML = !l.length ? "Bitte mindestens einen Teil auswählen." : !c ? (docO.cn === null ? "Zahl der Abfragen nicht abschätzbar" : "Abfragen werden geschätzt …") : "<span>Bis zu etwa</span> <b>" + nf(e < 100 ? Math.ceil(e / 5) * 5 : Math.ceil(e / 50) * 50) + "</b> <span>Abfragen an Central</span>"; };
+  window.docPre = (k) => { docO.sel = docO.pre[k].slice(); docShow(); };
+  window.docSw = (k) => { const s = docO.sel, i = s.indexOf(k); if (k === "ll" && !s.includes("po")) return; if (i < 0) s.push(k); else s.splice(i, 1); docShow(); };
+  window.docAll = () => { docO.all = docO.all ? 0 : 1; if (docO.all && docO.cn === undefined) send("docsites"); docShow(); };
+  window.docN = (l) => { if (!docO || !$("dcN")) return; docO.cn = l; docShow(); };
+  window.docGo = () => { const l = docP(); if (!l.length) return; $("knP").classList.remove("on"); send("docu", { p: l, all: docO.all }); };
+  // Fortschritt bei allen Sites. Abbrechen wirkt nach der laufenden Site
+  let docStop = 0; window.docRun = (i, n) => { if (i === 1) docStop = 0; if (docStop) return true; const p = $("knP"); p.innerHTML = '<div class="knb" onclick="event.stopPropagation()"><div class="dcT">PDF wird erstellt …</div><div class="fsub"><span>Site</span> ' + i + " / " + n + '</div><button class="btn" id="dcX" onclick="docHalt()">Abbrechen</button></div>'; p.classList.add("on", "run"); return false; };
+  window.docHalt = () => { docStop = 1; const b = $("dcX"); b.disabled = true; b.textContent = "Wird nach dieser Site abgebrochen …"; };
+  window.docEnd = () => { const p = $("knP"); if (p.classList.contains("run")) p.classList.remove("on", "run"); };
   const aKn = (x, p) => { const c = aCls(p); return !x.kn ? null : c === "n" && p.up ? x.kn.n : c === "p" ? x.kn.p : null; };
   const toneDot = (t) => (t === "bad" ? "c" : t === "good" ? "g" : "n");
   const sevC = { critical: "c", warn: "w", info: "n" }, sevT = { critical: "Kritisch", warn: "Warnung", info: "Info" };
@@ -5759,6 +6495,54 @@ function UI() {
     el.addEventListener("touchend", end);
     el.addEventListener("touchcancel", end);
   })();
+  // ---------- Lange drücken = kopieren ----------
+  // Eine Angabe wird sofort kopiert, bei mehreren (Zeile einer Liste, Gerät der Topologie) erscheint eine Auswahl. Kopiert wird, was die Oberfläche kennt, im anonymen Modus also der Platzhalter
+  (function pressCopy() {
+    const MS = 500, isMac = (t) => /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(t), isIp = (t) => /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/.test(t) || (/^[0-9a-f:]+(\/\d{1,3})?$/i.test(t) && (/::/.test(t) || t.split(":").length === 8) && t.length > 3);
+    // Sichtbarer Text ohne Zusatzzeile, Statuspunkt und Pfeil eines Verweises
+    const plain = (el) => { const c = el.cloneNode(true); c.querySelectorAll(".fsub,.kni,svg,button,.badge,.sbd").forEach((x) => x.remove()); c.querySelectorAll("br").forEach((x) => x.replaceWith("\n")); return c.textContent.replace(/\s*[›↗]\s*$/, "").replace(/[ \t]+/g, " ").trim(); };
+    const words = (el) => { const o = []; (function w(n) { if (n.nodeType === 3) o.push(...n.nodeValue.split(/[\s·,;()„“|→]+/)); else n.childNodes.forEach(w); })(el); return o; };
+    function values(t) {
+      const out = [], add = (l, x) => { x = String(x == null ? "" : x).trim(); if (isMac(x)) l = "MAC-Adresse"; if (x && x !== "–" && !out.some((o) => o[1].toLowerCase() === x.toLowerCase())) out.push([l, x]); };
+      const v = stack[stack.length - 1], d = (v && v.data) || {};
+      const full = (x) => { add("Name", x.name || x.nb); add("IP-Adresse", x.ip); if (x.mac) add("MAC-Adresse", /^[0-9a-f]{12}$/i.test(x.mac) ? fmac(x.mac) : x.mac); add("Seriennummer", x.serial); };
+      if (t.closest("input,select,textarea,button,.ts,.seg,.sw,.srow,#tour,#knP,.rj,th")) return out;
+      if (t.closest("#dTitle")) { if (v && /^(client|device)$/.test(v.view)) add("Name", v.title); return out; }
+      const f = t.closest(".fact"); if (f) { add(plain(f.querySelector(".l")), plain(f.querySelector(".v"))); return out; }
+      const k = t.closest(".kv>div"); if (k) { const i = [...k.parentNode.children].indexOf(k), q = k.parentNode.children; add(plain(q[i - (i % 2)]), plain(q[i - (i % 2) + 1])); return out; }
+      const n = t.closest(".tn[data-n]"); if (n) { const x = !n.classList.contains("tg") && (d.nodes || [])[n.dataset.n]; if (x) full(x); return out; }
+      // Zeile: Name und Kennung aus dem Verweis, der Rest aus den Daten der Ansicht oder aus dem Text
+      const row = t.closest("tr,.item,.dvr"), g = t.closest("[data-go]") || (row && row.querySelector("[data-go]")); let o = null; if (g) try { o = JSON.parse(g.dataset.go); } catch (e) {}
+      const known = o && /^(client|device)$/.test(o.view) && o.id;
+      if (known) {
+        const x = ["list", "wired"].reduce((a, key) => a || (Array.isArray(d[key]) && d[key].find((y) => y && (o.view === "client" ? y.mac === o.id && !y.type : y.id === o.id && y.type))), null);
+        add("Name", o.title); if (x) full(x); else if (o.view === "client" && /^[0-9a-f]{12}$/i.test(o.id)) add("MAC-Adresse", fmac(o.id));
+      }
+      const box = row || g || t; if (!v || v.view !== "firmware") words(box).forEach((x) => { if (isMac(x)) add("MAC-Adresse", x); else if (isIp(x) && !(known && o.view === "device")) add("IP-Adresse", x); });
+      if (!out.length && row) { const c = t.closest("td,.tt,.dd,.tm"); if (c) add("", plain(c).split("\n")[0]); }
+      return out;
+    }
+    const copy = (x) => send("copy", { t: x }), hide = () => $("knP").classList.remove("on");
+    let L = [], T = 0, x0 = 0, y0 = 0, eat = false;
+    window.cpTap = (i) => { hide(); if (L[i]) copy(L[i][1]); };
+    const stop = () => { clearTimeout(T); T = 0; };
+    document.addEventListener("pointerdown", (e) => {
+      stop(); eat = false; if (!e.isPrimary || e.button) return;   // zweiter Finger = Zoom
+      let t = e.target; x0 = e.clientX; y0 = e.clientY;
+      T = setTimeout(() => {
+        T = 0; if (!t.isConnected) t = document.elementFromPoint(x0, y0);   // inzwischen neu gezeichnet
+        if (!t) return; const l = values(t); if (!l.length) return; eat = true;
+        const m = t.closest(".fact,.kv>div,.tn,tr,.item,.dvr") || t; m.classList.add("cpf"); setTimeout(() => m.classList.remove("cpf"), 450);
+        if (l.length === 1) return copy(l[0][1]);
+        L = l; const p = $("knP"); p.innerHTML = '<div class="knb" onclick="event.stopPropagation()"><div class="dcT">Kopieren</div><div class="dcL">' + l.map((x, i) => '<div class="srow tap" onclick="cpTap(' + i + ')"><span class="lb"><b>' + esc(x[1]) + "</b><small>" + esc(x[0]) + "</small></span></div>").join("") + '</div><button class="btn" onclick="document.getElementById(\'knP\').classList.remove(\'on\')">Abbrechen</button></div>'; p.classList.add("on");
+      }, MS);
+    }, true);
+    document.addEventListener("pointermove", (e) => { if (T && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); }, true);
+    ["pointerup", "pointercancel"].forEach((k) => document.addEventListener(k, stop, true));   // Blättern meldet iOS als pointercancel
+    // Nach dem Kopieren darf das Loslassen nichts öffnen
+    document.addEventListener("click", (e) => { if (eat) { eat = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    document.addEventListener("contextmenu", (e) => { if (eat) e.preventDefault(); });
+  })();
   window.stack = stack;
 }
 
@@ -5823,7 +6607,7 @@ function buildHtml() {
   </header>
   <div class="dbody" id="dBody"></div>
 </div>
-<div class="knp" id="knP" onclick="this.classList.remove('on')"></div>
+<div class="knp" id="knP" onclick="if(!this.classList.contains('run'))this.classList.remove('on')"></div>
 <div class="toast" id="toast"></div>
 <div class="tour" id="tour"></div>
 <div class="err" id="err"><div><h3>Laden fehlgeschlagen</h3><p id="errMsg"></p><button class="btn" onclick="hideErr();send('refresh')">Erneut versuchen</button> <button class="btn" onclick="hideErr();openSettings()">Einstellungen</button></div></div>
@@ -6273,6 +7057,7 @@ async function main() {
           catch (e) { await js(`viewErr(${ev.rid}, ${JSON.stringify(ANON ? aText(e.message) : e.message)})`); }
           front = false; if (limN > n0) await js(`limited(${ev.rid}, ${Math.max(2, Math.ceil((backoff - Date.now()) / 1000) + 1)})`);
         } else if (ev.type === "toproot") { setRoot(fromUI(String(ev.id || ""))); topoC.t = 0;
+        } else if (ev.type === "copy") { Pasteboard.copyString(String(ev.t || "")); await js(`toast(${JSON.stringify(tr("Kopiert") + ": " + String(ev.t || ""))}, "")`);
         } else if (ev.type === "url") { const u = String(fromUI1(String(ev.u || ""))); if (/^https?:/i.test(u)) Safari.open(u);
         } else if (ev.type === "tenant") {
           const id = String(ev.id || "");
@@ -6315,10 +7100,20 @@ async function main() {
           favSet(ev.k === "d" ? "d" : "c", ev.k === "d" ? id : rawMac(id), ev.k === "d" ? (raw ? raw.name : "") : cliNameOf(id), !!ev.on);
           due = 0;
         } else if (ev.type === "report") {
-          const wA = await reportAsk(); if (wA === null) continue;
-          await js(`toast(${JSON.stringify(tr(wA === "s" ? "Themen für den Bericht werden gesammelt …" : "PDF-Bericht wird erstellt …"))}, "")`);
-          try { const G = await gatherReport(wA); if (wA === "s" && knownAsk(G)) { await js(`document.getElementById("toast").className="toast";go({ view: "interview", title: "Themen vor dem Bericht" })`); continue; } const p = makeReport(G); step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); }
-          catch (e) { await js(`toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
+          await js(`docAsk(${JSON.stringify(await repOpts())})`);
+        } else if (ev.type === "docsites") { let l = null; try { l = await repSites(); } catch (e) { console.log("Sites: " + e.message); } await js(`docN(${JSON.stringify(l)})`);
+        } else if (ev.type === "docu") {   // PDF mit den angehakten Teilen
+          const want = REP_ALL.concat(DOCU_ALL).filter((x) => (ev.p || []).includes(x)), ask = !ev.all && (want.includes("su") || want.includes("pa")); if (!want.length) continue; repMem(want); front = true;
+          const say = (a, b) => js(`toast(${JSON.stringify(tr("PDF wird erstellt …") + (a ? " " + a + " / " + b : ""))}, "")`);
+          try {
+            if (ev.all) { const p = await repCreateAll(want, (i, n) => js(`docRun(${i},${n})`)); await js("docEnd()"); due = 0; if (p) { step("Bericht: " + p.split("/").pop()); await QuickLook.present(p, true); } }
+            else {
+              await (ask ? js(`toast(${JSON.stringify(tr("Themen für den Bericht werden gesammelt …"))}, "")`) : say());
+              const G = ask ? await gatherReport(want) : null; if (ask && knownAsk(G)) { await js(`document.getElementById("toast").className="toast";go({ view: "interview", title: "Themen vor dem Bericht" })`); front = false; continue; }
+              const p = await repCreate(want, say, G); step("Bericht: " + p.split("/").pop()); await js(`document.getElementById("toast").className="toast"`); await QuickLook.present(p, true);
+            }
+          } catch (e) { await js(`docEnd();toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
+          front = false;
         } else if (ev.type === "cfgin") {   // Inhalt einer Profilart, im Vergleich aufgeklappt
           const k = String(ev.k || ""); let r; front = true; try { r = toUI(await viewCfgKind(k + "|" + fromUI(String(ev.id || "")))); } catch (e) { r = { err: ANON ? aText(e.message) : e.message }; } front = false;
           await js(`window.setCfgIn&&setCfgIn(${Number(ev.rid)},${JSON.stringify(k)},${JSON.stringify(r)})`);
@@ -6333,7 +7128,7 @@ async function main() {
             await knownSave(ev.l);
             if (!ev.ask) { await js(`ivDone();toast(${JSON.stringify(tr("Gespeichert"))}, "ok")`); continue; }
             if (!knC.R) throw new Error(tr("Bitte den Bericht neu starten."));
-            const p = makeReport(knC.R); step("Bericht: " + p.split("/").pop()); await js("ivDone()"); knC.R = null; await QuickLook.present(p, true);
+            const p = await repCreate(knC.R.want, null, knC.R); step("Bericht: " + p.split("/").pop()); await js("ivDone()"); knC.R = null; await QuickLook.present(p, true);
           } catch (e) { await js(`ivFail();toast(${JSON.stringify(tr("Bericht nicht erstellt:") + " " + (ANON ? aText(e.message) : e.message))}, "bad")`); }
         } else if (ev.type === "refresh") { due = 0; freshAt = Date.now() - 5000; }
       } catch (e) { await js(`showErr(${JSON.stringify(e.message)})`); }
@@ -7815,7 +8610,208 @@ const I18N = {
     "Die Liste zeigt, wer zu dieser Zeit passende Events hatte.": "The list shows who had matching events at that time.",
     "Die SSID ließ sich nicht prüfen, die Events nennen keine.": "The SSID could not be checked because the events do not name one.",
     "Es gibt mehr Events, als geladen wurden.": "There are more events than were loaded.",
-    "Der Security-Bericht enthält zusätzlich Sicherheits-Updates und Port-Authentifizierung. Vorher fragt das Dashboard nach bekannten Themen.": "The security report also covers security updates and port authentication. Before that, the dashboard asks about known topics.",
+    "Netzwerkdokumentation": "Network documentation",
+    "Netzwerkdokumentation (Beta)": "Network documentation (beta)",
+    "Netzwerkdokumentation wird erstellt …": "Creating network documentation …",
+    "Central kennt an dieser Site keine Switches.": "Central knows no switches at this site.",
+    "Die Site wurde gewechselt.": "The site was changed.",
+    "Netzplan der Switches": "Switch network plan",
+    "keine IP gemeldet": "no IP reported",
+    "Stack mit": "Stack of",
+    "STP blockiert": "blocked by STP",
+    "Port unbekannt": "port unknown",
+    "Access Points, nur gezählt": "access points, counted only",
+    "Weitere Verbindungen (Nummern am Kästchen)": "Other connections (numbers on the boxes)",
+    "Weitere Verbindungen": "Other connections",
+    "weitere auf der nächsten Seite": "more on the next page",
+    "in Ordnung": "OK",
+    "gestört oder offline": "faulty or offline",
+    "ab 10 Gbit/s": "10 Gbit/s or more",
+    "ab 40 Gbit/s": "40 Gbit/s or more",
+    "über ein anderes Gerät": "via another device",
+    "„Zu Name: x an y“: eigener Port x steckt an Port y des genannten Switches. Jede Verbindung steht einmal, am unteren Switch.": "“To name: x to y”: own port x connects to port y of the named switch. Each link is listed once, on the lower switch.",
+    "VSF: Ports, die die Mitglieder eines Stacks verbinden.": "VSF: ports that connect the members of a stack.",
+    "VSF-Ports nicht gemeldet": "VSF ports not reported",
+    "vermutlich": "presumed",
+    "Stack-Port (VSF)": "Stack port (VSF)",
+    "Stack-Port (VSF), teils vermutet": "Stack port (VSF), partly presumed",
+    "nicht gemeldet": "not reported",
+    "erlaubte nicht gemeldet": "allowed VLANs not reported",
+    "Fortsetzung": "continued",
+    "Mitglied": "Member",
+    "abgeschaltet": "disabled",
+    "Ports je Switch": "Ports per switch",
+    "Vereinfachte Frontansicht: oben ungerade, unten gerade Ports. Im Port stehen Nummer, Geschwindigkeit und VLAN.": "Simplified front view: odd ports on top, even ports below. Each port shows its number, speed and VLAN.",
+    "andere VLANs": "other VLANs",
+    "nur Rahmen: inaktiv": "outline only: down",
+    "gefüllt: aktiv": "filled: up",
+    "VLANs und IP-Netze": "VLANs and IP networks",
+    "Central meldet an dieser Site keine VLANs.": "Central reports no VLANs at this site.",
+    "IP-Netz": "IP network",
+    "unbekannt, Clients:": "unknown, clients:",
+    "DHCP-Server": "DHCP server",
+    "DNS-Server": "DNS servers",
+    "Adresse auf Geräten": "Address on devices",
+    "Access-Ports": "Access ports",
+    "DHCP-Event": "DHCP event",
+    "Quelle": "Source",
+    "IP-Netz, Gateway, DHCP und DNS stehen nur da, wo Central sie nennt. Das IP-Netz ist aus einer Adresse und ihrer Subnetzmaske berechnet, bei „unbekannt“ fehlt die Maske. Clients und aktive Ports: Stand bei der Erstellung.": "IP network, gateway, DHCP and DNS are only shown where Central reports them. The IP network is calculated from an address and its subnet mask; “unknown” means the mask is missing. Clients and active ports: as of creation.",
+    "Quelle der Netzdaten:": "Source of the network data:",
+    "Switch: Adresse des VLAN-Interfaces": "Switch: address of the VLAN interface",
+    "Gateway: VLANs und DHCP-Pools": "Gateway: VLANs and DHCP pools",
+    "Konfiguration: DHCP-Relay oder Active Gateway": "Configuration: DHCP relay or active gateway",
+    "DHCP-Event: Angaben aus der Anmeldung eines Clients": "DHCP event: details from a client connecting",
+    "Access Point: Netz der Access Points, zugeordnet über das native VLAN ihres Switch-Ports": "Access point: network of the access points, mapped via the native VLAN of their switch port",
+    "Keine passenden DHCP-Events in den letzten 24 Stunden.": "No matching DHCP events in the last 24 hours.",
+    "DHCP-Events nicht abrufbar.": "DHCP events not available.",
+    "Die DHCP-Events enthalten keine verwertbaren Netzdaten.": "The DHCP events contain no usable network data.",
+    "Bei mehreren IP-Netzen an einem VLAN steht in Klammern, wer das jeweilige Netz nennt.": "If a VLAN has several IP networks, the source of each network is shown in brackets.",
+    "Netze von Access Points, die nicht zum nativen VLAN ihres Switch-Ports passen und deshalb nicht zugeordnet sind:": "Access point networks that do not match the native VLAN of their switch port and are therefore not assigned:",
+    "Gelieferte Felder:": "Fields delivered:",
+    "VLAN-Listen weiterer Switches nicht abgefragt:": "VLAN lists of further switches not queried:",
+    "VLAN-Listen nicht abrufbar:": "VLAN lists not available:",
+    "Central kennt an dieser Site weder Switches noch Access Points.": "Central knows neither switches nor access points at this site.",
+    "Netzplan und Switch-Ports fehlen:": "Network plan and switch ports are missing:",
+    "WLANs und Access Points fehlen:": "WLANs and access points are missing:",
+    "Central kennt an dieser Site keine Access Points.": "Central knows no access points at this site.",
+    "Nr.": "No.",
+    "Weiterleitung": "Forwarding",
+    "Weitere Einstellungen": "Other settings",
+    "gemischt": "mixed",
+    "SSID verborgen": "hidden SSID",
+    "interner Server": "internal server",
+    "Gästeportal": "guest portal",
+    "Client-Isolation": "client isolation",
+    "Cloud-Auth": "cloud auth",
+    "keine Besonderheiten": "nothing special",
+    "nicht eindeutig": "ambiguous",
+    "Band, Sicherheit und VLAN nicht abrufbar:": "Band, security and VLAN not available:",
+    "Zuordnung der WLANs zu den Access Points nicht abrufbar:": "Mapping of WLANs to access points not available:",
+    "Central meldet an dieser Site keine WLANs.": "Central reports no WLANs at this site.",
+    "Access Points: Anzahl, auf denen das WLAN eingerichtet ist. Kennwörter werden nicht angezeigt.": "Access points: number of devices the WLAN is set up on. Passwords are not shown.",
+    "Weiterleitung, Anmeldung und RADIUS fehlen: Das API-Konto darf die Konfiguration nicht lesen.": "Forwarding, authentication and RADIUS are missing: the API account may not read the configuration.",
+    "Weiterleitung, Anmeldung und RADIUS fehlen: Konfiguration nicht abrufbar.": "Forwarding, authentication and RADIUS are missing: configuration not available.",
+    "„–“ bei den weiteren Einstellungen: Im neuen Central ist diesen Access Points kein Profil mit dieser SSID zugeordnet.": "“–” under other settings: no profile with this SSID is assigned to these access points in new Central.",
+    "Weiterleitung, Anmeldung und RADIUS fehlen: Im neuen Central ist diesen Access Points kein WLAN-Profil zugeordnet.": "Forwarding, authentication and RADIUS are missing: no WLAN profile is assigned to these access points in new Central.",
+    "„nicht eindeutig“: mehrere Profile mit dieser SSID, oder das Profil ist lokal geändert oder nicht lesbar.": "“ambiguous”: several profiles with this SSID, or the profile was changed locally or is not readable.",
+    "RADIUS-Server": "RADIUS servers",
+    "Adresse": "Address",
+    "nicht abrufbar": "not available",
+    "Anmeldung": "Authentication",
+    "Verwendet von": "Used by",
+    "Netzplan": "Network plan",
+    "Switches mit IP-Adressen, Seriennummern und Verbindungen": "Switches with IP addresses, serial numbers and connections",
+    "mit Gateway, DHCP und DNS, soweit bekannt": "with gateway, DHCP and DNS as far as known",
+    "Frontansicht mit Status, Geschwindigkeit und VLAN": "Front view with status, speed and VLAN",
+    "LLDP-Geräte je Switch": "LLDP devices per switch",
+    "nicht von Central verwaltete Nachbarn": "neighbors not managed by Central",
+    "WLANs und RADIUS-Server": "WLANs and RADIUS servers",
+    "Band, Sicherheit, VLAN und Anmeldung": "Band, security, VLAN and authentication",
+    "Cloud-Auth-Richtlinien": "Cloud Auth policies",
+    "Anmeldeprofile und Regeln aus Central NAC": "Authentication profiles and rules from Central NAC",
+    "PDF erstellen": "Create PDF",
+    "Zustand und Sicherheit": "Status and security",
+    "Kennzahlen, offene Themen, Alarme, Geräte offline": "Key figures, open topics, alerts, offline devices",
+    "installierte und empfohlene Versionen": "installed and recommended versions",
+    "Geräte mit einer Empfehlung aus Sicherheitsgründen": "devices with a recommendation for security reasons",
+    "802.1X und MAC-Auth je Switch, offene Ports": "802.1X and MAC auth per switch, open ports",
+    "Optimierungspotenzial": "Optimization potential",
+    "Insights von Central mit Empfehlungen": "Insights from Central with recommendations",
+    "Switches und PoE": "Switches and PoE",
+    "Topologie, Auslastung und auffällige Ports": "Topology, utilization and conspicuous ports",
+    "Funk und Clients": "Radio and clients",
+    "Kanalauslastung, Signal und Verbindungsfehler": "Channel utilization, signal and connection failures",
+    "Dokumentation": "Documentation",
+    "Adresse, Seriennummer, Firmware, Switch-Port und SSIDs": "Address, serial number, firmware, switch port and SSIDs",
+    "in einem PDF, ohne Fragen zu bekannten Themen": "in one PDF, without questions about known topics",
+    "Eine Vorlage stellt die Schalter ein. Danach kannst du jeden Teil einzeln ändern.": "A preset sets the switches. You can then change each part individually.",
+    "Zahl der Abfragen nicht abschätzbar": "Number of requests cannot be estimated",
+    "Abfragen werden geschätzt …": "Estimating requests …",
+    "Bis zu etwa": "Up to about",
+    "Abfragen an Central": "requests to Central",
+    "Wird nach dieser Site abgebrochen …": "Stopping after this site …",
+    "PDF wird erstellt …": "Creating PDF …",
+    "Zustand der Site": "Site status",
+    "Firmware-Angaben nicht verfügbar.": "Firmware details not available.",
+    "Nicht abrufbar.": "Not available.",
+    "Insights nicht verfügbar.": "Insights not available.",
+    "Gerät betroffen": "device affected",
+    "Geräte betroffen": "devices affected",
+    "Client betroffen": "client affected",
+    "Clients betroffen": "clients affected",
+    "Zu den gewählten Teilen gibt es an dieser Site keine Geräte.": "There are no devices at this site for the selected parts.",
+    "Zustand": "Status",
+    "nicht ganz vollständig": "not fully complete",
+    "nicht abgefragt, Central nahm keine weiteren Aufrufe an": "not read, Central did not accept further requests",
+    "Tenant gewechselt": "Tenant changed",
+    "Bitte mindestens einen Teil auswählen.": "Please select at least one part.",
+    "Nicht enthalten": "Not included",
+    "Static Tags kennzeichnen in Central registrierte MAC-Adressen. Aufgeführt sind die Tags aus den Bedingungen oben.": "Static tags mark MAC addresses registered in Central. Listed are the tags from the conditions above.",
+    "Namen der Tags nicht abrufbar:": "Tag names not available:",
+    "Zu Tags, die nur als Kennung dastehen, liefert Central keinen Namen.": "For tags shown only as an ID, Central returns no name.",
+    "Registrierte MAC-Adressen nicht abrufbar:": "Registered MAC addresses not available:",
+    "Registrierte MAC-Adressen": "Registered MAC addresses",
+    "ist": "is",
+    "ist nicht": "is not",
+    "ist eines von": "is one of",
+    "ist keines von": "is none of",
+    "beginnt mit": "starts with",
+    "endet mit": "ends with",
+    "enthält": "contains",
+    "enthält nicht": "does not contain",
+    "enthält eines von": "contains one of",
+    "enthält keines von": "contains none of",
+    "enthält alle von": "contains all of",
+    "enthält nicht alle von": "does not contain all of",
+    "ist vorhanden": "exists",
+    "ist nicht vorhanden": "does not exist",
+    "ist eine MAC-Adresse": "is a MAC address",
+    "passt zum Muster": "matches the pattern",
+    "trifft zu": "is true",
+    "Aktion": "Action",
+    "Neue Anmeldung nach": "Re-authentication after",
+    "Gleichzeitige Anmeldungen": "Simultaneous logins",
+    "MAC-Caching": "MAC caching",
+    "unbekannte Quelle": "unknown source",
+    "Besucher": "Visitors",
+    "eigene": "custom",
+    "Das API-Konto darf sie nicht lesen.": "The API account may not read them.",
+    "WLANs dieser Site mit Cloud-Auth:": "WLANs of this site using Cloud Auth:",
+    "Anmeldeprofile nicht abrufbar:": "Authentication profiles not available:",
+    "Richtlinien nicht abrufbar:": "Policies not available:",
+    "Das neue Central liefert keine Cloud-Auth-Richtlinien. Wurden sie in Classic Central angelegt, sind sie über diese Schnittstelle voraussichtlich nicht lesbar.": "New Central returns no Cloud Auth policies. If they were created in Classic Central, they can probably not be read through this API.",
+    "Anmeldeprofile": "Authentication profiles",
+    "alle MAC-Adressen zugelassen": "all MAC addresses allowed",
+    "kabelgebunden": "wired",
+    "Identitätsquellen": "Identity stores",
+    "Identitätsquellen:": "Identity stores:",
+    "Weitere Anmeldeprofile, deren Netzwerke Central an dieser Site nicht unter diesem Namen meldet:": "Further authentication profiles whose networks Central does not report under this name at this site:",
+    "Richtlinien": "Policies",
+    "Sie gelten für die ganze Organisation und stehen in der Reihenfolge, in der Central sie prüft. Dasselbe gilt für die Regeln darin.": "They apply to the whole organization and are listed in the order in which Central evaluates them. The same goes for the rules inside them.",
+    "Typ:": "Type:",
+    "Gilt, wenn:": "Applies if:",
+    "ohne Bedingung": "no condition",
+    "Regel": "Rule",
+    "Bedingung": "Condition",
+    "Zusätzlich für alle Regeln": "In addition for all rules",
+    "keine Regeln": "no rules",
+    "Switch und Port": "Switch and port",
+    "Grüner Kreis: online, rotes Quadrat: offline.": "Green circle: online, red square: offline.",
+    "Kreis: online, Quadrat: offline.": "Circle: online, square: offline.",
+    "Switch und Port nicht abrufbar:": "Switch and port not available:",
+    "„–“ bei Switch und Port: Central nennt keine Verbindung. Zu Geräten, die offline sind, fehlt sie immer.": "“–” under switch and port: Central reports no connection. For devices that are offline it is always missing.",
+    "Die Liste der WLANs je Access Point ist unvollständig.": "The list of WLANs per access point is incomplete.",
+    "MAC-Adresse": "MAC address",
+    "LLDP-Geräte": "LLDP devices",
+    "802.1X oder MAC-Auth": "802.1X or MAC auth",
+    "Das Schloss steht nur, wo die Konfiguration in Central es belegt. Fehlt es, kann trotzdem eine Authentifizierung eingerichtet sein. Mit Authentifizierung kann das VLAN bei der Anmeldung wechseln.": "The lock is only shown where the configuration in Central verifies it. Without it, authentication may still be set up. With authentication, the VLAN can change at sign-in.",
+    "Authentifizierung nicht belegbar: Der Switch ist nicht im neuen Central konfiguriert.": "Authentication cannot be verified: the switch is not configured in new Central.",
+    "Authentifizierung nicht belegbar: Das API-Konto darf die Konfiguration nicht lesen.": "Authentication cannot be verified: the API account may not read the configuration.",
+    "Authentifizierung nicht belegbar: Konfiguration nicht abrufbar.": "Authentication cannot be verified: configuration not available.",
+    "Authentifizierung noch nicht abgefragt. Der nächste Bericht setzt hier fort.": "Authentication not read yet. The next report continues here.",
+    "durchgestrichen: abgeschaltet": "crossed out: disabled",
+    "Der Switch ist offline. Central liefert dazu keine Ports.": "The switch is offline. Central provides no ports for it.",
+    "Central liefert zu diesem Switch keine Ports.": "Central provides no ports for this switch.",
     "iCloud ist für Scriptable nicht verfügbar. Die Antworten liegen nur auf diesem Gerät.": "iCloud is not available to Scriptable. The answers are stored on this device only.",
     "Antworten von einem anderen Gerät sind noch nicht aus iCloud geladen. Bitte gleich noch einmal öffnen.": "Answers from another device have not been downloaded from iCloud yet. Please open this again in a moment.",
     "Gespeichert in iCloud, im Scriptable-Ordner „Central Dashboard“. Deine anderen Geräte übernehmen die Antworten von dort.": "Stored in iCloud, in the Scriptable folder “Central Dashboard”. Your other devices pick up the answers from there.",
